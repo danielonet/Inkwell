@@ -52,6 +52,7 @@ Theme
 ThemeAt(int index)
 {
 	Theme theme;
+	bool fixed = true;
 	switch (index) {
 		case THEME_LIGHT:
 			theme.id = "light";
@@ -101,6 +102,7 @@ ThemeAt(int index)
 			break;
 
 		default:
+			fixed = false;
 			theme.id = "system";
 			theme.background = ui_color(B_DOCUMENT_BACKGROUND_COLOR);
 			theme.text = ui_color(B_DOCUMENT_TEXT_COLOR);
@@ -108,7 +110,20 @@ ThemeAt(int index)
 			theme.quote = Mix(theme.text, theme.background, 0.4f);
 			theme.squiggle = IsDark(theme.background) ? kSquiggleOnDark
 				: kSquiggleOnLight;
+			theme.listBackground = ui_color(B_LIST_BACKGROUND_COLOR);
+			theme.listText = ui_color(B_LIST_ITEM_TEXT_COLOR);
+			theme.listSelection = ui_color(B_LIST_SELECTED_BACKGROUND_COLOR);
+			theme.listSelectionText = ui_color(B_LIST_SELECTED_ITEM_TEXT_COLOR);
 			break;
+	}
+
+	if (fixed) {
+		// The sidebar matches the editor; the selected row is tinted with the
+		// link color.
+		theme.listBackground = theme.background;
+		theme.listText = theme.text;
+		theme.listSelection = Mix(theme.background, theme.link, 0.3f);
+		theme.listSelectionText = theme.text;
 	}
 	return theme;
 }

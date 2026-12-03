@@ -9,7 +9,6 @@
 
 #include "EditorView.h"
 
-class BButton;
 class BFilePanel;
 class BMenu;
 class BMenuBar;
@@ -34,6 +33,7 @@ private:
 			void				_OpenRefs(const BMessage* message);
 			void				_SetFolder(const entry_ref& folder);
 			void				_SetViewMode(ViewMode mode);
+			void				_TogglePane(bool editorPane);
 			void				_SetSidebarShown(bool show);
 			void				_UpdateViewControls();
 			void				_SaveCurrent();
@@ -50,9 +50,8 @@ private:
 			BTabView*			fTabView;
 			BScrollView*		fSidebarScroll;
 			BMenuItem*			fSidebarItem;
-			BMenuItem*			fModeItems[3];
-			BButton*			fSidebarButton;
-			BButton*			fModeButtons[3];
+			BMenuItem*			fEditorItem;
+			BMenuItem*			fPreviewItem;
 			bool				fSidebarShown;
 			ViewMode			fPreferredMode;	// for newly opened files
 			BMenu*				fThemeMenu;
