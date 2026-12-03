@@ -7,10 +7,7 @@
 
 #include <Alert.h>
 #include <Application.h>
-#include <Bitmap.h>
-#include <Button.h>
 #include <Catalog.h>
-#include <ControlLook.h>
 #include <Entry.h>
 #include <FilePanel.h>
 #include <LayoutBuilder.h>
@@ -28,7 +25,6 @@
 #include <stdlib.h>
 
 #include "EditorView.h"
-#include "Icons.h"
 #include "MarkdownView.h"
 #include "Settings.h"
 #include "SidebarView.h"
@@ -46,7 +42,8 @@ enum {
 	MSG_SAVE			= 'save',
 	MSG_CLOSE_TAB		= 'clst',
 	MSG_OPEN_FILES		= 'opfl',
-	MSG_SET_VIEW_MODE	= 'vmod',
+	MSG_TOGGLE_EDITOR	= 'tged',
+	MSG_TOGGLE_PREVIEW	= 'tgpv',
 	MSG_TOGGLE_SIDEBAR	= 'tgsb',
 	MSG_TAB_SELECTED	= 'tbsl',
 	MSG_SET_THEME		= 'sthm',
@@ -75,42 +72,9 @@ LoadViewMode()
 }
 
 
-static BMessage*
-ViewModeMessage(ViewMode mode)
-{
-	BMessage* message = new BMessage(MSG_SET_VIEW_MODE);
-	message->AddInt32("mode", mode);
-	return message;
-}
-
-
-// A small icon-only button; the tooltip says what it does.
-static BButton*
-ToggleButton(const char* name, ToolbarIcon icon, const char* toolTip,
-	BMessage* message)
-{
-	BButton* button = new BButton(name, "", message);
-	button->SetBehavior(BButton::B_TOGGLE_BEHAVIOR);
-	button->SetFlat(true);
-	button->SetToolTip(toolTip);
-
-	float iconSize = be_control_look->ComposeIconSize(B_MINI_ICON).Width() + 1;
-	BBitmap* bitmap = CreateToolbarIcon(icon, iconSize);
-	if (bitmap != NULL) {
-		button->SetIcon(bitmap,
-			B_CREATE_ACTIVE_ICON_BITMAP | B_CREATE_DISABLED_ICON_BITMAPS);
-		delete bitmap;
-	}
-
-	float side = iconSize + 10;
-	button->SetExplicitSize(BSize(side, side));
-	return button;
-}
-
-
 namespace {
 
-// BTabView does not report tab changes; the view buttons need to follow them.
+// BTabView does not report tab changes; the View menu needs to follow them.
 class DocumentTabView : public BTabView {
 public:
 	DocumentTabView()
@@ -139,7 +103,8 @@ MainWindow::MainWindow()
 	fTabView(NULL),
 	fSidebarScroll(NULL),
 	fSidebarItem(NULL),
-	fSidebarButton(NULL),
+	fEditorItem(NULL),
+	fPreviewItem(NULL),
 	fSidebarShown(true),
 	fPreferredMode(LoadViewMode()),
 	fThemeMenu(NULL),
@@ -161,26 +126,8 @@ MainWindow::MainWindow()
 
 	fTabView = new DocumentTabView();
 
-	fSidebarButton = ToggleButton("sidebar button", ICON_SIDEBAR,
-		B_TRANSLATE("Show or hide the sidebar (Alt+0)"),
-		new BMessage(MSG_TOGGLE_SIDEBAR));
-	fModeButtons[VIEW_EDITOR] = ToggleButton("editor button", ICON_EDITOR,
-		B_TRANSLATE("Editor only (Alt+1)"), ViewModeMessage(VIEW_EDITOR));
-	fModeButtons[VIEW_SPLIT] = ToggleButton("split button", ICON_SPLIT,
-		B_TRANSLATE("Editor and preview (Alt+2)"), ViewModeMessage(VIEW_SPLIT));
-	fModeButtons[VIEW_PREVIEW] = ToggleButton("preview button", ICON_PREVIEW,
-		B_TRANSLATE("Preview only (Alt+3)"), ViewModeMessage(VIEW_PREVIEW));
-
 	BLayoutBuilder::Group<>(this, B_VERTICAL, 0)
 		.Add(fMenuBar)
-		.AddGroup(B_HORIZONTAL, 0)
-			.SetInsets(B_USE_SMALL_SPACING, 2, B_USE_SMALL_SPACING, 2)
-			.Add(fSidebarButton)
-			.AddGlue()
-			.Add(fModeButtons[VIEW_EDITOR])
-			.Add(fModeButtons[VIEW_SPLIT])
-			.Add(fModeButtons[VIEW_PREVIEW])
-		.End()
 		.AddSplit(B_HORIZONTAL, 0)
 			.Add(fSidebarScroll, 1)
 			.Add(fTabView, 3)
@@ -244,15 +191,10 @@ MainWindow::MessageReceived(BMessage* message)
 			_OpenRefs(message);
 			break;
 
-		case MSG_SET_VIEW_MODE:
-		{
-			int32 mode;
-			if (message->FindInt32("mode", &mode) == B_OK
-				&& mode >= VIEW_EDITOR && mode <= VIEW_PREVIEW) {
-				_SetViewMode((ViewMode)mode);
-			}
+		case MSG_TOGGLE_EDITOR:
+		case MSG_TOGGLE_PREVIEW:
+			_TogglePane(message->what == MSG_TOGGLE_EDITOR);
 			break;
-		}
 
 		case MSG_TOGGLE_SIDEBAR:
 			_SetSidebarShown(!fSidebarShown);
@@ -426,14 +368,13 @@ MainWindow::_BuildMenuBar()
 		new BMessage(MSG_TOGGLE_SIDEBAR), '0');
 	viewMenu->AddItem(fSidebarItem);
 	viewMenu->AddSeparatorItem();
-	fModeItems[VIEW_EDITOR] = new BMenuItem(B_TRANSLATE("Editor only"),
-		ViewModeMessage(VIEW_EDITOR), '1');
-	fModeItems[VIEW_SPLIT] = new BMenuItem(B_TRANSLATE("Editor and preview"),
-		ViewModeMessage(VIEW_SPLIT), '2');
-	fModeItems[VIEW_PREVIEW] = new BMenuItem(B_TRANSLATE("Preview only"),
-		ViewModeMessage(VIEW_PREVIEW), '3');
-	for (int i = 0; i < 3; i++)
-		viewMenu->AddItem(fModeItems[i]);
+	// Markdown tabs only; a check mark shows which panes are visible.
+	fEditorItem = new BMenuItem(B_TRANSLATE("Editor"),
+		new BMessage(MSG_TOGGLE_EDITOR), '1');
+	viewMenu->AddItem(fEditorItem);
+	fPreviewItem = new BMenuItem(B_TRANSLATE("Preview"),
+		new BMessage(MSG_TOGGLE_PREVIEW), '2');
+	viewMenu->AddItem(fPreviewItem);
 	viewMenu->AddSeparatorItem();
 
 	fThemeMenu = new BMenu(B_TRANSLATE("Theme"));
@@ -561,6 +502,31 @@ MainWindow::_SetViewMode(ViewMode mode)
 }
 
 
+// Shows or hides one pane of the current Markdown tab. The last visible pane
+// stays: hiding it would leave the tab empty.
+void
+MainWindow::_TogglePane(bool editorPane)
+{
+	EditorView* editor = _CurrentEditor();
+	if (editor == NULL || !editor->IsMarkdown())
+		return;
+
+	bool showEditor = editor->Mode() != VIEW_PREVIEW;
+	bool showPreview = editor->Mode() != VIEW_EDITOR;
+	if (editorPane)
+		showEditor = !showEditor;
+	else
+		showPreview = !showPreview;
+
+	if (showEditor && showPreview)
+		_SetViewMode(VIEW_SPLIT);
+	else if (showEditor)
+		_SetViewMode(VIEW_EDITOR);
+	else if (showPreview)
+		_SetViewMode(VIEW_PREVIEW);
+}
+
+
 void
 MainWindow::_SetSidebarShown(bool show)
 {
@@ -575,22 +541,24 @@ MainWindow::_SetSidebarShown(bool show)
 }
 
 
-// Keeps the buttons and View menu in step with the window.
+// Keeps the View menu's check marks in step with the window.
 void
 MainWindow::_UpdateViewControls()
 {
-	fSidebarButton->SetValue(fSidebarShown ? B_CONTROL_ON : B_CONTROL_OFF);
 	fSidebarItem->SetMarked(fSidebarShown);
 
+	// Other files have no preview: they always show just the editor.
 	EditorView* editor = _CurrentEditor();
 	bool markdown = editor != NULL && editor->IsMarkdown();
-	for (int i = 0; i < 3; i++) {
-		bool active = markdown && editor->Mode() == (ViewMode)i;
-		fModeButtons[i]->SetEnabled(markdown);
-		fModeButtons[i]->SetValue(active ? B_CONTROL_ON : B_CONTROL_OFF);
-		fModeItems[i]->SetEnabled(markdown);
-		fModeItems[i]->SetMarked(active);
-	}
+	bool showEditor = editor != NULL
+		&& (!markdown || editor->Mode() != VIEW_PREVIEW);
+	bool showPreview = markdown && editor->Mode() != VIEW_EDITOR;
+
+	fEditorItem->SetMarked(showEditor);
+	fPreviewItem->SetMarked(showPreview);
+	// The only visible pane can't be switched off.
+	fEditorItem->SetEnabled(markdown && showPreview);
+	fPreviewItem->SetEnabled(markdown && showEditor);
 }
 
 

@@ -10,7 +10,6 @@ SRCS = \
 	src/MainWindow.cpp \
 	src/SidebarView.cpp \
 	src/EditorView.cpp \
-	src/Icons.cpp \
 	src/MarkdownRender.cpp \
 	src/MarkdownView.cpp \
 	src/Rtf.cpp \

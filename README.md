@@ -38,7 +38,7 @@
 | 📂 **Files and folders** | Open one file or several, or a whole folder. The sidebar loads folders lazily and follows changes on disk. |
 | 🗂️ **Tabs** | Every file opens in a tab. Unsaved changes are marked and prompted for. |
 | 📝 **Markdown** | Live preview with clickable links: web and mail links open in the preferred app, relative links open in a new tab. |
-| 🪟 **Flexible panes** | Icon buttons show or hide the sidebar and switch between editor, split and preview. |
+| 🪟 **Flexible panes** | Switch the sidebar, editor and preview on or off from the View menu. |
 | 🔤 **Rich text** | Edit `.rtf` files with bold, italic, underline and font size. |
 | ✅ **Spell checking** | Red squiggles, suggestions on right-click and a personal dictionary. |
 | 🎨 **Themes** | System colors, Light, Dark, Sepia, Sepia dark and Dracula. |
@@ -70,7 +70,7 @@ Installation, usage and troubleshooting are covered in
 | Open folder | ⌘⇧O |
 | Save / close tab / quit | ⌘S / ⌘W / ⌘Q |
 | Show or hide the sidebar | ⌘0 |
-| Markdown: editor / split / preview | ⌘1 / ⌘2 / ⌘3 |
+| Markdown: show or hide the editor / preview | ⌘1 / ⌘2 |
 | RTF: bold / italic / underline | ⌘B / ⌘I / ⌘U |
 | RTF: bigger / smaller | ⌘+ / ⌘- |
 

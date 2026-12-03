@@ -97,10 +97,10 @@ project's README).
 |---|---|
 | Open one or more files | File ▸ Open files… (Alt+O); Shift-click to select several |
 | Open a folder | File ▸ Open folder… (Alt+Shift+O) |
-| Show or hide the sidebar | First icon button below the menu bar, or Alt+0 |
+| Show or hide the sidebar | View ▸ Sidebar (Alt+0) |
 | Open a file from the sidebar | Double-click it in the sidebar; it opens in a tab |
 | Save / close tab / quit | Alt+S / Alt+W / Alt+Q |
-| Markdown panes | Open a `.md` file; pencil (editor, Alt+1), two columns (split, Alt+2) or eye (preview, Alt+3) button |
+| Markdown panes | Open a `.md` file; View ▸ Editor (Alt+1) and View ▸ Preview (Alt+2) show or hide each pane. A check mark shows what is visible; the last visible pane can't be hidden |
 | Follow a link in the preview | Click it. Web and mail links open in your default app; links to other files open in a new tab |
 | Rich text | Open an `.rtf` file; use the Format menu: Bold Alt+B, Italic Alt+I, Underline Alt+U, Bigger Alt++, Smaller Alt+- |
 | Theme | View ▸ Theme: System colors, Light, Dark, Sepia, Sepia dark, Dracula |
