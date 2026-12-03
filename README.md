@@ -1,82 +1,152 @@
+<div align="center">
+
+<img src="artwork/inkwell-128.png" alt="Inkwell icon" width="128" height="128">
+
 # Inkwell
 
-A native Haiku text editor for Markdown, RTF and plain text, built around a
-sidebar of linked files and folders. Files open in tabs.
+**A native Haiku text editor for Markdown, RTF and plain text**
 
-**Status:** early, builds untested on real Haiku so far.
+[![Platform: Haiku](https://img.shields.io/badge/platform-Haiku-336699)](https://www.haiku-os.org/)
+[![Arch: x86_64](https://img.shields.io/badge/arch-x86__64-555555)](doc/building-on-haiku.md#1-requirements)
+[![Language: C++11](https://img.shields.io/badge/C%2B%2B-11-00599C?logo=cplusplus&logoColor=white)](src/)
+[![UI: Interface Kit](https://img.shields.io/badge/UI-Interface%20Kit-F2B705)](https://www.haiku-os.org/docs/api/group__interface.html)
+<br>
+[![Version: 0.1.0](https://img.shields.io/badge/version-0.1.0-blue)](Inkwell.rdef)
+[![Status: early](https://img.shields.io/badge/status-early-orange)](#roadmap)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](https://github.com/danielonet/Inkwell/pulls)
 
-- Open single files or several at once (File ▸ Open files…, ⌘O), from
-  Tracker, or by naming them on the command line.
-- Open a folder (⌘⇧O); the sidebar loads folders lazily and follows changes on disk.
-- Files open in tabs; unsaved changes are marked and prompted for.
-- Small icon buttons (with tooltips) below the menu bar show or hide the sidebar (⌘0) and switch a
-  Markdown file between editor only (⌘1), split (⌘2) and preview only (⌘3).
-- **Markdown** (`.md`): live preview beside the editor. Links are clickable: web/mail links open in the preferred
-  app, relative links open the file in a new tab.
-- **RTF** (`.rtf`): edited as rich text, Format menu for bold (⌘B), italic
-  (⌘I), underline (⌘U) and size (⌘+ / ⌘-). Fonts families, paragraph
-  formatting, images and tables are not preserved.
-- **Spell checking**: red squiggles under misspelled words in prose files
-  (`.txt`, `.md`, `.rtf`, ...; not source code). Right-click a word for
-  suggestions or "Add to dictionary" (saved in
-  `~/config/settings/Inkwell_dictionary`). Spelling menu: switch it on/off and
-  pick the language. English (en_US) is bundled. ALL CAPS, MixedCase words,
-  numbers, URLs and Markdown code are skipped.
-- **Themes** (View ▸ Theme): System colors, Light, Dark, Sepia. Applies to the
-  editor and preview, not to the sidebar or window chrome; remembered in
-  `~/config/settings/Inkwell_settings`.
+[Features](#features) ·
+[Quick start](#quick-start) ·
+[Shortcuts](#keyboard-shortcuts) ·
+[Dictionaries](#dictionaries) ·
+[Roadmap](#roadmap) ·
+[Full guide](doc/building-on-haiku.md)
 
-## Build (on Haiku)
+</div>
 
-Full instructions: [doc/building-on-haiku.md](doc/building-on-haiku.md).
+---
 
-Requires the `haiku_devel` and `makefile_engine` packages.
+> **Status:** early. Inkwell builds and starts on Haiku R1/beta6 (development
+> revision, x86_64) in a virtual machine. Other releases are untested, and much
+> of the interface still needs testing by hand.
 
-    make
-    ./objects.*/Inkwell
+## Features
+
+| | |
+|---|---|
+| 📂 **Files and folders** | Open one file or several, or a whole folder. The sidebar loads folders lazily and follows changes on disk. |
+| 🗂️ **Tabs** | Every file opens in a tab. Unsaved changes are marked and prompted for. |
+| 📝 **Markdown** | Live preview with clickable links: web and mail links open in the preferred app, relative links open in a new tab. |
+| 🪟 **Flexible panes** | Icon buttons show or hide the sidebar and switch between editor, split and preview. |
+| 🔤 **Rich text** | Edit `.rtf` files with bold, italic, underline and font size. |
+| ✅ **Spell checking** | Red squiggles, suggestions on right-click and a personal dictionary. |
+| 🎨 **Themes** | System colors, Light, Dark and Sepia. |
+
+## Quick start
+
+On Haiku, in Terminal:
+
+```sh
+pkgman install haiku_devel makefile_engine cmd:g++ cmd:make git
+git clone https://github.com/danielonet/Inkwell.git
+cd Inkwell
+make
+./objects.*/Inkwell
+```
+
+You can also name files to open: `./objects.*/Inkwell notes.md todo.txt`
+
+Installation, usage and troubleshooting are covered in
+[doc/building-on-haiku.md](doc/building-on-haiku.md).
+
+## Keyboard shortcuts
+
+⌘ is Haiku's command key, **Alt** by default.
+
+| Action | Shortcut |
+|---|---|
+| Open files | ⌘O |
+| Open folder | ⌘⇧O |
+| Save / close tab / quit | ⌘S / ⌘W / ⌘Q |
+| Show or hide the sidebar | ⌘0 |
+| Markdown: editor / split / preview | ⌘1 / ⌘2 / ⌘3 |
+| RTF: bold / italic / underline | ⌘B / ⌘I / ⌘U |
+| RTF: bigger / smaller | ⌘+ / ⌘- |
+
+## Details
+
+### Rich text
+
+Font families, paragraph formatting, images and tables in `.rtf` files are not
+preserved.
+
+### Spell checking
+
+Prose files (`.txt`, `.md`, `.rtf`, ...) are checked; source code is not. ALL
+CAPS and MixedCase words, numbers, URLs and Markdown code are skipped. Use the
+Spelling menu to switch checking on or off and to pick the language. Words added
+with *Add to dictionary* are saved in
+`~/config/settings/Inkwell_dictionary`.
+
+### Themes
+
+Choose one under View ▸ Theme. Themes apply to the editor and preview, not to
+the sidebar or window chrome. Your choice is saved in
+`~/config/settings/Inkwell_settings`.
 
 ## Dictionaries
 
-Dictionaries are standard Hunspell pairs (`xx_YY.aff` + `xx_YY.dic`). To add a
-language, put the two files in `~/config/non-packaged/data/Inkwell/dictionaries/`
-and restart Inkwell; it then shows up under Spelling ▸ Language. Compounding
-and two-level affixes are not supported, so languages that rely on them
-(German, Finnish, ...) will flag valid words.
+English (en_US) is bundled. Dictionaries are standard Hunspell pairs
+(`xx_YY.aff` + `xx_YY.dic`). To add a language, put both files in
+`~/config/non-packaged/data/Inkwell/dictionaries/` and restart Inkwell; it then
+shows up under Spelling ▸ Language. Compounding and two-level affixes are not
+supported, so languages that rely on them (German, Finnish, ...) will flag valid
+words.
 
-The bundled `dictionaries/en_US.*` is from SCOWL (http://wordlist.sourceforge.net),
-whose license (permissive; includes Ispell and WordNet notices) is in
-`dictionaries/en_US.LICENSE`.
+The bundled `dictionaries/en_US.*` is from
+[SCOWL](http://wordlist.sourceforge.net); its permissive license (including
+Ispell and WordNet notices) is in
+[dictionaries/en_US.LICENSE](dictionaries/en_US.LICENSE).
 
-## Tests
+## Development
+
+### Tests
 
 The Markdown renderer, the RTF reader/writer and the spell checker have no
-Haiku dependencies and are tested anywhere:
+Haiku dependencies and can be tested anywhere:
 
-    make -C tests test
+```sh
+make -C tests test
+```
 
-## Layout
+### Project layout
 
-- `doc/` – installation, build and usage guide for Haiku
-- `src/` – C++ sources (Interface Kit, Locale Kit); `MarkdownRender.*`, `Rtf.*` and `Spell.*` are pure C++
-- `Inkwell.rdef` – app signature (`application/x-vnd.Inkwell`), version, icon
-- `Makefile` – uses Haiku's makefile-engine
-- `packaging/inkwell-0.1.0.recipe` – draft HaikuPorts recipe
-- `dictionaries/` – bundled Hunspell dictionary (en_US) and its license
-- `artwork/` – icon PNGs (master 512px + 256/128/64/32/16); HVIF still to be traced
-- `locales/` – translation catalogs (`.catkeys`), added later
+| Path | Contents |
+|---|---|
+| `src/` | C++ sources (Interface Kit, Locale Kit); `MarkdownRender.*`, `Rtf.*` and `Spell.*` are pure C++ |
+| `tests/` | Unit tests for the pure C++ parts |
+| `doc/` | Installation, build and usage guide |
+| `dictionaries/` | Bundled en_US Hunspell dictionary and its license |
+| `artwork/` | Icon PNGs (512px master and smaller sizes); HVIF still to be traced |
+| `packaging/` | Draft HaikuPorts recipe |
+| `locales/` | Translation catalogs (`.catkeys`), added later |
+| `Inkwell.rdef` | App signature (`application/x-vnd.Inkwell`), version, file types |
+| `Makefile` | Uses Haiku's makefile-engine |
+
+### Publishing to HaikuDepot
+
+Tag a release (`v0.1.0`), put the tarball's SHA-256 in the recipe, copy it to
+`haiku-apps/inkwell/` in a fork of `haikuports/haikuports`, test with
+`haikuporter`, then open a pull request.
 
 ## Roadmap
 
 - Markdown: tables, nested quotes, list continuation lines
 - RTF: font families, text color and alignment commands
 - Themes: sidebar and window chrome, more palettes
-
-## Publishing to HaikuDepot
-
-Tag a release (`v0.1.0`), put the tarball's SHA-256 in the recipe, copy it to
-`haiku-apps/inkwell/` in a fork of `haikuports/haikuports`, test with
-`haikuporter`, then open a pull request.
+- A vector (HVIF) application icon
 
 ## License
 
-MIT, see `LICENSE`.
+[MIT](LICENSE)
