@@ -72,6 +72,7 @@ private:
 
 			bool				fModified;
 			rgb_color			fTextColor;
+			rgb_color			fSquiggleColor;
 			BMessenger			fTarget;
 			BMessenger			fChangeTarget;
 

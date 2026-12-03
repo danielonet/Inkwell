@@ -16,6 +16,7 @@ struct Theme {
 	rgb_color	text;
 	rgb_color	link;
 	rgb_color	quote;
+	rgb_color	squiggle;	// underline for misspelled words
 };
 
 
