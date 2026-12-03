@@ -12,10 +12,24 @@
 #include <set>
 #include <string>
 
+#include "Theme.h"
+
 class BMessageRunner;
 
 
-class FileItem : public BStringItem {
+// A row drawn in the colors of the sidebar's theme.
+class SidebarItem : public BStringItem {
+public:
+								SidebarItem(const char* text,
+									uint32 outlineLevel = 0,
+									bool expanded = true);
+
+	virtual	void				DrawItem(BView* owner, BRect frame,
+									bool complete = false);
+};
+
+
+class FileItem : public SidebarItem {
 public:
 								FileItem(const entry_ref& ref, bool isDirectory,
 									bool expanded = false);
@@ -43,12 +57,21 @@ public:
 								SidebarView(const char* name);
 	virtual						~SidebarView();
 
+	virtual	void				AttachedToWindow();
 	virtual	void				MessageReceived(BMessage* message);
 	virtual	void				MouseDown(BPoint where);
 	virtual	void				KeyDown(const char* bytes, int32 numBytes);
 
 			void				SetFolder(const entry_ref& folder);
 			FileItem*			SelectedItem() const;
+
+			void				ApplyTheme(const Theme& theme);
+			const Theme&		CurrentTheme() const { return fTheme; }
+
+protected:
+	virtual	void				DrawLatch(BRect itemRect, int32 level,
+									bool collapsed, bool highlighted,
+									bool misTracked);
 
 private:
 			void				_Rebuild();
@@ -62,6 +85,7 @@ private:
 			entry_ref			fRoot;
 			std::set<std::string> fExpandedPaths;
 			BMessageRunner*		fRefreshRunner;
+			Theme				fTheme;
 };
 
 #endif	// SIDEBAR_VIEW_H

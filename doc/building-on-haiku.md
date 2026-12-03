@@ -171,8 +171,8 @@ The vector icon has not been added yet (see `artwork/` and the note in
 That is intended: Inkwell is a single-launch application.
 
 **Dark themes look half-dark**
-Themes (Dark, Sepia dark, Dracula) only recolor the editor and the preview, not
-the sidebar or window frames. Use *System colors* together with a dark
+Themes (Dark, Sepia dark, Dracula) recolor the editor, the preview and the
+sidebar, but not the menus, tabs, scroll bars or window frames. Use *System colors* together with a dark
 Appearance preference if you want everything dark.
 
 ## Packaging (maintainers)

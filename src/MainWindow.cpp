@@ -133,6 +133,8 @@ MainWindow::MainWindow()
 			.Add(fTabView, 3)
 		.End();
 
+	fSidebar->ApplyTheme(ThemeAt(fThemeIndex));
+
 	BMessenger target(this);
 	fFilePanel = new BFilePanel(B_OPEN_PANEL, &target, NULL, B_FILE_NODE,
 		true, new BMessage(B_REFS_RECEIVED));
@@ -670,6 +672,7 @@ MainWindow::_SetTheme(int index)
 
 	fThemeIndex = index;
 	Theme theme = ThemeAt(index);
+	fSidebar->ApplyTheme(theme);
 	for (int32 i = 0; i < fTabView->CountTabs(); i++) {
 		EditorView* editor
 			= dynamic_cast<EditorView*>(fTabView->TabAt(i)->View());

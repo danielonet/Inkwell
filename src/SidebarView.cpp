@@ -5,6 +5,7 @@
 
 #include "SidebarView.h"
 
+#include <ControlLook.h>
 #include <Directory.h>
 #include <Message.h>
 #include <MessageRunner.h>
@@ -12,6 +13,7 @@
 #include <Path.h>
 
 #include <algorithm>
+#include <math.h>
 #include <strings.h>
 #include <vector>
 
@@ -23,9 +25,46 @@ enum {
 };
 
 
+SidebarItem::SidebarItem(const char* text, uint32 outlineLevel, bool expanded)
+	:
+	BStringItem(text, outlineLevel, expanded)
+{
+}
+
+
+// Like BStringItem::DrawItem, with the theme's colors instead of the system's
+// list colors.
+void
+SidebarItem::DrawItem(BView* owner, BRect frame, bool complete)
+{
+	SidebarView* sidebar = dynamic_cast<SidebarView*>(owner);
+	if (sidebar == NULL || Text() == NULL) {
+		BStringItem::DrawItem(owner, frame, complete);
+		return;
+	}
+
+	const Theme& theme = sidebar->CurrentTheme();
+	rgb_color lowColor = owner->LowColor();
+	owner->SetLowColor(IsSelected() ? theme.listSelection
+		: theme.listBackground);
+	if (IsSelected() || complete)
+		owner->FillRect(frame, B_SOLID_LOW);
+
+	font_height height;
+	owner->GetFontHeight(&height);
+	float baseline = frame.top + 2 + ceilf(height.ascent + height.leading / 2);
+
+	owner->SetHighColor(IsSelected() ? theme.listSelectionText
+		: theme.listText);
+	owner->DrawString(Text(),
+		BPoint(frame.left + be_control_look->DefaultLabelSpacing(), baseline));
+	owner->SetLowColor(lowColor);
+}
+
+
 FileItem::FileItem(const entry_ref& ref, bool isDirectory, bool expanded)
 	:
-	BStringItem(ref.name, 0, expanded),
+	SidebarItem(ref.name, 0, expanded),
 	fRef(ref),
 	fIsDirectory(isDirectory),
 	fLoaded(false)
@@ -64,7 +103,8 @@ PathOf(const entry_ref& ref)
 SidebarView::SidebarView(const char* name)
 	:
 	BOutlineListView(name, B_SINGLE_SELECTION_LIST),
-	fRefreshRunner(NULL)
+	fRefreshRunner(NULL),
+	fTheme(ThemeAt(THEME_SYSTEM))
 {
 }
 
@@ -132,6 +172,42 @@ SidebarView::SelectedItem() const
 	if (index < 0)
 		return NULL;
 	return dynamic_cast<FileItem*>(ItemAt(index));
+}
+
+
+void
+SidebarView::ApplyTheme(const Theme& theme)
+{
+	fTheme = theme;
+	SetViewColor(theme.listBackground);
+	SetLowColor(theme.listBackground);
+	Invalidate();
+}
+
+
+// In case the list view picks up the system list colors again on attach.
+void
+SidebarView::AttachedToWindow()
+{
+	BOutlineListView::AttachedToWindow();
+	SetViewColor(fTheme.listBackground);
+	SetLowColor(fTheme.listBackground);
+}
+
+
+// The same arrow BOutlineListView draws, but shaded from the sidebar's own
+// background (not the panel color) so it stays visible on dark themes.
+void
+SidebarView::DrawLatch(BRect itemRect, int32 level, bool collapsed,
+	bool /*highlighted*/, bool /*misTracked*/)
+{
+	BRect latchRect(LatchRect(itemRect, level));
+	rgb_color base = fTheme.listBackground;
+	float tint = base.red + base.green + base.blue <= 128 * 3
+		? B_LIGHTEN_2_TINT : B_DARKEN_4_TINT;
+	be_control_look->DrawArrowShape(this, latchRect, itemRect, base,
+		collapsed ? BControlLook::B_RIGHT_ARROW : BControlLook::B_DOWN_ARROW,
+		0, tint);
 }
 
 
@@ -284,6 +360,6 @@ SidebarView::_AddDirectory(FileItem* parent)
 		if (expanded)
 			_LoadChildren(item);
 		else
-			AddUnder(new BStringItem(B_UTF8_ELLIPSIS), item);
+			AddUnder(new SidebarItem(B_UTF8_ELLIPSIS), item);
 	}
 }

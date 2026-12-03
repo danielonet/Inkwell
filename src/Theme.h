@@ -8,8 +8,9 @@
 #include <GraphicsDefs.h>
 
 
-// Colors for the editor and the Markdown preview. THEME_SYSTEM follows the
-// Appearance preferences; the others are fixed palettes.
+// Colors for the editor, the Markdown preview and the file sidebar.
+// THEME_SYSTEM follows the Appearance preferences; the others are fixed
+// palettes.
 struct Theme {
 	const char*	id;			// stable name stored in the settings file
 	rgb_color	background;
@@ -17,6 +18,12 @@ struct Theme {
 	rgb_color	link;
 	rgb_color	quote;
 	rgb_color	squiggle;	// underline for misspelled words
+
+	// File sidebar
+	rgb_color	listBackground;
+	rgb_color	listText;
+	rgb_color	listSelection;		// background of the selected row
+	rgb_color	listSelectionText;
 };
 
 

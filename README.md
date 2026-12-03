@@ -91,8 +91,8 @@ with *Add to dictionary* are saved in
 
 ### Themes
 
-Choose one under View ▸ Theme. Themes apply to the editor and preview, not to
-the sidebar or window chrome. Your choice is saved in
+Choose one under View ▸ Theme. Themes apply to the editor, the preview and the
+sidebar, not to the menus, tabs or window frames. Your choice is saved in
 `~/config/settings/Inkwell_settings`.
 
 ## Dictionaries
