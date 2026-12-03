@@ -5,10 +5,13 @@ sidebar of linked files and folders. Files open in tabs.
 
 **Status:** early, builds untested on real Haiku so far.
 
-- Open a folder; the sidebar loads folders lazily and follows changes on disk.
+- Open single files or several at once (File ▸ Open files…, ⌘O), from
+  Tracker, or by naming them on the command line.
+- Open a folder (⌘⇧O); the sidebar loads folders lazily and follows changes on disk.
 - Files open in tabs; unsaved changes are marked and prompted for.
-- **Markdown** (`.md`): live preview beside the editor (View ▸ Markdown
-  preview, ⌘P). Links are clickable: web/mail links open in the preferred
+- Small icon buttons (with tooltips) below the menu bar show or hide the sidebar (⌘0) and switch a
+  Markdown file between editor only (⌘1), split (⌘2) and preview only (⌘3).
+- **Markdown** (`.md`): live preview beside the editor. Links are clickable: web/mail links open in the preferred
   app, relative links open the file in a new tab.
 - **RTF** (`.rtf`): edited as rich text, Format menu for bold (⌘B), italic
   (⌘I), underline (⌘U) and size (⌘+ / ⌘-). Fonts families, paragraph

@@ -130,7 +130,8 @@ EditorText::ApplyTheme(const Theme& theme)
 	if (selectionStart == selectionEnd) {
 		// Style of the text typed next.
 		BFont font;
-		GetFontAndColor(&font);
+		uint32 mode = B_FONT_ALL;
+		GetFontAndColor(&font, &mode);
 		SetFontAndColor(&font, B_FONT_ALL, &fTextColor);
 	}
 	Invalidate();
@@ -141,7 +142,8 @@ void
 EditorText::ToggleFace(uint16 face)
 {
 	BFont font;
-	GetFontAndColor(&font);
+	uint32 mode = B_FONT_ALL;
+	GetFontAndColor(&font, &mode);
 
 	uint16 faces = font.Face();
 	if ((faces & face) != 0)
@@ -166,7 +168,8 @@ void
 EditorText::ChangeSize(float delta)
 {
 	BFont font;
-	GetFontAndColor(&font);
+	uint32 mode = B_FONT_ALL;
+	GetFontAndColor(&font, &mode);
 
 	float size = font.Size() + delta;
 	if (size < kMinFontSize)
@@ -496,7 +499,8 @@ EditorView::EditorView(const entry_ref& ref)
 	fPreview(NULL),
 	fPreviewScroll(NULL),
 	fIsRtf(IsRtfName(ref.name)),
-	fPreviewShown(false),
+	fSplit(NULL),
+	fMode(VIEW_EDITOR),
 	fPreviewRunner(NULL)
 {
 	fText->SetWordWrap(true);
@@ -515,12 +519,12 @@ EditorView::EditorView(const entry_ref& ref)
 		fPreview = new MarkdownView("preview");
 		fPreviewScroll = new BScrollView("preview scroll", fPreview,
 			B_WILL_DRAW | B_FRAME_EVENTS, false, true, B_FANCY_BORDER);
-		fPreviewShown = true;
+		fMode = VIEW_SPLIT;
 
-		BSplitView* split = new BSplitView(B_HORIZONTAL, 0);
-		split->AddChild(fTextScroll, 1);
-		split->AddChild(fPreviewScroll, 1);
-		BLayoutBuilder::Group<>(this, B_VERTICAL, 0).Add(split);
+		fSplit = new BSplitView(B_HORIZONTAL, 0);
+		fSplit->AddChild(fTextScroll, 1);
+		fSplit->AddChild(fPreviewScroll, 1);
+		BLayoutBuilder::Group<>(this, B_VERTICAL, 0).Add(fSplit);
 	} else {
 		BLayoutBuilder::Group<>(this, B_VERTICAL, 0).Add(fTextScroll);
 	}
@@ -574,17 +578,40 @@ EditorView::IsModified() const
 
 
 void
-EditorView::SetPreviewShown(bool show)
+EditorView::SetMode(ViewMode mode)
 {
-	if (fPreview == NULL || show == fPreviewShown)
+	if (fPreview == NULL)
 		return;
 
-	fPreviewShown = show;
-	if (show) {
-		fPreviewScroll->Show();
+	bool previewWasHidden = fMode == VIEW_EDITOR;
+	fMode = mode;
+
+	// The split view's collapsed state is the only record of visibility (it
+	// also changes when a pane is dragged shut), so always set both panes.
+	// Expand before collapsing so that one pane is visible throughout.
+	if (mode != VIEW_PREVIEW)
+		fSplit->SetItemCollapsed(0, false);
+	if (mode != VIEW_EDITOR)
+		fSplit->SetItemCollapsed(1, false);
+	if (mode == VIEW_PREVIEW)
+		fSplit->SetItemCollapsed(0, true);
+	if (mode == VIEW_EDITOR)
+		fSplit->SetItemCollapsed(1, true);
+
+	if (previewWasHidden)
 		_UpdatePreview();
+}
+
+
+// Keystrokes must never go to a hidden editor.
+void
+EditorView::FocusVisiblePane()
+{
+	if (fMode == VIEW_PREVIEW) {
+		fText->MakeFocus(false);
+		fPreview->MakeFocus(true);
 	} else
-		fPreviewScroll->Hide();
+		fText->MakeFocus(true);
 }
 
 
@@ -611,7 +638,7 @@ EditorView::ApplyTheme(const Theme& theme)
 void
 EditorView::_SchedulePreviewUpdate()
 {
-	if (!fPreviewShown || fPreviewRunner != NULL)
+	if (fMode == VIEW_EDITOR || fPreviewRunner != NULL)
 		return;
 
 	BMessage update(MSG_PREVIEW_UPDATE);
@@ -627,7 +654,7 @@ EditorView::_SchedulePreviewUpdate()
 void
 EditorView::_UpdatePreview()
 {
-	if (fPreview == NULL || !fPreviewShown)
+	if (fPreview == NULL || fMode == VIEW_EDITOR)
 		return;
 	fPreview->SetMarkdown(fText->Text(), (size_t)fText->TextLength());
 }

@@ -7,13 +7,17 @@
 
 #include <Alert.h>
 #include <Application.h>
+#include <Bitmap.h>
+#include <Button.h>
 #include <Catalog.h>
+#include <ControlLook.h>
 #include <Entry.h>
 #include <FilePanel.h>
 #include <LayoutBuilder.h>
 #include <Menu.h>
 #include <MenuBar.h>
 #include <MenuItem.h>
+#include <Mime.h>
 #include <Path.h>
 #include <Roster.h>
 #include <ScrollView.h>
@@ -24,6 +28,7 @@
 #include <stdlib.h>
 
 #include "EditorView.h"
+#include "Icons.h"
 #include "MarkdownView.h"
 #include "Settings.h"
 #include "SidebarView.h"
@@ -40,7 +45,10 @@ enum {
 	MSG_OPEN_ITEM		= 'opit',
 	MSG_SAVE			= 'save',
 	MSG_CLOSE_TAB		= 'clst',
-	MSG_TOGGLE_PREVIEW	= 'tgpv',
+	MSG_OPEN_FILES		= 'opfl',
+	MSG_SET_VIEW_MODE	= 'vmod',
+	MSG_TOGGLE_SIDEBAR	= 'tgsb',
+	MSG_TAB_SELECTED	= 'tbsl',
 	MSG_SET_THEME		= 'sthm',
 	MSG_BOLD			= 'bold',
 	MSG_ITALIC			= 'ital',
@@ -52,6 +60,76 @@ enum {
 };
 
 
+static const char* kViewModeIds[3] = {"editor", "split", "preview"};
+
+
+static ViewMode
+LoadViewMode()
+{
+	BString id = Settings::GetString("markdown_view");
+	for (int i = 0; i < 3; i++) {
+		if (id == kViewModeIds[i])
+			return (ViewMode)i;
+	}
+	return VIEW_SPLIT;
+}
+
+
+static BMessage*
+ViewModeMessage(ViewMode mode)
+{
+	BMessage* message = new BMessage(MSG_SET_VIEW_MODE);
+	message->AddInt32("mode", mode);
+	return message;
+}
+
+
+// A small icon-only button; the tooltip says what it does.
+static BButton*
+ToggleButton(const char* name, ToolbarIcon icon, const char* toolTip,
+	BMessage* message)
+{
+	BButton* button = new BButton(name, "", message);
+	button->SetBehavior(BButton::B_TOGGLE_BEHAVIOR);
+	button->SetFlat(true);
+	button->SetToolTip(toolTip);
+
+	float iconSize = be_control_look->ComposeIconSize(B_MINI_ICON).Width() + 1;
+	BBitmap* bitmap = CreateToolbarIcon(icon, iconSize);
+	if (bitmap != NULL) {
+		button->SetIcon(bitmap,
+			B_CREATE_ACTIVE_ICON_BITMAP | B_CREATE_DISABLED_ICON_BITMAPS);
+		delete bitmap;
+	}
+
+	float side = iconSize + 10;
+	button->SetExplicitSize(BSize(side, side));
+	return button;
+}
+
+
+namespace {
+
+// BTabView does not report tab changes; the view buttons need to follow them.
+class DocumentTabView : public BTabView {
+public:
+	DocumentTabView()
+		:
+		BTabView("tabs", B_WIDTH_FROM_LABEL)
+	{
+	}
+
+	virtual void Select(int32 tab)
+	{
+		BTabView::Select(tab);
+		if (Window() != NULL)
+			Window()->PostMessage(MSG_TAB_SELECTED);
+	}
+};
+
+}	// namespace
+
+
 MainWindow::MainWindow()
 	:
 	BWindow(BRect(100, 100, 1000, 700), B_TRANSLATE_SYSTEM_NAME("Inkwell"),
@@ -59,12 +137,17 @@ MainWindow::MainWindow()
 	fMenuBar(NULL),
 	fSidebar(NULL),
 	fTabView(NULL),
-	fPreviewItem(NULL),
+	fSidebarScroll(NULL),
+	fSidebarItem(NULL),
+	fSidebarButton(NULL),
+	fSidebarShown(true),
+	fPreferredMode(LoadViewMode()),
 	fThemeMenu(NULL),
 	fFormatMenu(NULL),
 	fSpellItem(NULL),
 	fLanguageMenu(NULL),
 	fThemeIndex(ThemeIndexForId(Settings::LoadTheme().String())),
+	fFilePanel(NULL),
 	fFolderPanel(NULL)
 {
 	fMenuBar = _BuildMenuBar();
@@ -73,26 +156,50 @@ MainWindow::MainWindow()
 	fSidebar->SetInvocationMessage(new BMessage(MSG_OPEN_ITEM));
 	fSidebar->SetTarget(this);
 
-	BScrollView* sidebarScroll = new BScrollView("sidebar scroll", fSidebar,
+	fSidebarScroll = new BScrollView("sidebar scroll", fSidebar,
 		B_WILL_DRAW | B_FRAME_EVENTS, false, true, B_FANCY_BORDER);
 
-	fTabView = new BTabView("tabs", B_WIDTH_FROM_LABEL);
+	fTabView = new DocumentTabView();
+
+	fSidebarButton = ToggleButton("sidebar button", ICON_SIDEBAR,
+		B_TRANSLATE("Show or hide the sidebar (Alt+0)"),
+		new BMessage(MSG_TOGGLE_SIDEBAR));
+	fModeButtons[VIEW_EDITOR] = ToggleButton("editor button", ICON_EDITOR,
+		B_TRANSLATE("Editor only (Alt+1)"), ViewModeMessage(VIEW_EDITOR));
+	fModeButtons[VIEW_SPLIT] = ToggleButton("split button", ICON_SPLIT,
+		B_TRANSLATE("Editor and preview (Alt+2)"), ViewModeMessage(VIEW_SPLIT));
+	fModeButtons[VIEW_PREVIEW] = ToggleButton("preview button", ICON_PREVIEW,
+		B_TRANSLATE("Preview only (Alt+3)"), ViewModeMessage(VIEW_PREVIEW));
 
 	BLayoutBuilder::Group<>(this, B_VERTICAL, 0)
 		.Add(fMenuBar)
+		.AddGroup(B_HORIZONTAL, 0)
+			.SetInsets(B_USE_SMALL_SPACING, 2, B_USE_SMALL_SPACING, 2)
+			.Add(fSidebarButton)
+			.AddGlue()
+			.Add(fModeButtons[VIEW_EDITOR])
+			.Add(fModeButtons[VIEW_SPLIT])
+			.Add(fModeButtons[VIEW_PREVIEW])
+		.End()
 		.AddSplit(B_HORIZONTAL, 0)
-			.Add(sidebarScroll, 1)
+			.Add(fSidebarScroll, 1)
 			.Add(fTabView, 3)
 		.End();
 
 	BMessenger target(this);
+	fFilePanel = new BFilePanel(B_OPEN_PANEL, &target, NULL, B_FILE_NODE,
+		true, new BMessage(B_REFS_RECEIVED));
 	fFolderPanel = new BFilePanel(B_OPEN_PANEL, &target, NULL,
 		B_DIRECTORY_NODE, false, new BMessage(MSG_FOLDER_CHOSEN));
+
+	_SetSidebarShown(Settings::GetBool("sidebar", true));
+	_UpdateViewControls();
 }
 
 
 MainWindow::~MainWindow()
 {
+	delete fFilePanel;
 	delete fFolderPanel;
 }
 
@@ -109,7 +216,7 @@ MainWindow::MessageReceived(BMessage* message)
 		{
 			entry_ref ref;
 			if (message->FindRef("refs", &ref) == B_OK)
-				fSidebar->SetFolder(ref);
+				_SetFolder(ref);
 			break;
 		}
 
@@ -129,11 +236,35 @@ MainWindow::MessageReceived(BMessage* message)
 			_CloseCurrentTab();
 			break;
 
-		case MSG_TOGGLE_PREVIEW:
+		case MSG_OPEN_FILES:
+			fFilePanel->Show();
+			break;
+
+		case B_REFS_RECEIVED:
+			_OpenRefs(message);
+			break;
+
+		case MSG_SET_VIEW_MODE:
 		{
+			int32 mode;
+			if (message->FindInt32("mode", &mode) == B_OK
+				&& mode >= VIEW_EDITOR && mode <= VIEW_PREVIEW) {
+				_SetViewMode((ViewMode)mode);
+			}
+			break;
+		}
+
+		case MSG_TOGGLE_SIDEBAR:
+			_SetSidebarShown(!fSidebarShown);
+			Settings::SetBool("sidebar", fSidebarShown);
+			break;
+
+		case MSG_TAB_SELECTED:
+		{
+			_UpdateViewControls();
 			EditorView* editor = _CurrentEditor();
-			if (editor != NULL && editor->IsMarkdown())
-				editor->SetPreviewShown(!editor->IsPreviewShown());
+			if (editor != NULL)
+				editor->FocusVisiblePane();
 			break;
 		}
 
@@ -224,17 +355,13 @@ MainWindow::QuitRequested()
 }
 
 
-// The preview toggle only applies to the current tab, if it is Markdown.
+// Some menu items only apply to certain kinds of file.
 void
 MainWindow::MenusBeginning()
 {
 	BWindow::MenusBeginning();
 
 	EditorView* editor = _CurrentEditor();
-	bool markdown = editor != NULL && editor->IsMarkdown();
-	fPreviewItem->SetEnabled(markdown);
-	fPreviewItem->SetMarked(markdown && editor->IsPreviewShown());
-
 	bool rtf = editor != NULL && editor->IsRtf();
 	for (int32 i = 0; i < fFormatMenu->CountItems(); i++)
 		fFormatMenu->ItemAt(i)->SetEnabled(rtf);
@@ -277,8 +404,10 @@ MainWindow::_BuildMenuBar()
 	BMenuBar* bar = new BMenuBar("menu bar");
 
 	BMenu* fileMenu = new BMenu(B_TRANSLATE("File"));
+	fileMenu->AddItem(new BMenuItem(B_TRANSLATE("Open files" B_UTF8_ELLIPSIS),
+		new BMessage(MSG_OPEN_FILES), 'O'));
 	fileMenu->AddItem(new BMenuItem(B_TRANSLATE("Open folder" B_UTF8_ELLIPSIS),
-		new BMessage(MSG_OPEN_FOLDER), 'O'));
+		new BMessage(MSG_OPEN_FOLDER), 'O', B_SHIFT_KEY));
 	fileMenu->AddItem(new BMenuItem(B_TRANSLATE("Save"),
 		new BMessage(MSG_SAVE), 'S'));
 	fileMenu->AddItem(new BMenuItem(B_TRANSLATE("Close tab"),
@@ -289,9 +418,19 @@ MainWindow::_BuildMenuBar()
 	bar->AddItem(fileMenu);
 
 	BMenu* viewMenu = new BMenu(B_TRANSLATE("View"));
-	fPreviewItem = new BMenuItem(B_TRANSLATE("Markdown preview"),
-		new BMessage(MSG_TOGGLE_PREVIEW), 'P');
-	viewMenu->AddItem(fPreviewItem);
+	fSidebarItem = new BMenuItem(B_TRANSLATE("Sidebar"),
+		new BMessage(MSG_TOGGLE_SIDEBAR), '0');
+	viewMenu->AddItem(fSidebarItem);
+	viewMenu->AddSeparatorItem();
+	fModeItems[VIEW_EDITOR] = new BMenuItem(B_TRANSLATE("Editor only"),
+		ViewModeMessage(VIEW_EDITOR), '1');
+	fModeItems[VIEW_SPLIT] = new BMenuItem(B_TRANSLATE("Editor and preview"),
+		ViewModeMessage(VIEW_SPLIT), '2');
+	fModeItems[VIEW_PREVIEW] = new BMenuItem(B_TRANSLATE("Preview only"),
+		ViewModeMessage(VIEW_PREVIEW), '3');
+	for (int i = 0; i < 3; i++)
+		viewMenu->AddItem(fModeItems[i]);
+	viewMenu->AddSeparatorItem();
 
 	fThemeMenu = new BMenu(B_TRANSLATE("Theme"));
 	for (int i = 0; i < ThemeCount(); i++) {
@@ -370,8 +509,84 @@ MainWindow::_OpenFile(const entry_ref& ref)
 	}
 
 	editor->TextView()->SetNotifyTarget(BMessenger(this));
+	editor->SetMode(fPreferredMode);
 	fTabView->AddTab(editor);
 	fTabView->Select(fTabView->CountTabs() - 1);
+}
+
+
+// Files and folders from the open panel, Tracker or the command line.
+void
+MainWindow::_OpenRefs(const BMessage* message)
+{
+	entry_ref ref;
+	for (int32 i = 0; message->FindRef("refs", i, &ref) == B_OK; i++) {
+		BEntry entry(&ref, true);
+		entry_ref target;
+		if (entry.InitCheck() != B_OK || entry.GetRef(&target) != B_OK)
+			continue;
+
+		if (entry.IsDirectory())
+			_SetFolder(target);
+		else
+			_OpenFile(target);
+	}
+}
+
+
+void
+MainWindow::_SetFolder(const entry_ref& folder)
+{
+	fSidebar->SetFolder(folder);
+	_SetSidebarShown(true);
+}
+
+
+// Applies to the current Markdown tab and to files opened from now on.
+void
+MainWindow::_SetViewMode(ViewMode mode)
+{
+	EditorView* editor = _CurrentEditor();
+	if (editor != NULL && editor->IsMarkdown()) {
+		editor->SetMode(mode);
+		editor->FocusVisiblePane();
+		fPreferredMode = mode;
+		Settings::SetString("markdown_view", kViewModeIds[mode]);
+	}
+	_UpdateViewControls();
+}
+
+
+void
+MainWindow::_SetSidebarShown(bool show)
+{
+	if (show != fSidebarShown) {
+		fSidebarShown = show;
+		if (show)
+			fSidebarScroll->Show();
+		else
+			fSidebarScroll->Hide();
+	}
+	_UpdateViewControls();
+}
+
+
+// Keeps the buttons and View menu in step with the window.
+void
+MainWindow::_UpdateViewControls()
+{
+	fSidebarButton->SetValue(fSidebarShown ? B_CONTROL_ON : B_CONTROL_OFF);
+	fSidebarItem->SetMarked(fSidebarShown);
+
+	EditorView* editor = _CurrentEditor();
+	bool markdown = editor != NULL && editor->IsMarkdown();
+	for (int i = 0; i < 3; i++) {
+		bool active = markdown && editor->Mode() == (ViewMode)i;
+		fModeButtons[i]->SetEnabled(markdown);
+		fModeButtons[i]->SetValue(active ? B_CONTROL_ON : B_CONTROL_OFF);
+		fModeItems[i]->SetEnabled(markdown);
+		fModeItems[i]->SetMarked(active);
+	}
 }
 
 
@@ -405,6 +620,7 @@ MainWindow::_CloseCurrentTab()
 	// The caller owns the removed tab; deleting it also deletes its view.
 	BTab* tab = fTabView->RemoveTab(selection);
 	delete tab;
+	_UpdateViewControls();
 }
 
 

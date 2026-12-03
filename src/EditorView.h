@@ -19,6 +19,7 @@
 
 class BMessageRunner;
 class BScrollView;
+class BSplitView;
 class MarkdownView;
 
 
@@ -81,6 +82,14 @@ private:
 };
 
 
+// Which panes of a Markdown file are visible.
+enum ViewMode {
+	VIEW_EDITOR,
+	VIEW_SPLIT,
+	VIEW_PREVIEW
+};
+
+
 // One open file: an editor, plus a live Markdown preview beside it for
 // Markdown files (.md, .markdown, ...). .rtf files are edited as rich text.
 class EditorView : public BView {
@@ -97,8 +106,9 @@ public:
 
 			bool				IsMarkdown() const { return fPreview != NULL; }
 			bool				IsRtf() const { return fIsRtf; }
-			bool				IsPreviewShown() const { return fPreviewShown; }
-			void				SetPreviewShown(bool show);
+			ViewMode			Mode() const { return fMode; }
+			void				SetMode(ViewMode mode);	// Markdown files only
+			void				FocusVisiblePane();
 
 			void				ApplyTheme(const Theme& theme);
 
@@ -120,7 +130,8 @@ private:
 			MarkdownView*		fPreview;		// NULL for non-Markdown files
 			BScrollView*		fPreviewScroll;
 			bool				fIsRtf;
-			bool				fPreviewShown;
+			BSplitView*			fSplit;			// NULL for non-Markdown files
+			ViewMode			fMode;
 			BMessageRunner*		fPreviewRunner;
 };
 

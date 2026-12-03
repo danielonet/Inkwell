@@ -95,10 +95,12 @@ project's README).
 
 | Action | How |
 |---|---|
-| Open a folder | File ▸ Open folder… (Alt+O) |
-| Open a file | Double-click it in the sidebar; it opens in a tab |
+| Open one or more files | File ▸ Open files… (Alt+O); Shift-click to select several |
+| Open a folder | File ▸ Open folder… (Alt+Shift+O) |
+| Show or hide the sidebar | First icon button below the menu bar, or Alt+0 |
+| Open a file from the sidebar | Double-click it in the sidebar; it opens in a tab |
 | Save / close tab / quit | Alt+S / Alt+W / Alt+Q |
-| Markdown preview | Open a `.md` file; View ▸ Markdown preview (Alt+P) |
+| Markdown panes | Open a `.md` file; pencil (editor, Alt+1), two columns (split, Alt+2) or eye (preview, Alt+3) button |
 | Follow a link in the preview | Click it. Web and mail links open in your default app; links to other files open in a new tab |
 | Rich text | Open an `.rtf` file; use the Format menu: Bold Alt+B, Italic Alt+I, Underline Alt+U, Bigger Alt++, Smaller Alt+- |
 | Theme | View ▸ Theme: System colors, Light, Dark, Sepia |
@@ -153,7 +155,7 @@ could not be checked when the code was written. Please send the full compiler
 message; the fix is usually a one-line change.
 
 **The window opens but the sidebar is empty**
-Choose File ▸ Open folder… first. Inkwell does not remember the last folder yet.
+Choose File ▸ Open folder… first (or hide the sidebar with Alt+0). Inkwell does not remember the last folder yet.
 
 **No red squiggles / the Language menu says "No dictionaries found"**
 The dictionary was not found. Run Inkwell from the source folder, or copy the

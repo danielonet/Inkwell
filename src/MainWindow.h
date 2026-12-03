@@ -7,12 +7,15 @@
 
 #include <Window.h>
 
+#include "EditorView.h"
+
+class BButton;
 class BFilePanel;
 class BMenu;
 class BMenuBar;
 class BMenuItem;
+class BScrollView;
 class BTabView;
-class EditorView;
 class SidebarView;
 
 
@@ -28,6 +31,11 @@ public:
 private:
 			BMenuBar*			_BuildMenuBar();
 			void				_OpenFile(const entry_ref& ref);
+			void				_OpenRefs(const BMessage* message);
+			void				_SetFolder(const entry_ref& folder);
+			void				_SetViewMode(ViewMode mode);
+			void				_SetSidebarShown(bool show);
+			void				_UpdateViewControls();
 			void				_SaveCurrent();
 			void				_CloseCurrentTab();
 			EditorView*			_CurrentEditor() const;
@@ -40,12 +48,19 @@ private:
 			BMenuBar*			fMenuBar;
 			SidebarView*		fSidebar;
 			BTabView*			fTabView;
-			BMenuItem*			fPreviewItem;
+			BScrollView*		fSidebarScroll;
+			BMenuItem*			fSidebarItem;
+			BMenuItem*			fModeItems[3];
+			BButton*			fSidebarButton;
+			BButton*			fModeButtons[3];
+			bool				fSidebarShown;
+			ViewMode			fPreferredMode;	// for newly opened files
 			BMenu*				fThemeMenu;
 			BMenu*				fFormatMenu;
 			BMenuItem*			fSpellItem;
 			BMenu*				fLanguageMenu;
 			int					fThemeIndex;
+			BFilePanel*			fFilePanel;
 			BFilePanel*			fFolderPanel;
 };
 

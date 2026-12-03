@@ -4,6 +4,9 @@
  */
 
 #include <Application.h>
+#include <Entry.h>
+#include <Path.h>
+#include <String.h>
 
 #include "MainWindow.h"
 
@@ -13,14 +16,47 @@ class InkwellApp : public BApplication {
 public:
 	InkwellApp()
 		:
-		BApplication(kAppSignature)
+		BApplication(kAppSignature),
+		fWindow(new MainWindow())
 	{
 	}
 
+	// Files named at launch arrive before this; the window queues them.
 	virtual void ReadyToRun()
 	{
-		(new MainWindow())->Show();
+		fWindow->Show();
 	}
+
+	// Files opened with Tracker.
+	virtual void RefsReceived(BMessage* message)
+	{
+		fWindow->PostMessage(message);
+	}
+
+	// Files named on the command line, relative to the caller's folder.
+	virtual void ArgvReceived(int32 argc, char** argv)
+	{
+		const char* cwd = NULL;
+		if (CurrentMessage() != NULL)
+			CurrentMessage()->FindString("cwd", &cwd);
+
+		BMessage refs(B_REFS_RECEIVED);
+		for (int32 i = 1; i < argc; i++) {
+			BString path(argv[i]);
+			if (argv[i][0] != '/' && cwd != NULL)
+				path.SetToFormat("%s/%s", cwd, argv[i]);
+
+			entry_ref ref;
+			BEntry entry(path.String());
+			if (entry.Exists() && entry.GetRef(&ref) == B_OK)
+				refs.AddRef("refs", &ref);
+		}
+		if (refs.HasRef("refs"))
+			fWindow->PostMessage(&refs);
+	}
+
+private:
+	MainWindow*	fWindow;
 };
 
 int

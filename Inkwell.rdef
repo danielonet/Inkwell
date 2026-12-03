@@ -2,6 +2,15 @@ resource app_signature "application/x-vnd.Inkwell";
 
 resource app_flags B_SINGLE_LAUNCH;
 
+// Lists Inkwell under Tracker's "Open with" for these files.
+resource file_types message {
+	"types" = "text/plain",
+	"types" = "text/markdown",
+	"types" = "text/x-markdown",
+	"types" = "text/rtf",
+	"types" = "application/rtf"
+};
+
 resource app_version {
 	major  = 0,
 	middle = 1,
