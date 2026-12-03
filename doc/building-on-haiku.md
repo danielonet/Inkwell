@@ -103,7 +103,7 @@ project's README).
 | Markdown panes | Open a `.md` file; pencil (editor, Alt+1), two columns (split, Alt+2) or eye (preview, Alt+3) button |
 | Follow a link in the preview | Click it. Web and mail links open in your default app; links to other files open in a new tab |
 | Rich text | Open an `.rtf` file; use the Format menu: Bold Alt+B, Italic Alt+I, Underline Alt+U, Bigger Alt++, Smaller Alt+- |
-| Theme | View ▸ Theme: System colors, Light, Dark, Sepia |
+| Theme | View ▸ Theme: System colors, Light, Dark, Sepia, Sepia dark, Dracula |
 | Spelling | Misspelled words get a red squiggle. Right-click one for suggestions or *Add to dictionary*. Spelling menu: switch on/off, choose language |
 
 Tabs with unsaved changes show a bullet (•) before the name; Inkwell asks
@@ -170,10 +170,10 @@ The vector icon has not been added yet (see `artwork/` and the note in
 **Starting a second copy just brings the first to the front**
 That is intended: Inkwell is a single-launch application.
 
-**Dark theme looks half-dark**
-Themes only recolor the editor and the preview, not the sidebar or window
-frames. Use *System colors* together with a dark Appearance preference if you
-want everything dark.
+**Dark themes look half-dark**
+Themes (Dark, Sepia dark, Dracula) only recolor the editor and the preview, not
+the sidebar or window frames. Use *System colors* together with a dark
+Appearance preference if you want everything dark.
 
 ## Packaging (maintainers)
 

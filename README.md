@@ -41,7 +41,7 @@
 | 🪟 **Flexible panes** | Icon buttons show or hide the sidebar and switch between editor, split and preview. |
 | 🔤 **Rich text** | Edit `.rtf` files with bold, italic, underline and font size. |
 | ✅ **Spell checking** | Red squiggles, suggestions on right-click and a personal dictionary. |
-| 🎨 **Themes** | System colors, Light, Dark and Sepia. |
+| 🎨 **Themes** | System colors, Light, Dark, Sepia, Sepia dark and Dracula. |
 
 ## Quick start
 
