@@ -8,14 +8,28 @@
 #include <GraphicsDefs.h>
 
 
-// Colors for the editor and the Markdown preview. Index 0 is "System": it
-// follows the Appearance preferences; the others are fixed palettes.
+// Colors for the editor and the Markdown preview. THEME_SYSTEM follows the
+// Appearance preferences; the others are fixed palettes.
 struct Theme {
 	const char*	id;			// stable name stored in the settings file
 	rgb_color	background;
 	rgb_color	text;
 	rgb_color	link;
 	rgb_color	quote;
+	rgb_color	squiggle;	// underline for misspelled words
+};
+
+
+// Menu order. The settings file stores Theme::id, not the index, so themes
+// can be added or reordered freely.
+enum {
+	THEME_SYSTEM = 0,
+	THEME_LIGHT,
+	THEME_DARK,
+	THEME_SEPIA,
+	THEME_SEPIA_DARK,
+	THEME_DRACULA,
+	THEME_COUNT
 };
 
 

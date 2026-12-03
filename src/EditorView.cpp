@@ -33,7 +33,6 @@ static const float kMinFontSize = 6.0f;
 static const float kMaxFontSize = 96.0f;
 static const bigtime_t kSpellDelay = 500000;	// 0.5 s after the last edit
 static const size_t kMaxSpellCheckBytes = 2 * 1024 * 1024;
-static const rgb_color kSquiggleColor = {200, 30, 30, 255};
 
 enum {
 	MSG_SPELL_CHECK		= 'spck',
@@ -50,6 +49,7 @@ EditorText::EditorText(const char* name)
 	BTextView(name),
 	fModified(false),
 	fTextColor(ui_color(B_DOCUMENT_TEXT_COLOR)),
+	fSquiggleColor(ThemeAt(THEME_SYSTEM).squiggle),
 	fSpellActive(false),
 	fMarkdown(false),
 	fSpellRunner(NULL)
@@ -94,6 +94,7 @@ EditorText::ApplyTheme(const Theme& theme)
 {
 	rgb_color oldColor = fTextColor;
 	fTextColor = theme.text;
+	fSquiggleColor = theme.squiggle;
 
 	SetViewColor(theme.background);
 	SetLowColor(theme.background);
@@ -318,7 +319,7 @@ EditorText::Draw(BRect updateRect)
 		return;
 
 	PushState();
-	SetHighColor(kSquiggleColor);
+	SetHighColor(fSquiggleColor);
 	for (size_t i = 0; i < fMisspelled.size(); i++) {
 		float startHeight;
 		float endHeight;

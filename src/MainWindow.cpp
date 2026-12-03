@@ -386,12 +386,16 @@ static const char*
 _ThemeLabel(int index)
 {
 	switch (index) {
-		case 1:
+		case THEME_LIGHT:
 			return B_TRANSLATE("Light");
-		case 2:
+		case THEME_DARK:
 			return B_TRANSLATE("Dark");
-		case 3:
+		case THEME_SEPIA:
 			return B_TRANSLATE("Sepia");
+		case THEME_SEPIA_DARK:
+			return B_TRANSLATE("Sepia dark");
+		case THEME_DRACULA:
+			return B_TRANSLATE("Dracula");
 		default:
 			return B_TRANSLATE("System colors");
 	}
