@@ -4,7 +4,7 @@ Inkwell is a native Haiku application written in C++ with the Interface Kit.
 It is built with Haiku's standard `makefile-engine`, so there is nothing to
 configure: install a few packages, run `make`, run the program.
 
-> **Status:** version 0.2.0 builds and starts on Haiku R1/beta6 (development
+> **Status:** version 0.2.1 builds and starts on Haiku R1/beta6 (development
 > revision, x86_64) in a virtual machine. Other releases are untested. If the
 > build stops with an error, please report it (the compiler output is what is
 > needed); see [Troubleshooting](#troubleshooting).
@@ -160,12 +160,13 @@ Choose File ▸ Open folder… first (or hide the sidebar with Alt+0). Inkwell d
 **No red squiggles / the Language menu says "No dictionaries found"**
 The dictionary was not found. Run Inkwell from the source folder, or copy the
 files as described in section 5. The search order is: the non-packaged data
-folder above, `/boot/system/data/Inkwell/dictionaries`, then the `dictionaries`
-folder next to the program and one folder above it.
+folder above, `~/config/data/Inkwell/dictionaries`,
+`/boot/system/data/Inkwell/dictionaries`, then the `dictionaries` folder next to
+the program and one folder above it.
 
 **The app has a generic icon**
-The vector icon has not been added yet (see `artwork/` and the note in
-`Inkwell.rdef`).
+Rebuild with `make clean` then `make`. If Tracker still shows the old icon, run
+`mimeset -f` on the program.
 
 **Starting a second copy just brings the first to the front**
 That is intended: Inkwell is a single-launch application.
@@ -177,7 +178,7 @@ Appearance preference if you want everything dark.
 
 ## Packaging (maintainers)
 
-`packaging/inkwell-0.2.0.recipe` is a draft HaikuPorts recipe. Tag a release,
+`packaging/inkwell-0.2.1.recipe` is a draft HaikuPorts recipe. Tag a release,
 put the SHA-256 of the release tarball in `CHECKSUM_SHA256`, copy the recipe to
 `haiku-apps/inkwell/` in a fork of the HaikuPorts repository, test it with
 `haikuporter`, and open a pull request. The recipe installs the program and the

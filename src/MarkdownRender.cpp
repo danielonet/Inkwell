@@ -7,6 +7,8 @@
 
 #include <ctype.h>
 
+#include <algorithm>
+
 
 namespace markdown {
 
@@ -321,7 +323,8 @@ enum BlockKind {
 	kList,
 	kQuote,
 	kCode,
-	kRule
+	kRule,
+	kTable
 };
 
 
@@ -338,6 +341,9 @@ public:
 	}
 
 	void Line(const std::string& rawLine);
+	bool InFence() const { return fInFence; }
+	void Table(const std::vector<std::vector<std::string> >& rows,
+		size_t maxWidth);
 	void Finish() { _FlushParagraph(); }
 
 private:
@@ -488,15 +494,24 @@ BlockParser::Line(const std::string& rawLine)
 		return;
 	}
 
-	// Block quote.
+	// Block quote; each further ">" indents one more step.
 	if (indent < 4 && body[0] == '>') {
 		_FlushParagraph();
-		std::string text = body.substr(1);
-		if (!text.empty() && text[0] == ' ')
-			text.erase(0, 1);
+		size_t level = 0;
+		size_t at = 0;
+		while (at < body.size() && body[at] == '>') {
+			level++;
+			at++;
+			if (at < body.size() && body[at] == ' ')
+				at++;
+		}
+		if (level > 6)
+			level = 6;
+		std::string text = body.substr(at);
 		_BlockStart(kQuote);
 		Style style;
 		style.quote = true;
+		fOut.Add(std::string((level - 1) * 4, ' '), style);
 		ParseInline(text, 0, text.size(), style, fOut);
 		fOut.Add("\n", style);
 		return;
@@ -541,22 +556,259 @@ BlockParser::Line(const std::string& rawLine)
 	fParagraph += Trim(body);
 }
 
+// Length in characters, not bytes, of UTF-8 text.
+size_t
+CharCount(const std::string& s, size_t begin, size_t end)
+{
+	size_t count = 0;
+	for (size_t i = begin; i < end; i++) {
+		if (((unsigned char)s[i] & 0xC0) != 0x80)
+			count++;
+	}
+	return count;
+}
+
+
+// Splits "| a | b |" into trimmed cells. "\|" is a literal pipe. Returns false
+// if the line has no unescaped pipe.
+bool
+SplitRow(const std::string& rawLine, std::vector<std::string>& cells)
+{
+	std::string line = Trim(rawLine);
+	cells.clear();
+	std::string cell;
+	bool found = false;
+	bool endsWithPipe = false;
+	for (size_t i = 0; i < line.size(); i++) {
+		endsWithPipe = false;
+		if (line[i] == '\\' && i + 1 < line.size()) {
+			if (line[i + 1] != '|')
+				cell += line[i];
+			cell += line[++i];
+		} else if (line[i] == '|') {
+			found = true;
+			endsWithPipe = true;
+			if (i > 0)
+				cells.push_back(Trim(cell));
+			cell.clear();
+		} else
+			cell += line[i];
+	}
+	if (!endsWithPipe)
+		cells.push_back(Trim(cell));
+	return found;
+}
+
+
+// The "|---|:--:|" line under a table header.
+bool
+IsDelimiterRow(const std::string& line, size_t columns)
+{
+	std::vector<std::string> cells;
+	if (!SplitRow(line, cells) || cells.size() != columns)
+		return false;
+	for (size_t i = 0; i < cells.size(); i++) {
+		const std::string& c = cells[i];
+		size_t b = !c.empty() && c[0] == ':' ? 1 : 0;
+		size_t e = c.size();
+		if (e > b && c[e - 1] == ':')
+			e--;
+		if (e <= b || c.find_first_not_of('-', b) < e)
+			return false;
+	}
+	return true;
+}
+
+
+// Byte ranges of the lines a cell occupies when wrapped to `width`.
+std::vector<std::pair<size_t, size_t> >
+WrapText(const std::string& s, size_t width)
+{
+	std::vector<std::pair<size_t, size_t> > lines;
+	size_t start = 0;
+	while (start < s.size()) {
+		size_t i = start;
+		size_t count = 0;
+		size_t space = kNone;
+		while (i < s.size()) {
+			if (((unsigned char)s[i] & 0xC0) != 0x80) {
+				if (count == width)
+					break;
+				count++;
+			}
+			if (s[i] == ' ')
+				space = i;
+			i++;
+		}
+		size_t end = i;
+		size_t next = i;
+		if (i < s.size()) {
+			if (s[i] == ' ')
+				next = i + 1;
+			else if (space != kNone && space > start) {
+				end = space;
+				next = space + 1;
+			}
+		}
+		lines.push_back(std::make_pair(start, end));
+		start = next;
+	}
+	return lines;
+}
+
+
+// Copies the byte range [begin, end) of a rendered cell, keeping its styles.
+void
+AddRange(Document& cell, size_t begin, size_t end, Builder& out)
+{
+	for (size_t r = 0; r < cell.runs.size(); r++) {
+		size_t from = std::max(begin, cell.runs[r].offset);
+		size_t to = std::min(end, r + 1 < cell.runs.size()
+			? cell.runs[r + 1].offset : cell.text.size());
+		if (from >= to)
+			continue;
+		Style style = cell.runs[r].style;
+		if (style.url >= 0)
+			style.url = out.AddUrl(cell.urls[style.url]);
+		out.Add(cell.text.substr(from, to - from), style);
+	}
+}
+
+
+// rows[0] is the header; every row has the same number of cells.
+void
+BlockParser::Table(const std::vector<std::vector<std::string> >& rows,
+	size_t maxWidth)
+{
+	const size_t kMinColumn = 6;
+	size_t columns = rows[0].size();
+
+	std::vector<std::vector<Document> > cells(rows.size());
+	std::vector<size_t> widths(columns, 1);
+	for (size_t r = 0; r < rows.size(); r++) {
+		for (size_t c = 0; c < columns; c++) {
+			Style style;
+			style.table = true;
+			style.bold = r == 0;
+			Builder cell;
+			ParseInline(rows[r][c], 0, rows[r][c].size(), style, cell);
+			cells[r].push_back(cell.Doc());
+			const std::string& text = cells[r][c].text;
+			widths[c] = std::max(widths[c], CharCount(text, 0, text.size()));
+		}
+	}
+
+	// Narrow the widest column until the table fits.
+	while (true) {
+		size_t total = 3 * (columns - 1);
+		size_t widest = 0;
+		for (size_t c = 0; c < columns; c++) {
+			total += widths[c];
+			if (widths[c] > widths[widest])
+				widest = c;
+		}
+		if (total <= maxWidth || widths[widest] <= kMinColumn)
+			break;
+		widths[widest]--;
+	}
+
+	Style border;
+	border.table = true;
+	border.quote = true;
+	std::string divider;
+	for (size_t c = 0; c < columns; c++) {
+		if (c > 0)
+			divider += "\xE2\x94\x80\xE2\x94\xBC\xE2\x94\x80";
+		for (size_t i = 0; i < widths[c]; i++)
+			divider += "\xE2\x94\x80";
+	}
+	divider += "\n";
+
+	std::vector<std::vector<std::vector<std::pair<size_t, size_t> > > > lines(
+		rows.size());
+	bool wrapped = false;
+	for (size_t r = 0; r < rows.size(); r++) {
+		for (size_t c = 0; c < columns; c++) {
+			lines[r].push_back(WrapText(cells[r][c].text, widths[c]));
+			wrapped |= lines[r][c].size() > 1;
+		}
+	}
+
+	// A header of empty cells is only there to satisfy the syntax.
+	bool hasHeader = false;
+	for (size_t c = 0; c < columns; c++)
+		hasHeader |= !rows[0][c].empty();
+
+	_FlushParagraph();
+	_BlockStart(kTable);
+	for (size_t r = hasHeader ? 0 : 1; r < rows.size(); r++) {
+		// Rule under the header; between all rows if any of them wrapped.
+		if ((r == 1 && hasHeader) || (wrapped && r > 1))
+			fOut.Add(divider, border);
+
+		size_t height = 1;
+		for (size_t c = 0; c < columns; c++)
+			height = std::max(height, lines[r][c].size());
+
+		for (size_t line = 0; line < height; line++) {
+			for (size_t c = 0; c < columns; c++) {
+				if (c > 0)
+					fOut.Add(" \xE2\x94\x82 ", border);
+				size_t used = 0;
+				if (line < lines[r][c].size()) {
+					size_t begin = lines[r][c][line].first;
+					size_t end = lines[r][c][line].second;
+					AddRange(cells[r][c], begin, end, fOut);
+					used = CharCount(cells[r][c].text, begin, end);
+				}
+				if (c + 1 < columns) {
+					Style padding;
+					padding.table = true;
+					fOut.Add(std::string(widths[c] - used, ' '), padding);
+				}
+			}
+			fOut.Add("\n", border);
+		}
+	}
+}
+
 }	// namespace
 
 
 Document
-Render(const std::string& source)
+Render(const std::string& source, size_t tableWidth)
 {
 	Builder out;
 	BlockParser parser(out);
 
+	std::vector<std::string> lines;
 	size_t start = 0;
 	while (start <= source.size()) {
 		size_t end = source.find('\n', start);
 		if (end == std::string::npos)
 			end = source.size();
-		parser.Line(source.substr(start, end - start));
+		lines.push_back(source.substr(start, end - start));
 		start = end + 1;
+	}
+
+	for (size_t i = 0; i < lines.size(); i++) {
+		// A table is only recognized by the line after its header.
+		std::vector<std::string> header;
+		if (!parser.InFence() && i + 1 < lines.size()
+			&& lines[i].compare(0, 4, "    ") != 0
+			&& SplitRow(lines[i], header) && !header.empty()
+			&& IsDelimiterRow(lines[i + 1], header.size())) {
+			std::vector<std::vector<std::string> > rows(1, header);
+			std::vector<std::string> row;
+			for (i += 2; i < lines.size() && SplitRow(lines[i], row); i++) {
+				row.resize(header.size());
+				rows.push_back(row);
+			}
+			i--;
+			parser.Table(rows, tableWidth);
+			continue;
+		}
+		parser.Line(lines[i]);
 	}
 	parser.Finish();
 

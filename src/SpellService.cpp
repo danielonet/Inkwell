@@ -78,11 +78,16 @@ SpellService::SpellService()
 void
 SpellService::_FindLanguages()
 {
-	BPath folders[4];
+	BPath folders[5];
 	int count = 0;
 
 	BPath path;
 	if (find_directory(B_USER_NONPACKAGED_DATA_DIRECTORY, &path) == B_OK
+		&& path.Append("Inkwell/dictionaries") == B_OK) {
+		folders[count++] = path;
+	}
+	// Where a package installed in the home folder puts them.
+	if (find_directory(B_USER_DATA_DIRECTORY, &path) == B_OK
 		&& path.Append("Inkwell/dictionaries") == B_OK) {
 		folders[count++] = path;
 	}

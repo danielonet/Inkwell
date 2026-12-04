@@ -11,7 +11,7 @@
 [![Language: C++11](https://img.shields.io/badge/C%2B%2B-11-00599C?logo=cplusplus&logoColor=white)](src/)
 [![UI: Interface Kit](https://img.shields.io/badge/UI-Interface%20Kit-F2B705)](https://www.haiku-os.org/docs/api/group__interface.html)
 <br>
-[![Version: 0.2.0](https://img.shields.io/badge/version-0.2.0-blue)](Inkwell.rdef)
+[![Version: 0.2.1](https://img.shields.io/badge/version-0.2.1-blue)](Inkwell.rdef)
 [![Status: early](https://img.shields.io/badge/status-early-orange)](#roadmap)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](https://github.com/danielonet/Inkwell/pulls)
@@ -37,7 +37,7 @@
 |---|---|
 | 📂 **Files and folders** | Open one file or several, or a whole folder. The sidebar loads folders lazily and follows changes on disk. |
 | 🗂️ **Tabs** | Every file opens in a tab. Unsaved changes are marked and prompted for. |
-| 📝 **Markdown** | Live preview with clickable links: web and mail links open in the preferred app, relative links open in a new tab. |
+| 📝 **Markdown** | Live preview with tables, nested quotes and clickable links: web and mail links open in the preferred app, relative links open in a new tab. |
 | 🪟 **Flexible panes** | Switch the sidebar, editor and preview on or off from the View menu. |
 | 🔤 **Rich text** | Edit `.rtf` files with bold, italic, underline and font size. |
 | ✅ **Spell checking** | Red squiggles, suggestions on right-click and a personal dictionary. |
@@ -128,7 +128,7 @@ make -C tests test
 | `tests/` | Unit tests for the pure C++ parts |
 | `doc/` | Installation, build and usage guide |
 | `dictionaries/` | Bundled en_US Hunspell dictionary and its license |
-| `artwork/` | Icon PNGs (512px master and smaller sizes); HVIF still to be traced |
+| `artwork/` | Painted icon PNGs, and `make_icon.py`, which generates the vector (HVIF) app icon |
 | `packaging/` | Draft HaikuPorts recipe |
 | `locales/` | Translation catalogs (`.catkeys`), added later |
 | `Inkwell.rdef` | App signature (`application/x-vnd.Inkwell`), version, file types |
@@ -136,16 +136,15 @@ make -C tests test
 
 ### Publishing to HaikuDepot
 
-Tag a release (`v0.2.0`), put the tarball's SHA-256 in the recipe, copy it to
+Tag a release (`v0.2.1`), put the tarball's SHA-256 in the recipe, copy it to
 `haiku-apps/inkwell/` in a fork of `haikuports/haikuports`, test with
 `haikuporter`, then open a pull request.
 
 ## Roadmap
 
-- Markdown: tables, nested quotes, list continuation lines
+- Markdown: list continuation lines, inline HTML
 - RTF: font families, text color and alignment commands
-- Themes: sidebar and window chrome, more palettes
-- A vector (HVIF) application icon
+- Themes: menus, tabs and window frames
 
 ## License
 

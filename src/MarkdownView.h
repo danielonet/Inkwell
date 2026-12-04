@@ -31,15 +31,18 @@ public:
 			void				SetTheme(const Theme& theme);
 			void				SetLinkTarget(const BMessenger& target);
 
+	virtual	void				FrameResized(float width, float height);
 	virtual	void				MouseDown(BPoint where);
 	virtual	void				MouseMoved(BPoint where, uint32 transit,
 									const BMessage* dragMessage);
 
 private:
 			void				_Render();
+			size_t				_TableWidth() const;
 			const std::string*	_UrlAt(BPoint where) const;
 
 			std::string			fSource;
+			size_t				fTableWidth;	// characters, as last rendered
 			std::vector<markdown::Run> fRuns;
 			std::vector<std::string> fUrls;
 			rgb_color			fTextColor;
