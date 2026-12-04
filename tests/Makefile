@@ -12,8 +12,8 @@ all: markdown_test rtf_test spell_test
 markdown_test: markdown_test.cpp ../src/MarkdownHtml.cpp ../src/MarkdownHtml.h md4c.o md4c-html.o entity.o
 	$(CXX) $(CXXFLAGS) -I$(MD4C) -o $@ markdown_test.cpp ../src/MarkdownHtml.cpp md4c.o md4c-html.o entity.o
 
-rtf_test: rtf_test.cpp ../src/Rtf.cpp ../src/Rtf.h
-	$(CXX) $(CXXFLAGS) -o $@ rtf_test.cpp ../src/Rtf.cpp
+rtf_test: rtf_test.cpp ../src/Rtf.cpp ../src/Rtf.h ../src/RtfHtml.cpp ../src/RtfHtml.h
+	$(CXX) $(CXXFLAGS) -o $@ rtf_test.cpp ../src/Rtf.cpp ../src/RtfHtml.cpp
 
 spell_test: spell_test.cpp ../src/Spell.cpp ../src/Spell.h
 	$(CXX) $(CXXFLAGS) -o $@ spell_test.cpp ../src/Spell.cpp

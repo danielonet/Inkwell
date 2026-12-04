@@ -12,11 +12,14 @@ SRCS = \
 	src/EditorView.cpp \
 	src/MarkdownHtml.cpp \
 	src/MarkdownView.cpp \
+	src/RichTextView.cpp \
 	src/Rtf.cpp \
+	src/RtfHtml.cpp \
 	src/Settings.cpp \
 	src/Spell.cpp \
 	src/SpellService.cpp \
 	src/Theme.cpp \
+	src/WebHost.cpp \
 	third_party/md4c/entity.c \
 	third_party/md4c/md4c.c \
 	third_party/md4c/md4c-html.c

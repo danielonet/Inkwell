@@ -26,6 +26,7 @@
 
 #include "EditorView.h"
 #include "MarkdownView.h"
+#include "RichTextView.h"
 #include "Settings.h"
 #include "SidebarView.h"
 #include "SpellService.h"
@@ -53,7 +54,8 @@ enum {
 	MSG_BIGGER			= 'bigr',
 	MSG_SMALLER			= 'smlr',
 	MSG_TOGGLE_SPELL	= 'tgsp',
-	MSG_SET_LANGUAGE	= 'stlg'
+	MSG_SET_LANGUAGE	= 'stlg',
+	MSG_REDO			= 'redo'
 };
 
 
@@ -109,6 +111,7 @@ MainWindow::MainWindow()
 	fPreferredMode(LoadViewMode()),
 	fThemeMenu(NULL),
 	fFormatMenu(NULL),
+	fRedoItem(NULL),
 	fSpellItem(NULL),
 	fLanguageMenu(NULL),
 	fThemeIndex(ThemeIndexForId(Settings::LoadTheme().String())),
@@ -132,6 +135,9 @@ MainWindow::MainWindow()
 			.Add(fSidebarScroll, 1)
 			.Add(fTabView, 3)
 		.End();
+
+	// "Bigger" also without Shift on layouts where + is above =.
+	AddShortcut('=', B_COMMAND_KEY, new BMessage(MSG_BIGGER));
 
 	fSidebar->ApplyTheme(ThemeAt(fThemeIndex));
 
@@ -229,15 +235,29 @@ MainWindow::MessageReceived(BMessage* message)
 			EditorView* editor = _CurrentEditor();
 			if (editor == NULL || !editor->IsRtf())
 				break;
-			if (message->what == MSG_BOLD)
-				editor->TextView()->ToggleFace(B_BOLD_FACE);
-			else if (message->what == MSG_ITALIC)
-				editor->TextView()->ToggleFace(B_ITALIC_FACE);
-			else if (message->what == MSG_UNDERLINE)
-				editor->TextView()->ToggleFace(B_UNDERSCORE_FACE);
-			else
-				editor->TextView()->ChangeSize(message->what == MSG_BIGGER
-					? 1.0f : -1.0f);
+			editor->RichText()->Format(message->what == MSG_BOLD ? "bold"
+				: message->what == MSG_ITALIC ? "italic"
+				: message->what == MSG_UNDERLINE ? "underline"
+				: message->what == MSG_BIGGER ? "bigger" : "smaller");
+			break;
+		}
+
+		case B_UNDO:
+		case MSG_REDO:
+		case B_CUT:
+		case B_COPY:
+		case B_PASTE:
+		case B_SELECT_ALL:
+		{
+			uint32 what = message->what == MSG_REDO ? B_REDO : message->what;
+			EditorView* editor = _CurrentEditor();
+			if (editor != NULL && editor->IsRtf()) {
+				editor->RichText()->Edit(what);
+			} else if (CurrentFocus() != NULL && message->what != MSG_REDO) {
+				// Handled at once, ahead of keys that are already waiting.
+				BMessage forward(what);
+				CurrentFocus()->MessageReceived(&forward);
+			}
 			break;
 		}
 
@@ -286,7 +306,7 @@ MainWindow::QuitRequested()
 	for (int32 i = 0; i < fTabView->CountTabs(); i++) {
 		EditorView* editor
 			= dynamic_cast<EditorView*>(fTabView->TabAt(i)->View());
-		if (editor == NULL || !editor->IsModified())
+		if (editor == NULL || !editor->CheckModified())
 			continue;
 
 		fTabView->Select(i);
@@ -305,10 +325,7 @@ MainWindow::MenusBeginning()
 {
 	BWindow::MenusBeginning();
 
-	EditorView* editor = _CurrentEditor();
-	bool rtf = editor != NULL && editor->IsRtf();
-	for (int32 i = 0; i < fFormatMenu->CountItems(); i++)
-		fFormatMenu->ItemAt(i)->SetEnabled(rtf);
+	_UpdateViewControls();
 
 	for (int32 i = 0; i < fThemeMenu->CountItems(); i++)
 		fThemeMenu->ItemAt(i)->SetMarked(i == fThemeIndex);
@@ -364,6 +381,24 @@ MainWindow::_BuildMenuBar()
 	fileMenu->AddItem(new BMenuItem(B_TRANSLATE("Quit"),
 		new BMessage(B_QUIT_REQUESTED), 'Q'));
 	bar->AddItem(fileMenu);
+
+	// Redo is for rich text; the plain editor's Undo toggles by itself.
+	BMenu* editMenu = new BMenu(B_TRANSLATE("Edit"));
+	editMenu->AddItem(new BMenuItem(B_TRANSLATE("Undo"),
+		new BMessage(B_UNDO), 'Z'));
+	fRedoItem = new BMenuItem(B_TRANSLATE("Redo"), new BMessage(MSG_REDO),
+		'Z', B_SHIFT_KEY);
+	editMenu->AddItem(fRedoItem);
+	editMenu->AddSeparatorItem();
+	editMenu->AddItem(new BMenuItem(B_TRANSLATE("Cut"),
+		new BMessage(B_CUT), 'X'));
+	editMenu->AddItem(new BMenuItem(B_TRANSLATE("Copy"),
+		new BMessage(B_COPY), 'C'));
+	editMenu->AddItem(new BMenuItem(B_TRANSLATE("Paste"),
+		new BMessage(B_PASTE), 'V'));
+	editMenu->AddItem(new BMenuItem(B_TRANSLATE("Select all"),
+		new BMessage(B_SELECT_ALL), 'A'));
+	bar->AddItem(editMenu);
 
 	BMenu* viewMenu = new BMenu(B_TRANSLATE("View"));
 	fSidebarItem = new BMenuItem(B_TRANSLATE("Sidebar"),
@@ -455,7 +490,7 @@ MainWindow::_OpenFile(const entry_ref& ref)
 		return;
 	}
 
-	editor->TextView()->SetNotifyTarget(BMessenger(this));
+	editor->SetNotifyTarget(BMessenger(this));
 	editor->SetMode(fPreferredMode);
 	fTabView->AddTab(editor);
 	fTabView->Select(fTabView->CountTabs() - 1);
@@ -556,6 +591,13 @@ MainWindow::_UpdateViewControls()
 		&& (!markdown || editor->Mode() != VIEW_PREVIEW);
 	bool showPreview = markdown && editor->Mode() != VIEW_EDITOR;
 
+	// Rich text commands. Set here too, so that their shortcuts work without
+	// the menu having been opened since the last tab change.
+	bool rtf = editor != NULL && editor->IsRtf();
+	fRedoItem->SetEnabled(rtf);
+	for (int32 i = 0; i < fFormatMenu->CountItems(); i++)
+		fFormatMenu->ItemAt(i)->SetEnabled(rtf);
+
 	fEditorItem->SetMarked(showEditor);
 	fPreviewItem->SetMarked(showPreview);
 	// The only visible pane can't be switched off.
@@ -612,7 +654,7 @@ MainWindow::_CurrentEditor() const
 bool
 MainWindow::_ConfirmClose(EditorView* editor)
 {
-	if (!editor->IsModified())
+	if (!editor->CheckModified())
 		return true;
 
 	BString text;

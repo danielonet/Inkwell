@@ -7,14 +7,11 @@
 
 #include <Messenger.h>
 #include <String.h>
-#include <View.h>
 
 #include <string>
 
 #include "Theme.h"
-
-class BWebView;
-class PreviewBridge;
+#include "WebHost.h"
 
 
 // Sent to the link target when a link is clicked; string field "url".
@@ -23,12 +20,11 @@ enum {
 };
 
 
-// Read-only view showing rendered Markdown in a web view, with highlighted code
-// and Mermaid diagrams. BWebPage::InitializeOnce() must have been called.
-class MarkdownView : public BView {
+// Read-only view showing rendered Markdown, with highlighted code and Mermaid
+// diagrams.
+class MarkdownView : public WebHost {
 public:
 								MarkdownView(const char* name);
-	virtual						~MarkdownView();
 
 			void				SetMarkdown(const char* text, size_t length);
 			void				SetTheme(const Theme& theme);
@@ -36,15 +32,13 @@ public:
 			// Folder that relative picture paths start from.
 			void				SetFolder(const char* path);
 
-	virtual	void				AttachedToWindow();
-	virtual	void				MessageReceived(BMessage* message);
-	virtual	void				MakeFocus(bool focus = true);
+protected:
+	virtual	void				PageTitle(const BString& title);
 
 private:
 			void				_Send();
 
-			BWebView*			fWebView;	// NULL until it arrives
-			BMessenger			fBridgeMessenger;
+			BMessenger			fLinkTarget;
 			std::string			fHtml;
 			BString				fBase;		// file: URL of the folder
 			BString				fColors;
