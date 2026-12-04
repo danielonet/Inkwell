@@ -123,6 +123,7 @@ private:
 	void _Symbol(size_t& i);
 	void _Emit(const std::string& text);
 	void _EmitChar(unsigned cp);
+	void _EndRow();
 	void _Word(const std::string& word, bool hasParam, int param,
 		bool groupStart);
 
@@ -309,6 +310,10 @@ Parser::_Word(const std::string& word, bool hasParam, int param,
 
 	if (word == "par" || word == "line") {
 		_Emit("\n");
+	} else if (word == "cell" || word == "nestcell") {
+		_Emit("\t");
+	} else if (word == "row") {
+		_EndRow();
 	} else if (word == "tab") {
 		_Emit("\t");
 	} else if (word == "b") {
@@ -372,6 +377,19 @@ Parser::_EmitChar(unsigned cp)
 	std::string out;
 	AppendUtf8(out, cp);
 	_Emit(out);
+}
+
+
+// Tables are kept as text: a tab between cells, one row per line.
+void
+Parser::_EndRow()
+{
+	std::string& text = fDocument.text;
+	if (fStack.back().destination == kNormal && !text.empty()
+		&& text[text.size() - 1] == '\t') {
+		text[text.size() - 1] = '\n';	// the last cell's separator
+	} else
+		_Emit("\n");
 }
 
 

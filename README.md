@@ -89,8 +89,9 @@ not supported.
 
 ### Rich text
 
-Font families, paragraph formatting, images and tables in `.rtf` files are not
-preserved.
+Font families, paragraph formatting and images in `.rtf` files are not
+preserved. Tables are turned into text, with tabs between cells and one row per
+line, and are saved that way.
 
 ### Spell checking
 

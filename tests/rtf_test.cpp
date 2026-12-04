@@ -33,6 +33,20 @@ int
 main()
 {
 	{
+		// Table cells stay apart and rows get their own lines.
+		Document d = Parse(
+			"{\\rtf1 Before\\par\n"
+			"\\trowd\\cellx100\\cellx200 \\intbl a\\cell \\b b\\b0\\cell \\row\n"
+			"\\trowd\\cellx100\\cellx200 \\intbl c\\cell \\cell \\row\n"
+			"\\pard After}");
+		CHECK(d.text == "Before\na\tb\nc\t\nAfter");
+		const Run* r;
+		CHECK((r = RunAt(d, "b\nc")) != NULL && r->bold);
+		CHECK((r = RunAt(d, "After")) != NULL && !r->bold);
+		CHECK(Parse(Write(d)).text == d.text);
+	}
+
+	{
 		// Typical word processor output.
 		Document d = Parse(
 			"{\\rtf1\\ansi\\ansicpg1252\\deff0\\nouicompat"

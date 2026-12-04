@@ -9,8 +9,9 @@
 //
 // Reads: paragraphs, bold, italic, underline, font size, text color, tabs,
 // unicode (\uN), code page escapes (\'hh, read as Windows-1252), common
-// typographic symbols. Fonts families, paragraph formatting, tables, images
-// and other destinations are ignored.
+// typographic symbols. Tables are read as text (tabs between cells, one row per
+// line). Font families, paragraph formatting, images and other destinations are
+// ignored.
 // Writes the same subset (UTF-8 text in, \uN escapes out).
 
 #include <string>
