@@ -57,6 +57,10 @@ make
 
 You can also name files to open: `./objects.*/Inkwell notes.md todo.txt`
 
+To try the features by hand, open the files in [samples/](samples/). A
+packaged install has them in `~/config/data/Inkwell/samples/`; copy them
+elsewhere before editing, because packaged files are read-only.
+
 Installation, usage and troubleshooting are covered in
 [doc/building-on-haiku.md](doc/building-on-haiku.md).
 
@@ -128,6 +132,7 @@ make -C tests test
 | `tests/` | Unit tests for the pure C++ parts |
 | `doc/` | Installation, build and usage guide |
 | `dictionaries/` | Bundled en_US Hunspell dictionary and its license |
+| `samples/` | Markdown and RTF files for checking the app by hand |
 | `artwork/` | Painted icon PNGs, and `make_icon.py`, which generates the vector (HVIF) app icon |
 | `packaging/` | Draft HaikuPorts recipe |
 | `locales/` | Translation catalogs (`.catkeys`), added later |
