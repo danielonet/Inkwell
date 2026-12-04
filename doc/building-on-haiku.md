@@ -129,6 +129,7 @@ valid words as errors, because compounding is not supported yet.
 |---|---|
 | `~/config/settings/Inkwell_settings` | Theme, spelling on/off and language |
 | `~/config/settings/Inkwell_dictionary` | Your personal words (one per line, plain text) |
+| `~/config/cache/Inkwell/` | The preview's web cache |
 | `~/config/non-packaged/data/Inkwell/dictionaries/` | Extra dictionaries you added |
 
 ## 8. Run the tests

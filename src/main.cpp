@@ -4,7 +4,9 @@
  */
 
 #include <Application.h>
+#include <Directory.h>
 #include <Entry.h>
+#include <FindDirectory.h>
 #include <Path.h>
 #include <String.h>
 #include <WebPage.h>
@@ -29,6 +31,7 @@ public:
 	// window's thread runs and can ask for a page.
 	virtual void ReadyToRun()
 	{
+		_UseCacheFolder();
 		BWebPage::InitializeOnce();
 		BWebPage::SetCacheModel(B_WEBKIT_CACHE_MODEL_DOCUMENT_VIEWER);
 		fWindow->Show();
@@ -63,6 +66,19 @@ public:
 	}
 
 private:
+	// WebKit writes its cookie database into the current folder, which must
+	// not be wherever the user happened to start Inkwell from.
+	void _UseCacheFolder()
+	{
+		BPath path;
+		if (find_directory(B_USER_CACHE_DIRECTORY, &path) != B_OK
+			|| path.Append("Inkwell") != B_OK
+			|| create_directory(path.Path(), 0755) != B_OK
+			|| chdir(path.Path()) != 0) {
+			chdir("/tmp");
+		}
+	}
+
 	MainWindow*	fWindow;
 };
 
