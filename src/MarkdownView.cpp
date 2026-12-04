@@ -68,10 +68,22 @@ MarkdownView::SetFolder(const char* path)
 }
 
 
+// The two pages differ in what their content security policy lets them load.
+void
+MarkdownView::SetWebImages(bool allowed)
+{
+	SetPage(allowed ? "preview-web.html" : "preview.html");
+	_Send();
+}
+
+
 // "inkwell-link:<n>:<url>"
 void
 MarkdownView::PageTitle(const BString& title)
 {
+	// Again, in case the page was changed while an earlier one was loading.
+	if (title == "inkwell-ready")
+		_Send();
 	if (!title.StartsWith("inkwell-link:"))
 		return;
 	int32 colon = title.FindFirst(':', strlen("inkwell-link:"));

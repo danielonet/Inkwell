@@ -47,6 +47,7 @@ enum {
 	MSG_TOGGLE_EDITOR	= 'tged',
 	MSG_TOGGLE_PREVIEW	= 'tgpv',
 	MSG_TOGGLE_SIDEBAR	= 'tgsb',
+	MSG_TOGGLE_WEB_IMAGES	= 'tgwi',
 	MSG_TAB_SELECTED	= 'tbsl',
 	MSG_SET_THEME		= 'sthm',
 	MSG_TOGGLE_SPELL	= 'tgsp',
@@ -114,6 +115,8 @@ MainWindow::MainWindow()
 	fEditorItem(NULL),
 	fPreviewItem(NULL),
 	fSidebarShown(true),
+	fWebImagesItem(NULL),
+	fWebImages(Settings::GetBool("web_images", false)),
 	fPreferredMode(LoadViewMode()),
 	fThemeMenu(NULL),
 	fFormatMenu(NULL),
@@ -213,6 +216,17 @@ MainWindow::MessageReceived(BMessage* message)
 		case MSG_TOGGLE_SIDEBAR:
 			_SetSidebarShown(!fSidebarShown);
 			Settings::SetBool("sidebar", fSidebarShown);
+			break;
+
+		case MSG_TOGGLE_WEB_IMAGES:
+			fWebImages = !fWebImages;
+			Settings::SetBool("web_images", fWebImages);
+			for (int32 i = 0; i < fTabView->CountTabs(); i++) {
+				EditorView* editor
+					= dynamic_cast<EditorView*>(fTabView->TabAt(i)->View());
+				if (editor != NULL)
+					editor->SetWebImages(fWebImages);
+			}
 			break;
 
 		case MSG_TAB_SELECTED:
@@ -419,6 +433,10 @@ MainWindow::_BuildMenuBar()
 	fPreviewItem = new BMenuItem(B_TRANSLATE("Preview"),
 		new BMessage(MSG_TOGGLE_PREVIEW), '2');
 	viewMenu->AddItem(fPreviewItem);
+	// Off unless asked for: fetching tells a server that the file was opened.
+	fWebImagesItem = new BMenuItem(B_TRANSLATE("Load web images"),
+		new BMessage(MSG_TOGGLE_WEB_IMAGES));
+	viewMenu->AddItem(fWebImagesItem);
 	viewMenu->AddSeparatorItem();
 
 	fThemeMenu = new BMenu(B_TRANSLATE("Theme"));
@@ -513,6 +531,7 @@ MainWindow::_OpenFile(const entry_ref& ref)
 
 	EditorView* editor = new EditorView(ref);
 	editor->ApplyTheme(ThemeAt(fThemeIndex));	// before Load: sets text color
+	editor->SetWebImages(fWebImages);
 	status_t status = editor->Load();
 	if (status != B_OK) {
 		delete editor;
@@ -616,6 +635,7 @@ void
 MainWindow::_UpdateViewControls()
 {
 	fSidebarItem->SetMarked(fSidebarShown);
+	fWebImagesItem->SetMarked(fWebImages);
 
 	// Other files have no preview: they always show just the editor.
 	EditorView* editor = _CurrentEditor();

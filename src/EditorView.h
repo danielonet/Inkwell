@@ -112,6 +112,7 @@ public:
 			void				FocusVisiblePane();
 
 			void				ApplyTheme(const Theme& theme);
+			void				SetWebImages(bool allowed);
 
 			// Re-reads the spell checking settings (on/off, language, words).
 			void				UpdateSpelling();

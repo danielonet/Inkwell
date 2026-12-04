@@ -37,7 +37,7 @@
 |---|---|
 | 📂 **Files and folders** | Open one file or several, or a whole folder. The sidebar loads folders lazily and follows changes on disk. |
 | 🗂️ **Tabs** | Every file opens in a tab. Unsaved changes are marked and prompted for. |
-| 📝 **Markdown** | Live preview with tables, quotes, task lists, syntax-colored code and Mermaid diagrams. Web and mail links open in the preferred app, relative links open in a new tab. |
+| 📝 **Markdown** | Live preview with tables, quotes, task lists, syntax-colored code, Mermaid diagrams and simple HTML. Web and mail links open in the preferred app, relative links open in a new tab. |
 | 🪟 **Flexible panes** | Switch the sidebar, editor and preview on or off from the View menu. |
 | 🔤 **Rich text** | Edit `.rtf` files as a formatted page, with a toolbar for fonts, colors, alignment and lists. Tabs, tables and pictures are shown and kept. |
 | ✅ **Spell checking** | Red squiggles, suggestions on right-click and a personal dictionary. |
@@ -86,9 +86,14 @@ Installation, usage and troubleshooting are covered in
 ### Markdown preview
 
 The preview is drawn by Haiku's WebKit. It follows CommonMark with tables, task
-lists and strikethrough; fenced `mermaid` blocks become diagrams. HTML inside a
-document is shown as text, pictures are only loaded from disk, and footnotes are
-not supported.
+lists and strikethrough; fenced `mermaid` blocks become diagrams. Simple HTML
+works, such as `<img>`, `<br>`, `<sub>`, `<details>` and `align="center"`; other
+tags are shown as text, and styles and scripts are removed. Footnotes are not
+supported.
+
+Pictures are loaded from disk. **View ▸ Load web images** also fetches pictures
+over `https`, such as badges. It is off at first, because fetching a picture
+tells its server your address and that you opened the file.
 
 ### Rich text
 

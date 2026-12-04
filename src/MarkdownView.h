@@ -31,6 +31,8 @@ public:
 			void				SetLinkTarget(const BMessenger& target);
 			// Folder that relative picture paths start from.
 			void				SetFolder(const char* path);
+			// Whether pictures may be fetched with https. Off at first.
+			void				SetWebImages(bool allowed);
 
 protected:
 	virtual	void				PageTitle(const BString& title);

@@ -46,6 +46,7 @@ enum {
 	MSG_BRIDGE_LOAD		= 'brld',	// the web view is in a window
 	MSG_BRIDGE_CALL		= 'brcl',
 	MSG_BRIDGE_QUIT		= 'brqt',
+	MSG_BRIDGE_PAGE		= 'brpg',
 	MSG_PAGE_TITLE		= 'pgtt'	// to the view
 };
 
@@ -149,6 +150,19 @@ public:
 				if (!fLoading)
 					_Load();
 				break;
+
+			case MSG_BRIDGE_PAGE:
+			{
+				const char* page;
+				if (message->FindString("page", &page) != B_OK || fPage == page)
+					break;
+				fPage = page;
+				if (fLoading) {
+					fReady = false;
+					_Load();
+				}
+				break;
+			}
 
 			case MSG_BRIDGE_CALL:
 			{
@@ -364,6 +378,15 @@ WebHost::MakeFocus(bool focus)
 		fWebView->MakeFocus(focus);
 	else
 		BView::MakeFocus(focus);
+}
+
+
+void
+WebHost::SetPage(const char* page)
+{
+	BMessage message(MSG_BRIDGE_PAGE);
+	message.AddString("page", page);
+	fBridgeMessenger.SendMessage(&message);
 }
 
 

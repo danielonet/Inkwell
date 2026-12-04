@@ -568,6 +568,14 @@ EditorView::UpdateSpelling()
 
 
 void
+EditorView::SetWebImages(bool allowed)
+{
+	if (fPreview != NULL)
+		fPreview->SetWebImages(allowed);
+}
+
+
+void
 EditorView::ApplyTheme(const Theme& theme)
 {
 	if (fRich != NULL)
