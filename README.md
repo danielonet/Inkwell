@@ -37,7 +37,7 @@
 |---|---|
 | 📂 **Files and folders** | Open one file or several, or a whole folder. The sidebar loads folders lazily and follows changes on disk. |
 | 🗂️ **Tabs** | Every file opens in a tab. Unsaved changes are marked and prompted for. |
-| 📝 **Markdown** | Live preview with clickable links: web and mail links open in the preferred app, relative links open in a new tab. |
+| 📝 **Markdown** | Live preview with tables, nested quotes and clickable links: web and mail links open in the preferred app, relative links open in a new tab. |
 | 🪟 **Flexible panes** | Switch the sidebar, editor and preview on or off from the View menu. |
 | 🔤 **Rich text** | Edit `.rtf` files with bold, italic, underline and font size. |
 | ✅ **Spell checking** | Red squiggles, suggestions on right-click and a personal dictionary. |
@@ -142,9 +142,9 @@ Tag a release (`v0.2.1`), put the tarball's SHA-256 in the recipe, copy it to
 
 ## Roadmap
 
-- Markdown: tables, nested quotes, list continuation lines
+- Markdown: list continuation lines, inline HTML
 - RTF: font families, text color and alignment commands
-- Themes: sidebar and window chrome, more palettes
+- Themes: menus, tabs and window frames
 - A vector (HVIF) application icon
 
 ## License

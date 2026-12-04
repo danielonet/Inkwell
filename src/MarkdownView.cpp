@@ -22,7 +22,7 @@ static const float kHeadingScale[7] = {
 static BFont
 FontFor(const markdown::Style& style)
 {
-	BFont font(style.code ? be_fixed_font : be_plain_font);
+	BFont font(style.code || style.table ? be_fixed_font : be_plain_font);
 
 	uint16 face = 0;
 	if (style.bold || style.heading > 0)
@@ -42,6 +42,7 @@ FontFor(const markdown::Style& style)
 MarkdownView::MarkdownView(const char* name)
 	:
 	BTextView(name),
+	fTableWidth(0),
 	fLinkCursor(B_CURSOR_ID_FOLLOW_LINK)
 {
 	MakeEditable(false);
@@ -82,6 +83,27 @@ MarkdownView::SetLinkTarget(const BMessenger& target)
 }
 
 
+// Tables are laid out for the pane's width, so redo them when it changes.
+void
+MarkdownView::FrameResized(float width, float height)
+{
+	BTextView::FrameResized(width, height);
+	if (_TableWidth() != fTableWidth)
+		_Render();
+}
+
+
+size_t
+MarkdownView::_TableWidth() const
+{
+	float character = be_fixed_font->StringWidth("m");
+	float width = Bounds().Width() - 28;	// insets and a little slack
+	if (character <= 0 || width < 20 * character)
+		return 20;
+	return (size_t)(width / character);
+}
+
+
 void
 MarkdownView::MouseDown(BPoint where)
 {
@@ -118,7 +140,8 @@ MarkdownView::MouseMoved(BPoint where, uint32 transit,
 void
 MarkdownView::_Render()
 {
-	markdown::Document doc = markdown::Render(fSource);
+	fTableWidth = _TableWidth();
+	markdown::Document doc = markdown::Render(fSource, fTableWidth);
 	fRuns = doc.runs;
 	fUrls = doc.urls;
 

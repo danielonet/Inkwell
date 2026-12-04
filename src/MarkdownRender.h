@@ -9,7 +9,8 @@
 // so it can be unit tested anywhere (see tests/).
 //
 // Supported: ATX headings, paragraphs, bullet/numbered lists (nested by
-// indentation), block quotes, fenced code blocks, horizontal rules, and
+// indentation), block quotes (nested), pipe tables, fenced code blocks,
+// horizontal rules, and
 // inline **bold**, *italic*, ***both***, `code`, [links](url), <autolinks>, ![images](url)
 // (alt text only) and backslash escapes.
 
@@ -23,7 +24,7 @@ struct Style {
 	Style()
 		:
 		bold(false), italic(false), code(false), link(false), quote(false),
-		heading(0), url(-1)
+		table(false), heading(0), url(-1)
 	{
 	}
 
@@ -32,14 +33,15 @@ struct Style {
 	bool code;
 	bool link;
 	bool quote;
+	bool table;			// laid out in columns: needs a fixed width font
 	int heading;		// 0 = not a heading, else 1..6
 	int url;			// index into Document::urls for links, else -1
 
 	bool operator==(const Style& o) const
 	{
 		return bold == o.bold && italic == o.italic && code == o.code
-			&& link == o.link && quote == o.quote && heading == o.heading
-			&& url == o.url;
+			&& link == o.link && quote == o.quote && table == o.table
+			&& heading == o.heading && url == o.url;
 	}
 };
 
@@ -58,7 +60,8 @@ struct Document {
 };
 
 
-Document Render(const std::string& source);
+// Tables wider than `tableWidth` characters have their cells wrapped.
+Document Render(const std::string& source, size_t tableWidth = 72);
 
 }	// namespace markdown
 

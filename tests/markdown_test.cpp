@@ -111,6 +111,42 @@ main()
 		CHECK(StyleAt(d, "para", &s) && !s.quote);
 	}
 	{
+		Document d = Render("> one\n> > two\n>>> three\n");
+		CHECK(d.text == "one\n    two\n        three\n");
+		CHECK(StyleAt(d, "three", &s) && s.quote);
+	}
+	{
+		Document d = Render("| A | Name |\n|---|:----:|\n| **x** | [y](z.md) |\n\nafter");
+		CHECK(Has(d, "A \xE2\x94\x82 Name\n"));
+		CHECK(Has(d, "x \xE2\x94\x82 y\n\nafter\n"));
+		CHECK(!Has(d, "|") && !Has(d, "---"));
+		CHECK(StyleAt(d, "Name", &s) && s.table && s.bold);
+		CHECK(StyleAt(d, "x ", &s) && s.table && s.bold);
+		CHECK(StyleAt(d, "y\n", &s) && s.link && s.url == 0);
+		CHECK(d.urls.size() == 1 && d.urls[0] == "z.md");
+		CHECK(StyleAt(d, "after", &s) && !s.table);
+	}
+	{
+		// Wide cells wrap within their column.
+		Document d = Render("k | v\n--|--\na | alpha beta gamma delta\n", 16);
+		CHECK(Has(d, "a \xE2\x94\x82 alpha beta\n  \xE2\x94\x82 gamma delta\n"));
+		// A word longer than the column is split, not lost.
+		Document e = Render("|h|\n|-|\n|abcdefghij|\n", 6);
+		CHECK(Has(e, "abcdef\nghij\n"));
+	}
+	{
+		// Escaped pipes, short rows and an empty header.
+		Document d = Render("| | |\n|-|-|\n| a\\|b |\n");
+		CHECK(d.text.compare(0, 4, "a|b ") == 0);
+	}
+	{
+		// Not tables: no delimiter row, or inside a code fence.
+		Document d = Render("a | b\nc | d\n");
+		CHECK(d.text == "a | b c | d\n");
+		Document e = Render("```\na|b\n-|-\n```\n");
+		CHECK(e.text == "a|b\n-|-\n");
+	}
+	{
 		Document d = Render("line one\nline two\n\nnext");
 		CHECK(d.text == "line one line two\n\nnext\n");
 	}
