@@ -601,10 +601,9 @@ MainWindow::_CloseCurrentTab()
 EditorView*
 MainWindow::_CurrentEditor() const
 {
-	int32 selection = fTabView->Selection();
-	if (selection < 0)
-		return NULL;
-	return dynamic_cast<EditorView*>(fTabView->TabAt(selection)->View());
+	// With the last tab closed, Selection() can still name an index.
+	BTab* tab = fTabView->TabAt(fTabView->Selection());
+	return tab != NULL ? dynamic_cast<EditorView*>(tab->View()) : NULL;
 }
 
 
