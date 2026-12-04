@@ -11,7 +11,7 @@
 [![Language: C++11](https://img.shields.io/badge/C%2B%2B-11-00599C?logo=cplusplus&logoColor=white)](src/)
 [![UI: Interface Kit](https://img.shields.io/badge/UI-Interface%20Kit-F2B705)](https://www.haiku-os.org/docs/api/group__interface.html)
 <br>
-[![Version: 0.2.1](https://img.shields.io/badge/version-0.2.1-blue)](Inkwell.rdef)
+[![Version: 0.2.1](https://img.shields.io/badge/version-0.3.0-blue)](Inkwell.rdef)
 [![Status: early](https://img.shields.io/badge/status-early-orange)](#roadmap)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](https://github.com/danielonet/Inkwell/pulls)
@@ -37,9 +37,9 @@
 |---|---|
 | 📂 **Files and folders** | Open one file or several, or a whole folder. The sidebar loads folders lazily and follows changes on disk. |
 | 🗂️ **Tabs** | Every file opens in a tab. Unsaved changes are marked and prompted for. |
-| 📝 **Markdown** | Live preview with tables, nested quotes and clickable links: web and mail links open in the preferred app, relative links open in a new tab. |
+| 📝 **Markdown** | Live preview with tables, quotes, task lists, syntax-colored code and Mermaid diagrams. Web and mail links open in the preferred app, relative links open in a new tab. |
 | 🪟 **Flexible panes** | Switch the sidebar, editor and preview on or off from the View menu. |
-| 🔤 **Rich text** | Edit `.rtf` files with bold, italic, underline and font size. |
+| 🔤 **Rich text** | Edit `.rtf` files formatted: fonts, colors, alignment, tabs, tables and pictures are shown and kept. |
 | ✅ **Spell checking** | Red squiggles, suggestions on right-click and a personal dictionary. |
 | 🎨 **Themes** | System colors, Light, Dark, Sepia, Sepia dark and Dracula. |
 
@@ -48,7 +48,7 @@
 On Haiku, in Terminal:
 
 ```sh
-pkgman install haiku_devel makefile_engine cmd:g++ cmd:make git
+pkgman install haiku_devel haikuwebkit_devel makefile_engine cmd:g++ cmd:make git
 git clone https://github.com/danielonet/Inkwell.git
 cd Inkwell
 make
@@ -73,6 +73,8 @@ Installation, usage and troubleshooting are covered in
 | Open files | ⌘O |
 | Open folder | ⌘⇧O |
 | Save / close tab / quit | ⌘S / ⌘W / ⌘Q |
+| Undo / cut / copy / paste / select all | ⌘Z / ⌘X / ⌘C / ⌘V / ⌘A |
+| Redo (rich text) | ⌘⇧Z |
 | Show or hide the sidebar | ⌘0 |
 | Markdown: show or hide the editor / preview | ⌘1 / ⌘2 |
 | RTF: bold / italic / underline | ⌘B / ⌘I / ⌘U |
@@ -80,10 +82,29 @@ Installation, usage and troubleshooting are covered in
 
 ## Details
 
+### Markdown preview
+
+The preview is drawn by Haiku's WebKit. It follows CommonMark with tables, task
+lists and strikethrough; fenced `mermaid` blocks become diagrams. HTML inside a
+document is shown as text, pictures are only loaded from disk, and footnotes are
+not supported.
+
 ### Rich text
 
-Font families, paragraph formatting, images and tables in `.rtf` files are not
-preserved.
+An `.rtf` file opens as a formatted page that you edit directly (drawn by
+WebKit). Paragraph alignment, indents, spacing and tab stops, fonts, sizes,
+colors and highlighting, strikethrough, superscript and subscript, capitals,
+links (⌘-click follows one), tables with borders and shading, and PNG and JPEG
+pictures are shown and saved. Headers, footers and document information are
+not shown but are written back.
+
+Inkwell cannot create tables, pictures or links, or change fonts, colors and
+alignment: the Format menu has bold, italic, underline and size. Saving
+rewrites the file, so style sheets, footnotes, comments, tracked changes, list
+definitions (bullets and numbers become plain text), merged or nested cells,
+columns and drawings are lost. A missing font is shown in a similar one and
+keeps its name. There are no page breaks as you type, and pasting inserts
+plain text.
 
 ### Spell checking
 
@@ -117,7 +138,7 @@ Ispell and WordNet notices) is in
 
 ### Tests
 
-The Markdown renderer, the RTF reader/writer and the spell checker have no
+The Markdown conversion, the RTF reader/writer and the spell checker have no
 Haiku dependencies and can be tested anywhere:
 
 ```sh
@@ -128,7 +149,9 @@ make -C tests test
 
 | Path | Contents |
 |---|---|
-| `src/` | C++ sources (Interface Kit, Locale Kit); `MarkdownRender.*`, `Rtf.*` and `Spell.*` are pure C++ |
+| `src/` | C++ sources (Interface Kit, Locale Kit); `MarkdownHtml.*`, `Rtf*` and `Spell.*` are pure C++ |
+| `preview/` | The web pages: Markdown preview (with bundled mermaid and highlight.js) and rich text editor |
+| `third_party/` | md4c, the Markdown parser |
 | `tests/` | Unit tests for the pure C++ parts |
 | `doc/` | Installation, build and usage guide |
 | `dictionaries/` | Bundled en_US Hunspell dictionary and its license |
@@ -141,16 +164,19 @@ make -C tests test
 
 ### Publishing to HaikuDepot
 
-Tag a release (`v0.2.1`), put the tarball's SHA-256 in the recipe, copy it to
+Tag a release (`v0.3.0`), put the tarball's SHA-256 in the recipe, copy it to
 `haiku-apps/inkwell/` in a fork of `haikuports/haikuports`, test with
 `haikuporter`, then open a pull request.
 
 ## Roadmap
 
-- Markdown: list continuation lines, inline HTML
-- RTF: font families, text color and alignment commands
+- Markdown: footnotes
+- RTF: font, color, alignment and table commands; footnotes and list styles
 - Themes: menus, tabs and window frames
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). Bundled: [md4c](third_party/md4c/LICENSE.md) (MIT),
+[Mermaid](preview/mermaid.LICENSE) (MIT),
+[highlight.js](preview/highlight.LICENSE) (BSD-3-Clause) and the dictionary
+above.

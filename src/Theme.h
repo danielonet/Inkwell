@@ -44,5 +44,8 @@ int			ThemeCount();
 Theme		ThemeAt(int index);				// out of range -> System
 int			ThemeIndexForId(const char* id);	// unknown -> 0 (System)
 bool		SameColor(const rgb_color& a, const rgb_color& b);
+bool		IsDark(const rgb_color& color);
+// `amount` of `b` mixed into `a` (0..1).
+rgb_color	Blend(const rgb_color& a, const rgb_color& b, float amount);
 
 #endif	// THEME_H

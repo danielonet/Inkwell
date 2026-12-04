@@ -1,0 +1,26 @@
+/*
+ * Copyright 2026 Daniel Dreichlinger
+ * Distributed under the terms of the MIT License.
+ */
+#ifndef MARKDOWN_HTML_H
+#define MARKDOWN_HTML_H
+
+// Platform independent Markdown -> HTML fragment, using md4c. No Haiku headers
+// here, so it can be unit tested anywhere (see tests/).
+//
+// CommonMark plus tables, task lists, strikethrough and bare web links. HTML in
+// the source is shown as text, never passed through, because the preview runs
+// scripts and opens files from anywhere.
+
+#include <stddef.h>
+
+#include <string>
+
+
+namespace markdown {
+
+std::string ToHtml(const char* source, size_t length);
+
+}	// namespace markdown
+
+#endif	// MARKDOWN_HTML_H

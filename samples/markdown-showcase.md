@@ -77,7 +77,7 @@ Unicode: café, naïve, Zürich, שלום, Ελληνικά, → ✓ — “quot
 | Inkwell | editor  | small |
 | Haiku   | system  | large |
 
-### Alignment markers (all columns are shown left-aligned)
+### Column alignment
 
 | Left | Center | Right |
 |:-----|:------:|------:|
@@ -138,8 +138,7 @@ A longer fence can contain ``` three backticks.
 
 ## Mermaid diagrams
 
-Inkwell does not draw Mermaid. Each diagram below should appear as its source
-text in a code block.
+Each block below should appear as a drawn diagram.
 
 ### Flowchart
 
@@ -192,7 +191,7 @@ stateDiagram-v2
 gantt
     title Release
     dateFormat YYYY-MM-DD
-    section 0.2.1
+    section 0.3.0
     Build   :done, 2026-12-01, 2d
     Test    :active, 2026-12-03, 3d
 ```
@@ -218,30 +217,31 @@ ___
 
 This sentense has a mispeled wrod. Right-click one for suggestions.
 
-## Not supported yet
-
-Expected: these show roughly as typed, not as formatted Markdown. Also, two
-code blocks separated only by a blank line run together in the preview.
+## More syntax
 
 Underlined heading
 ==================
 
-- [ ] An open task shows a bullet and brackets
-- [x] A done task too
+- [ ] An open task has an empty box
+- [x] A done task has a ticked box
 
-~~Strikethrough keeps its tildes.~~
+~~This text is struck through.~~
 
-An image shows only its description, in italics: ![the Inkwell icon](icon.png)
+A picture from the same folder: ![the Inkwell icon](icon.png)
 
-<b>Inline HTML</b> stays visible.
+A [reference link][haiku] works too, and so does a bare address:
+https://www.haiku-os.org
 
-A [reference link][haiku] is not resolved.
+- A list item whose text
+  continues on the next line stays in the list.
 
 [haiku]: https://www.haiku-os.org
 
-- A list item whose text
-  continues on the next line breaks out of the list.
+## Not supported
+
+Expected: HTML is shown as typed, for safety, and footnotes are not handled.
+Pictures on the web are not downloaded.
+
+<b>Inline HTML</b> stays visible.
 
 Footnotes[^1] are not handled.
-
-[^1]: Like this one.

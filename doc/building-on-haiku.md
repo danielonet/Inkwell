@@ -4,7 +4,7 @@ Inkwell is a native Haiku application written in C++ with the Interface Kit.
 It is built with Haiku's standard `makefile-engine`, so there is nothing to
 configure: install a few packages, run `make`, run the program.
 
-> **Status:** version 0.2.1 builds and starts on Haiku R1/beta6 (development
+> **Status:** version 0.3.0 builds and starts on Haiku R1/beta6 (development
 > revision, x86_64) in a virtual machine. Other releases are untested. If the
 > build stops with an error, please report it (the compiler output is what is
 > needed); see [Troubleshooting](#troubleshooting).
@@ -20,11 +20,12 @@ configure: install a few packages, run `make`, run the program.
 
 Open **Terminal** and run:
 
-    pkgman install haiku_devel makefile_engine cmd:g++ cmd:make
+    pkgman install haiku_devel haikuwebkit_devel makefile_engine cmd:g++ cmd:make
 
 | Package | Why it is needed |
 |---|---|
 | `haiku_devel` | Haiku headers and libraries (`libbe`, `libtracker`, `liblocalestub`) |
+| `haikuwebkit_devel` | Headers and libraries of the web view that draws the Markdown preview and the rich text editor |
 | `makefile_engine` | The shared Makefile used by `Makefile` |
 | `cmd:g++`, `cmd:make` | Compiler and build tool (already installed on most systems) |
 
@@ -78,6 +79,8 @@ by hand in the "non-packaged" area:
     mkdir -p ~/config/non-packaged/data/Inkwell/dictionaries
     cp objects.*/Inkwell ~/config/non-packaged/apps/
     cp dictionaries/* ~/config/non-packaged/data/Inkwell/dictionaries/
+    mkdir -p ~/config/non-packaged/data/Inkwell/preview
+    cp preview/* ~/config/non-packaged/data/Inkwell/preview/
 
 Optionally add it to the Deskbar's Applications menu:
 
@@ -102,7 +105,8 @@ project's README).
 | Save / close tab / quit | Alt+S / Alt+W / Alt+Q |
 | Markdown panes | Open a `.md` file; View ▸ Editor (Alt+1) and View ▸ Preview (Alt+2) show or hide each pane. A check mark shows what is visible; the last visible pane can't be hidden |
 | Follow a link in the preview | Click it. Web and mail links open in your default app; links to other files open in a new tab |
-| Rich text | Open an `.rtf` file; use the Format menu: Bold Alt+B, Italic Alt+I, Underline Alt+U, Bigger Alt++, Smaller Alt+- |
+| Rich text | Open an `.rtf` file and edit the formatted page. Format menu: Bold Alt+B, Italic Alt+I, Underline Alt+U, Bigger Alt++, Smaller Alt+-. Alt-click follows a link. See [Rich text](../README.md#rich-text) for what is not kept |
+| Undo, cut, copy, paste | Edit menu; Redo (Alt+Shift+Z) is for rich text |
 | Theme | View ▸ Theme: System colors, Light, Dark, Sepia, Sepia dark, Dracula |
 | Spelling | Misspelled words get a red squiggle. Right-click one for suggestions or *Add to dictionary*. Spelling menu: switch on/off, choose language |
 
@@ -126,11 +130,12 @@ valid words as errors, because compounding is not supported yet.
 |---|---|
 | `~/config/settings/Inkwell_settings` | Theme, spelling on/off and language |
 | `~/config/settings/Inkwell_dictionary` | Your personal words (one per line, plain text) |
+| `~/config/cache/Inkwell/` | The web view's cache |
 | `~/config/non-packaged/data/Inkwell/dictionaries/` | Extra dictionaries you added |
 
 ## 8. Run the tests
 
-The Markdown renderer, RTF reader/writer and spell checker contain no Haiku
+The Markdown conversion, RTF reader/writer and spell checker contain no Haiku
 code and have unit tests:
 
     make -C tests test
@@ -157,6 +162,10 @@ message; the fix is usually a one-line change.
 **The window opens but the sidebar is empty**
 Choose File ▸ Open folder… first (or hide the sidebar with Alt+0). Inkwell does not remember the last folder yet.
 
+**The preview says the preview files were not found**
+Run Inkwell from the source folder, or copy the `preview` folder as described in
+section 5.
+
 **No red squiggles / the Language menu says "No dictionaries found"**
 The dictionary was not found. Run Inkwell from the source folder, or copy the
 files as described in section 5. The search order is: the non-packaged data
@@ -178,9 +187,9 @@ Appearance preference if you want everything dark.
 
 ## Packaging (maintainers)
 
-`packaging/inkwell-0.2.1.recipe` is a draft HaikuPorts recipe. Tag a release,
+`packaging/inkwell-0.3.0.recipe` is a draft HaikuPorts recipe. Tag a release,
 put the SHA-256 of the release tarball in `CHECKSUM_SHA256`, copy the recipe to
 `haiku-apps/inkwell/` in a fork of the HaikuPorts repository, test it with
 `haikuporter`, and open a pull request. The recipe installs the program and the
-dictionaries to `$appsDir` and `$dataDir/Inkwell/dictionaries`, and the sample
-files to `$dataDir/Inkwell/samples`.
+dictionaries to `$appsDir` and `$dataDir/Inkwell/dictionaries`, the preview page to
+`$dataDir/Inkwell/preview` and the sample files to `$dataDir/Inkwell/samples`.

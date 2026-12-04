@@ -5,7 +5,6 @@
 #ifndef EDITOR_VIEW_H
 #define EDITOR_VIEW_H
 
-#include <DataIO.h>
 #include <Entry.h>
 #include <Messenger.h>
 #include <TextView.h>
@@ -21,6 +20,7 @@ class BMessageRunner;
 class BScrollView;
 class BSplitView;
 class MarkdownView;
+class RichTextView;
 
 
 // Sent to the notify target whenever a document's modified state flips.
@@ -49,10 +49,6 @@ public:
 
 			rgb_color			TextColor() const { return fTextColor; }
 			void				ApplyTheme(const Theme& theme);
-
-			// Rich text formatting of the selection (or of what is typed next).
-			void				ToggleFace(uint16 face);
-			void				ChangeSize(float delta);
 
 			// Red squiggles under misspelled words, suggestions on right click.
 			void				SetSpellChecking(bool active, bool markdown);
@@ -91,8 +87,9 @@ enum ViewMode {
 };
 
 
-// One open file: an editor, plus a live Markdown preview beside it for
-// Markdown files (.md, .markdown, ...). .rtf files are edited as rich text.
+// One open file: a text editor, plus a live Markdown preview beside it for
+// Markdown files (.md, .markdown, ...). .rtf files are edited formatted, in a
+// RichTextView instead.
 class EditorView : public BView {
 public:
 								EditorView(const entry_ref& ref);
@@ -102,11 +99,14 @@ public:
 	virtual	void				MessageReceived(BMessage* message);
 
 			const entry_ref&	Ref() const { return fRef; }
-			EditorText*			TextView() const { return fText; }
 			bool				IsModified() const;
+			// Like IsModified(), but sure to include the latest keystroke.
+			bool				CheckModified();
+			void				SetNotifyTarget(const BMessenger& target);
 
 			bool				IsMarkdown() const { return fPreview != NULL; }
-			bool				IsRtf() const { return fIsRtf; }
+			bool				IsRtf() const { return fRich != NULL; }
+			RichTextView*		RichText() const { return fRich; }
 			ViewMode			Mode() const { return fMode; }
 			void				SetMode(ViewMode mode);	// Markdown files only
 			void				FocusVisiblePane();
@@ -120,17 +120,14 @@ public:
 			status_t			Save();
 
 private:
-			status_t			_LoadRtf(const std::string& data);
-			status_t			_SaveRtf(BPositionIO& file);
 			void				_SchedulePreviewUpdate();
 			void				_UpdatePreview();
 
 			entry_ref			fRef;
-			EditorText*			fText;
+			EditorText*			fText;			// NULL for rich text
 			BScrollView*		fTextScroll;
+			RichTextView*		fRich;			// NULL for other files
 			MarkdownView*		fPreview;		// NULL for non-Markdown files
-			BScrollView*		fPreviewScroll;
-			bool				fIsRtf;
 			BSplitView*			fSplit;			// NULL for non-Markdown files
 			ViewMode			fMode;
 			BMessageRunner*		fPreviewRunner;

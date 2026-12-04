@@ -24,7 +24,7 @@ static const rgb_color kSquiggleOnLight = {0xC8, 0x1E, 0x1E, 255};
 static const rgb_color kSquiggleOnDark = {0xFF, 0x6B, 0x6B, 255};
 
 
-static bool
+bool
 IsDark(const rgb_color& color)
 {
 	return color.red * 299 + color.green * 587 + color.blue * 114 < 128000;
@@ -32,8 +32,8 @@ IsDark(const rgb_color& color)
 
 
 // `amount` of `b` mixed into `a` (0..1).
-static rgb_color
-Mix(const rgb_color& a, const rgb_color& b, float amount)
+rgb_color
+Blend(const rgb_color& a, const rgb_color& b, float amount)
 {
 	return Rgb((uint8)(a.red + (b.red - a.red) * amount),
 		(uint8)(a.green + (b.green - a.green) * amount),
@@ -107,7 +107,7 @@ ThemeAt(int index)
 			theme.background = ui_color(B_DOCUMENT_BACKGROUND_COLOR);
 			theme.text = ui_color(B_DOCUMENT_TEXT_COLOR);
 			theme.link = ui_color(B_LINK_TEXT_COLOR);
-			theme.quote = Mix(theme.text, theme.background, 0.4f);
+			theme.quote = Blend(theme.text, theme.background, 0.4f);
 			theme.squiggle = IsDark(theme.background) ? kSquiggleOnDark
 				: kSquiggleOnLight;
 			theme.listBackground = ui_color(B_LIST_BACKGROUND_COLOR);
@@ -122,7 +122,7 @@ ThemeAt(int index)
 		// link color.
 		theme.listBackground = theme.background;
 		theme.listText = theme.text;
-		theme.listSelection = Mix(theme.background, theme.link, 0.3f);
+		theme.listSelection = Blend(theme.background, theme.link, 0.3f);
 		theme.listSelectionText = theme.text;
 	}
 	return theme;

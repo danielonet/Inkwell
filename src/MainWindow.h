@@ -56,6 +56,7 @@ private:
 			ViewMode			fPreferredMode;	// for newly opened files
 			BMenu*				fThemeMenu;
 			BMenu*				fFormatMenu;
+			BMenuItem*			fRedoItem;
 			BMenuItem*			fSpellItem;
 			BMenu*				fLanguageMenu;
 			int					fThemeIndex;

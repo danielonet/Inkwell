@@ -4,9 +4,14 @@
  */
 
 #include <Application.h>
+#include <Directory.h>
 #include <Entry.h>
+#include <FindDirectory.h>
 #include <Path.h>
 #include <String.h>
+#include <WebPage.h>
+
+#include <unistd.h>
 
 #include "MainWindow.h"
 
@@ -22,8 +27,13 @@ public:
 	}
 
 	// Files named at launch arrive before this; the window queues them.
+	// The Markdown preview needs WebKit, which is set up here, before the
+	// window's thread runs and can ask for a page.
 	virtual void ReadyToRun()
 	{
+		_UseCacheFolder();
+		BWebPage::InitializeOnce();
+		BWebPage::SetCacheModel(B_WEBKIT_CACHE_MODEL_DOCUMENT_VIEWER);
 		fWindow->Show();
 	}
 
@@ -56,13 +66,30 @@ public:
 	}
 
 private:
+	// WebKit writes its cookie database into the current folder, which must
+	// not be wherever the user happened to start Inkwell from.
+	void _UseCacheFolder()
+	{
+		BPath path;
+		if (find_directory(B_USER_CACHE_DIRECTORY, &path) != B_OK
+			|| path.Append("Inkwell") != B_OK
+			|| create_directory(path.Path(), 0755) != B_OK
+			|| chdir(path.Path()) != 0) {
+			chdir("/tmp");
+		}
+	}
+
 	MainWindow*	fWindow;
 };
 
 int
 main()
 {
-	InkwellApp app;
-	app.Run();
-	return 0;
+	{
+		InkwellApp app;
+		app.Run();
+	}
+	// Skip the exit handlers: WebKit's crash when the main thread's data is
+	// torn down. Everything of Inkwell's own has been written by now.
+	_exit(0);
 }

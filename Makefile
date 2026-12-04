@@ -10,20 +10,30 @@ SRCS = \
 	src/MainWindow.cpp \
 	src/SidebarView.cpp \
 	src/EditorView.cpp \
-	src/MarkdownRender.cpp \
+	src/MarkdownHtml.cpp \
 	src/MarkdownView.cpp \
+	src/RichTextView.cpp \
 	src/Rtf.cpp \
+	src/RtfHtml.cpp \
 	src/Settings.cpp \
 	src/Spell.cpp \
 	src/SpellService.cpp \
-	src/Theme.cpp
+	src/Theme.cpp \
+	src/WebHost.cpp \
+	third_party/md4c/entity.c \
+	third_party/md4c/md4c.c \
+	third_party/md4c/md4c-html.c
 
 RDEFS = Inkwell.rdef
 
 # localestub provides the Locale Kit catalog lookup used by B_TRANSLATE.
-LIBS = be tracker localestub $(STDCPPLIBS)
+LIBS = be tracker localestub WebKitLegacy JavaScriptCore $(STDCPPLIBS)
 LIBPATHS =
-LOCAL_INCLUDE_PATHS = src
+LOCAL_INCLUDE_PATHS = src third_party/md4c
+# The web view's headers (haikuwebkit_devel) include private network headers.
+SYSTEM_INCLUDE_PATHS = \
+	$(shell findpaths -e B_FIND_PATH_HEADERS_DIRECTORY private/netservices) \
+	$(shell findpaths -e B_FIND_PATH_HEADERS_DIRECTORY private/shared)
 
 # Add language codes here once locales/<code>.catkeys exist, e.g. LOCALES = en
 LOCALES =

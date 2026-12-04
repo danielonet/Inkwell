@@ -6,3 +6,4 @@ objects.*/
 tests/markdown_test
 tests/rtf_test
 tests/spell_test
+tests/*.o
