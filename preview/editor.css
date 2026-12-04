@@ -64,6 +64,15 @@ html, body {
 	vertical-align: top;
 }
 
+/* Set by the script where the theme's text color would be unreadable. */
+#editor .on-light {
+	color: #000000;
+}
+
+#editor .on-dark {
+	color: #ffffff;
+}
+
 #editor a {
 	color: var(--link);
 }

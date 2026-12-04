@@ -260,6 +260,13 @@ main(int argc, char** argv)
 		CHECK(Write(FromHtml(html, d, -1, -1)) == Write(d));
 	}
 	{
+		// Classes the page adds for readability are not saved.
+		Document d = FromPage("<div><span class=\"on-light\" "
+			"style=\"background-color: rgb(255, 255, 0);\">marked</span></div>");
+		CHECK(FormatOf(d, "marked").color == -1);
+		CHECK(FormatOf(d, "marked").highlight == 0xFFFF00);
+	}
+	{
 		Document d = Parse("");
 		CHECK(PlainText(d).empty());
 		CHECK(PlainText(FromHtml(ToHtml(d), d, -1, -1)) == "\n");

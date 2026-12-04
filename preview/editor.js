@@ -108,8 +108,45 @@ function drawMarks() {
 	marks = kept;
 }
 
+// Relative luminance of a computed color, or -1 if there is none.
+function luminance(color) {
+	var v = (color.match(/[\d.]+/g) || []).map(Number);
+	if (v.length < 3 || v[3] === 0)
+		return -1;
+	var parts = v.slice(0, 3).map(function (c) {
+		c /= 255;
+		return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+	});
+	return 0.2126 * parts[0] + 0.7152 * parts[1] + 0.0722 * parts[2];
+}
+
+// Text in the theme's color can vanish on a highlight or cell shading of the
+// document (light text on yellow in dark themes). A class, which is not saved,
+// makes it black or white there. Text with its own color is left alone.
+function readableHighlights() {
+	var old = editor.querySelectorAll('.on-light, .on-dark');
+	var i;
+	for (i = 0; i < old.length; i++)
+		old[i].classList.remove('on-light', 'on-dark');
+
+	var ink = window.getComputedStyle(sheet).color;
+	var elements = editor.querySelectorAll('[style*="background"]');
+	for (i = 0; i < elements.length; i++) {
+		var style = window.getComputedStyle(elements[i]);
+		var behind = luminance(style.backgroundColor);
+		if (behind < 0 || style.color !== ink)
+			continue;
+		var text = luminance(ink);
+		var contrast = (Math.max(text, behind) + 0.05)
+			/ (Math.min(text, behind) + 0.05);
+		if (contrast < 4.5)
+			elements[i].classList.add(behind > 0.18 ? 'on-light' : 'on-dark');
+	}
+}
+
 function layout() {
 	scheduled = false;
+	readableHighlights();
 	layoutTabs();
 	drawMarks();
 }
@@ -315,6 +352,7 @@ window.inkwellColors = function (colors) {
 	var values = colors.split(' ');
 	for (var i = 0; i < names.length; i++)
 		document.documentElement.style.setProperty('--' + names[i], values[i]);
+	scheduleLayout();
 };
 
 window.inkwellHtml = function () {
