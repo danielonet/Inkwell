@@ -105,8 +105,9 @@ project's README).
 | Save / close tab / quit | Alt+S / Alt+W / Alt+Q |
 | Markdown panes | Open a `.md` file; View ▸ Editor (Alt+1) and View ▸ Preview (Alt+2) show or hide each pane. A check mark shows what is visible; the last visible pane can't be hidden |
 | Follow a link in the preview | Click it. Web and mail links open in your default app; links to other files open in a new tab |
-| Rich text | Open an `.rtf` file and edit the formatted page. Format menu: Bold Alt+B, Italic Alt+I, Underline Alt+U, Bigger Alt++, Smaller Alt+-. Alt-click follows a link. See [Rich text](../README.md#rich-text) for what is not kept |
-| Undo, cut, copy, paste | Edit menu; Redo (Alt+Shift+Z) is for rich text |
+| Rich text | Open an `.rtf` file and edit the formatted page. Alt-click follows a link. See [Rich text](../README.md#rich-text) for what is not kept |
+| Format rich text | Use the toolbar above the page (hover over a button for its name; **»** holds those that don't fit) or the Format menu: Bold Alt+B, Italic Alt+I, Underline Alt+U, Bigger Alt++, Smaller Alt+-, Align left / Center / Align right / Justify Alt+L / E / R / J |
+| Undo, cut, copy, paste | Edit menu (in rich text also on the toolbar); Redo (Alt+Shift+Z) is for rich text |
 | Theme | View ▸ Theme: System colors, Light, Dark, Sepia, Sepia dark, Dracula |
 | Spelling | Misspelled words get a red squiggle. Right-click one for suggestions or *Add to dictionary*. Spelling menu: switch on/off, choose language |
 

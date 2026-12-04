@@ -14,6 +14,13 @@
 #include "WebHost.h"
 
 class BMessageRunner;
+class FormatBar;
+
+
+// Sent to the notify target by the toolbar's save button.
+enum {
+	MSG_RICH_SAVE	= 'rsav'
+};
 
 
 // Editor for rich text: the document is shown, formatted, on an editable web
@@ -42,8 +49,14 @@ public:
 			void				ApplyTheme(const Theme& theme);
 			void				SetSpellChecking(bool active);
 
-	// "bold", "italic", "underline", "bigger", "smaller".
-			void				Format(const char* command);
+	// A toolbar or menu command: "bold", "italic", "underline",
+	// "strikeThrough", "superscript", "subscript", "removeFormat", "bigger",
+	// "smaller", "size" (points), "font" (family name), "color" and
+	// "highlight" ("#rrggbb" or empty), "align" ("left", ...), "bullet",
+	// "number", "indent", "outdent", "undo", "redo", "cut", "copy", "paste"
+	// or "save".
+			void				Format(const char* command,
+									const char* argument = "");
 	// B_UNDO, B_REDO, B_CUT, B_COPY, B_PASTE or B_SELECT_ALL.
 			void				Edit(uint32 what);
 
@@ -60,6 +73,7 @@ private:
 			void				_RunSpellCheck();
 			void				_ShowSuggestions(const BString& details);
 
+			FormatBar*			fBar;
 			rtf::Document		fDocument;	// as loaded
 			BMessenger			fTarget;
 			bool				fModified;

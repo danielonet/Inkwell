@@ -39,7 +39,7 @@
 | 🗂️ **Tabs** | Every file opens in a tab. Unsaved changes are marked and prompted for. |
 | 📝 **Markdown** | Live preview with tables, quotes, task lists, syntax-colored code and Mermaid diagrams. Web and mail links open in the preferred app, relative links open in a new tab. |
 | 🪟 **Flexible panes** | Switch the sidebar, editor and preview on or off from the View menu. |
-| 🔤 **Rich text** | Edit `.rtf` files formatted: fonts, colors, alignment, tabs, tables and pictures are shown and kept. |
+| 🔤 **Rich text** | Edit `.rtf` files as a formatted page, with a toolbar for fonts, colors, alignment and lists. Tabs, tables and pictures are shown and kept. |
 | ✅ **Spell checking** | Red squiggles, suggestions on right-click and a personal dictionary. |
 | 🎨 **Themes** | System colors, Light, Dark, Sepia, Sepia dark and Dracula. |
 
@@ -79,6 +79,7 @@ Installation, usage and troubleshooting are covered in
 | Markdown: show or hide the editor / preview | ⌘1 / ⌘2 |
 | RTF: bold / italic / underline | ⌘B / ⌘I / ⌘U |
 | RTF: bigger / smaller | ⌘+ / ⌘- |
+| RTF: align left / center / right / justify | ⌘L / ⌘E / ⌘R / ⌘J |
 
 ## Details
 
@@ -98,8 +99,15 @@ links (⌘-click follows one), tables with borders and shading, and PNG and JPEG
 pictures are shown and saved. Headers, footers and document information are
 not shown but are written back.
 
-Inkwell cannot create tables, pictures or links, or change fonts, colors and
-alignment: the Format menu has bold, italic, underline and size. Saving
+The toolbar above the page has save, undo and redo, cut, copy and paste, font
+and size, bold, italic, underline, strikethrough, superscript and subscript,
+clear formatting, text color and highlight, alignment, bulleted and numbered
+lists, and indent. In a narrow window the most used buttons stay and the rest
+are behind **»** at the right end. Most of the formatting is also in the Format
+menu. Lists are saved as visible bullets or numbers with a hanging indent; Enter
+starts the next item and Enter on an empty item ends the list.
+
+Inkwell cannot create tables, pictures or links. Saving
 rewrites the file, so style sheets, footnotes, comments, tracked changes, list
 definitions (bullets and numbers become plain text), merged or nested cells,
 columns and drawings are lost. A missing font is shown in a similar one and
@@ -171,7 +179,7 @@ Tag a release (`v0.3.0`), put the tarball's SHA-256 in the recipe, copy it to
 ## Roadmap
 
 - Markdown: footnotes
-- RTF: font, color, alignment and table commands; footnotes and list styles
+- RTF: table, picture and link commands; footnotes and list styles
 - Themes: menus, tabs and window frames
 
 ## License
