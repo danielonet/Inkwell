@@ -48,5 +48,7 @@ INSTALL()
 	cp objects/Inkwell $appsDir
 	mkdir -p $dataDir/Inkwell/dictionaries
 	cp dictionaries/* $dataDir/Inkwell/dictionaries
+	mkdir -p $dataDir/Inkwell/samples
+	cp samples/* $dataDir/Inkwell/samples
 	addAppDeskbarSymlink $appsDir/Inkwell Inkwell
 }

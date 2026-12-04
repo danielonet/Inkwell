@@ -182,4 +182,5 @@ Appearance preference if you want everything dark.
 put the SHA-256 of the release tarball in `CHECKSUM_SHA256`, copy the recipe to
 `haiku-apps/inkwell/` in a fork of the HaikuPorts repository, test it with
 `haikuporter`, and open a pull request. The recipe installs the program and the
-dictionaries to `$appsDir` and `$dataDir/Inkwell/dictionaries`.
+dictionaries to `$appsDir` and `$dataDir/Inkwell/dictionaries`, and the sample
+files to `$dataDir/Inkwell/samples`.
