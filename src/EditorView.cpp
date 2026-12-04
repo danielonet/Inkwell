@@ -11,6 +11,7 @@
 #include <Message.h>
 #include <MenuItem.h>
 #include <MessageRunner.h>
+#include <Path.h>
 #include <PopUpMenu.h>
 #include <ScrollView.h>
 #include <SplitView.h>
@@ -498,7 +499,6 @@ EditorView::EditorView(const entry_ref& ref)
 	fText(new EditorText("text")),
 	fTextScroll(NULL),
 	fPreview(NULL),
-	fPreviewScroll(NULL),
 	fIsRtf(IsRtfName(ref.name)),
 	fSplit(NULL),
 	fMode(VIEW_EDITOR),
@@ -518,13 +518,14 @@ EditorView::EditorView(const entry_ref& ref)
 
 	if (IsMarkdownName(ref.name)) {
 		fPreview = new MarkdownView("preview");
-		fPreviewScroll = new BScrollView("preview scroll", fPreview,
-			B_WILL_DRAW | B_FRAME_EVENTS, false, true, B_FANCY_BORDER);
+		BPath folder(&ref);
+		if (folder.GetParent(&folder) == B_OK)
+			fPreview->SetFolder(folder.Path());
 		fMode = VIEW_SPLIT;
 
 		fSplit = new BSplitView(B_HORIZONTAL, 0);
 		fSplit->AddChild(fTextScroll, 1);
-		fSplit->AddChild(fPreviewScroll, 1);
+		fSplit->AddChild(fPreview, 1);
 		BLayoutBuilder::Group<>(this, B_VERTICAL, 0).Add(fSplit);
 	} else {
 		BLayoutBuilder::Group<>(this, B_VERTICAL, 0).Add(fTextScroll);

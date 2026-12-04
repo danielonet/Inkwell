@@ -7,6 +7,9 @@
 #include <Entry.h>
 #include <Path.h>
 #include <String.h>
+#include <WebPage.h>
+
+#include <unistd.h>
 
 #include "MainWindow.h"
 
@@ -22,8 +25,12 @@ public:
 	}
 
 	// Files named at launch arrive before this; the window queues them.
+	// The Markdown preview needs WebKit, which is set up here, before the
+	// window's thread runs and can ask for a page.
 	virtual void ReadyToRun()
 	{
+		BWebPage::InitializeOnce();
+		BWebPage::SetCacheModel(B_WEBKIT_CACHE_MODEL_DOCUMENT_VIEWER);
 		fWindow->Show();
 	}
 
@@ -62,7 +69,11 @@ private:
 int
 main()
 {
-	InkwellApp app;
-	app.Run();
-	return 0;
+	{
+		InkwellApp app;
+		app.Run();
+	}
+	// Skip the exit handlers: WebKit's crash when the main thread's data is
+	// torn down. Everything of Inkwell's own has been written by now.
+	_exit(0);
 }

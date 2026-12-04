@@ -129,7 +129,6 @@ private:
 			EditorText*			fText;
 			BScrollView*		fTextScroll;
 			MarkdownView*		fPreview;		// NULL for non-Markdown files
-			BScrollView*		fPreviewScroll;
 			bool				fIsRtf;
 			BSplitView*			fSplit;			// NULL for non-Markdown files
 			ViewMode			fMode;

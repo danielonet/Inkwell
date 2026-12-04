@@ -5,15 +5,16 @@
 #ifndef MARKDOWN_VIEW_H
 #define MARKDOWN_VIEW_H
 
-#include <Cursor.h>
 #include <Messenger.h>
-#include <TextView.h>
+#include <String.h>
+#include <View.h>
 
 #include <string>
-#include <vector>
 
-#include "MarkdownRender.h"
 #include "Theme.h"
+
+class BWebView;
+class PreviewBridge;
 
 
 // Sent to the link target when a link is clicked; string field "url".
@@ -22,34 +23,31 @@ enum {
 };
 
 
-// Read-only view showing rendered Markdown (styled text) with clickable links.
-class MarkdownView : public BTextView {
+// Read-only view showing rendered Markdown in a web view, with highlighted code
+// and Mermaid diagrams. BWebPage::InitializeOnce() must have been called.
+class MarkdownView : public BView {
 public:
 								MarkdownView(const char* name);
+	virtual						~MarkdownView();
 
 			void				SetMarkdown(const char* text, size_t length);
 			void				SetTheme(const Theme& theme);
 			void				SetLinkTarget(const BMessenger& target);
+			// Folder that relative picture paths start from.
+			void				SetFolder(const char* path);
 
-	virtual	void				FrameResized(float width, float height);
-	virtual	void				MouseDown(BPoint where);
-	virtual	void				MouseMoved(BPoint where, uint32 transit,
-									const BMessage* dragMessage);
+	virtual	void				AttachedToWindow();
+	virtual	void				MessageReceived(BMessage* message);
+	virtual	void				MakeFocus(bool focus = true);
 
 private:
-			void				_Render();
-			size_t				_TableWidth() const;
-			const std::string*	_UrlAt(BPoint where) const;
+			void				_Send();
 
-			std::string			fSource;
-			size_t				fTableWidth;	// characters, as last rendered
-			std::vector<markdown::Run> fRuns;
-			std::vector<std::string> fUrls;
-			rgb_color			fTextColor;
-			rgb_color			fLinkColor;
-			rgb_color			fQuoteColor;
-			BCursor				fLinkCursor;
-			BMessenger			fLinkTarget;
+			BWebView*			fWebView;	// NULL until it arrives
+			BMessenger			fBridgeMessenger;
+			std::string			fHtml;
+			BString				fBase;		// file: URL of the folder
+			BString				fColors;
 };
 
 #endif	// MARKDOWN_VIEW_H

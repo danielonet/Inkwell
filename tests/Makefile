@@ -1,11 +1,16 @@
 # Platform independent tests (run on Linux or Haiku): make -C tests test
 CXX ?= g++
 CXXFLAGS ?= -std=c++11 -Wall -Wextra
+CC ?= cc
+MD4C = ../third_party/md4c
 
 all: markdown_test rtf_test spell_test
 
-markdown_test: markdown_test.cpp ../src/MarkdownRender.cpp ../src/MarkdownRender.h
-	$(CXX) $(CXXFLAGS) -o $@ markdown_test.cpp ../src/MarkdownRender.cpp
+%.o: $(MD4C)/%.c
+	$(CC) -O1 -Wall -c -o $@ $<
+
+markdown_test: markdown_test.cpp ../src/MarkdownHtml.cpp ../src/MarkdownHtml.h md4c.o md4c-html.o entity.o
+	$(CXX) $(CXXFLAGS) -I$(MD4C) -o $@ markdown_test.cpp ../src/MarkdownHtml.cpp md4c.o md4c-html.o entity.o
 
 rtf_test: rtf_test.cpp ../src/Rtf.cpp ../src/Rtf.h
 	$(CXX) $(CXXFLAGS) -o $@ rtf_test.cpp ../src/Rtf.cpp
@@ -19,6 +24,6 @@ test: all
 	./spell_test
 
 clean:
-	rm -f markdown_test rtf_test spell_test
+	rm -f markdown_test rtf_test spell_test *.o
 
 .PHONY: all test clean
