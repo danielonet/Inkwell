@@ -165,8 +165,8 @@ folder above, `~/config/data/Inkwell/dictionaries`,
 the program and one folder above it.
 
 **The app has a generic icon**
-The vector icon has not been added yet (see `artwork/` and the note in
-`Inkwell.rdef`).
+Rebuild with `make clean` then `make`. If Tracker still shows the old icon, run
+`mimeset -f` on the program.
 
 **Starting a second copy just brings the first to the front**
 That is intended: Inkwell is a single-launch application.

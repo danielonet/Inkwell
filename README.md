@@ -128,7 +128,7 @@ make -C tests test
 | `tests/` | Unit tests for the pure C++ parts |
 | `doc/` | Installation, build and usage guide |
 | `dictionaries/` | Bundled en_US Hunspell dictionary and its license |
-| `artwork/` | Icon PNGs (512px master and smaller sizes); HVIF still to be traced |
+| `artwork/` | Painted icon PNGs, and `make_icon.py`, which generates the vector (HVIF) app icon |
 | `packaging/` | Draft HaikuPorts recipe |
 | `locales/` | Translation catalogs (`.catkeys`), added later |
 | `Inkwell.rdef` | App signature (`application/x-vnd.Inkwell`), version, file types |
@@ -145,7 +145,6 @@ Tag a release (`v0.2.1`), put the tarball's SHA-256 in the recipe, copy it to
 - Markdown: list continuation lines, inline HTML
 - RTF: font families, text color and alignment commands
 - Themes: menus, tabs and window frames
-- A vector (HVIF) application icon
 
 ## License
 
