@@ -12,8 +12,8 @@ COPYRIGHT="2026 Daniel Dreichlinger"
 LICENSE="MIT"
 REVISION="1"
 SOURCE_URI="https://github.com/danielonet/Inkwell/archive/v$portVersion.tar.gz"
-# Fill in after tagging a release: sha256sum of the downloaded tarball.
-CHECKSUM_SHA256="TODO"
+# sha256sum of the downloaded release tarball.
+CHECKSUM_SHA256="2b25d4d9f0eca597d27041d927a5fc2d297cd2c6733025a911311f50d467d1e7"
 SOURCE_FILENAME="inkwell-$portVersion.tar.gz"
 SOURCE_DIR="Inkwell-$portVersion"
 
