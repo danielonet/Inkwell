@@ -102,6 +102,7 @@ project's README).
 | Open a folder | File ▸ Open folder… (Alt+Shift+O) |
 | Show or hide the sidebar | View ▸ Sidebar (Alt+0) |
 | Open a file from the sidebar | Double-click it in the sidebar; it opens in a tab |
+| Open a file from Tracker | Right-click it, *Open with…*, Inkwell. After an update, start Inkwell once so that new file types appear there |
 | Open the same file again | Its tab comes to the front; no second tab opens, also when you go through a link to it |
 | Change an open file elsewhere | Selecting its tab, or returning to the window, asks whether to load it from the disk (Yes / No) |
 | Syntax colors | Code, script and data files are colored to match the theme; View ▸ Syntax colors switches this off |
