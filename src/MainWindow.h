@@ -53,6 +53,8 @@ private:
 			BMenuItem*			fEditorItem;
 			BMenuItem*			fPreviewItem;
 			bool				fSidebarShown;
+			BMenuItem*			fWebImagesItem;
+			bool				fWebImages;		// https pictures in previews
 			ViewMode			fPreferredMode;	// for newly opened files
 			BMenu*				fThemeMenu;
 			BMenu*				fFormatMenu;

@@ -8,9 +8,10 @@
 // Platform independent Markdown -> HTML fragment, using md4c. No Haiku headers
 // here, so it can be unit tested anywhere (see tests/).
 //
-// CommonMark plus tables, task lists, strikethrough and bare web links. HTML in
-// the source is shown as text, never passed through, because the preview runs
-// scripts and opens files from anywhere.
+// CommonMark plus tables, task lists, strikethrough and bare web links. Of the
+// HTML in the source only simple formatting tags and their harmless attributes
+// are kept (see MarkdownHtml.cpp); other tags are shown as text, because the
+// preview runs scripts and opens files from anywhere.
 
 #include <stddef.h>
 

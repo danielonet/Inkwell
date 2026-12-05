@@ -9,6 +9,7 @@
 #include <Catalog.h>
 #include <Clipboard.h>
 #include <Font.h>
+#include <Layout.h>
 #include <MenuItem.h>
 #include <Message.h>
 #include <MessageRunner.h>
@@ -22,6 +23,7 @@
 #include <vector>
 
 #include "EditorView.h"
+#include "FormatBar.h"
 #include "MarkdownView.h"
 #include "RtfHtml.h"
 #include "SpellService.h"
@@ -91,6 +93,7 @@ InstalledFonts()
 RichTextView::RichTextView(const char* name)
 	:
 	WebHost(name, "editor.html"),
+	fBar(new FormatBar()),
 	fModified(false),
 	fSavedVersion(0),
 	fTextColor(0),
@@ -98,6 +101,8 @@ RichTextView::RichTextView(const char* name)
 	fSpellActive(false),
 	fSpellRunner(NULL)
 {
+	// The web view is added below the toolbar when it arrives.
+	GetLayout()->AddView(fBar);
 	ApplyTheme(ThemeAt(0));
 }
 
@@ -112,6 +117,7 @@ void
 RichTextView::AttachedToWindow()
 {
 	WebHost::AttachedToWindow();
+	fBar->SetTarget(BMessenger(this));
 	// Reports that arrived while the tab was hidden are lost.
 	_ScheduleSpellCheck();
 }
@@ -233,10 +239,44 @@ RichTextView::_Command(const char* name, const std::string& argument)
 }
 
 
-void
-RichTextView::Format(const char* command)
+// The page's font list for an installed family, with a fallback of its kind.
+static std::string
+FontArgument(const char* family)
 {
-	_Command(command);
+	BString name(family);
+	const char* generic = "sans-serif";
+	if (name.IFindFirst("mono") >= 0 || name.IFindFirst("courier") >= 0)
+		generic = "monospace";
+	else if ((name.IFindFirst("serif") >= 0 && name.IFindFirst("sans") < 0)
+		|| name.IFindFirst("times") >= 0) {
+		generic = "serif";
+	}
+	name.RemoveSet("'\"\\;,<>&");
+	return std::string("'") + name.String() + "', " + generic;
+}
+
+
+void
+RichTextView::Format(const char* command, const char* argument)
+{
+	if (strcmp(command, "save") == 0)
+		fTarget.SendMessage(MSG_RICH_SAVE);
+	else if (strcmp(command, "undo") == 0)
+		Edit(B_UNDO);
+	else if (strcmp(command, "redo") == 0)
+		Edit(B_REDO);
+	else if (strcmp(command, "cut") == 0)
+		Edit(B_CUT);
+	else if (strcmp(command, "copy") == 0)
+		Edit(B_COPY);
+	else if (strcmp(command, "paste") == 0)
+		Edit(B_PASTE);
+	else if (strcmp(command, "font") == 0)
+		_Command(command, FontArgument(argument));
+	else
+		_Command(command, argument);
+	// Keep typing in the document.
+	MakeFocus(true);
 }
 
 
@@ -298,7 +338,9 @@ RichTextView::PageTitle(const BString& title)
 	if (second >= 0)
 		title.CopyInto(details, second + 1, title.Length() - second - 1);
 
-	if (what == "inkwell-changed") {
+	if (what == "inkwell-state") {
+		fBar->SetState(details);
+	} else if (what == "inkwell-changed") {
 		// The report may be older than the last save.
 		if (atol(details.String()) > fSavedVersion)
 			_SetModified(true);
@@ -432,6 +474,17 @@ void
 RichTextView::MessageReceived(BMessage* message)
 {
 	switch (message->what) {
+		case MSG_FORMAT:
+		{
+			const char* command;
+			const char* argument;
+			if (message->FindString("command", &command) == B_OK
+				&& message->FindString("argument", &argument) == B_OK) {
+				Format(command, argument);
+			}
+			break;
+		}
+
 		case MSG_RICH_SPELL_CHECK:
 			delete fSpellRunner;
 			fSpellRunner = NULL;

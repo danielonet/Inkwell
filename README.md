@@ -11,7 +11,7 @@
 [![Language: C++11](https://img.shields.io/badge/C%2B%2B-11-00599C?logo=cplusplus&logoColor=white)](src/)
 [![UI: Interface Kit](https://img.shields.io/badge/UI-Interface%20Kit-F2B705)](https://www.haiku-os.org/docs/api/group__interface.html)
 <br>
-[![Version: 0.3.0](https://img.shields.io/badge/version-0.3.0-blue)](Inkwell.rdef)
+[![Version: 0.4.0](https://img.shields.io/badge/version-0.4.0-blue)](Inkwell.rdef)
 [![Status: early](https://img.shields.io/badge/status-early-orange)](#roadmap)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](https://github.com/danielonet/Inkwell/pulls)
@@ -37,11 +37,12 @@
 |---|---|
 | 📂 **Files and folders** | Open one file or several, or a whole folder. The sidebar loads folders lazily and follows changes on disk. |
 | 🗂️ **Tabs** | Every file opens in a tab. Unsaved changes are marked and prompted for. |
-| 📝 **Markdown** | Live preview with tables, quotes, task lists, syntax-colored code and Mermaid diagrams. Web and mail links open in the preferred app, relative links open in a new tab. |
+| 📝 **Markdown** | Live preview with tables, quotes, task lists, syntax-colored code, Mermaid diagrams and simple HTML. Web and mail links open in the preferred app, relative links open in a new tab. |
 | 🪟 **Flexible panes** | Switch the sidebar, editor and preview on or off from the View menu. |
-| 🔤 **Rich text** | Edit `.rtf` files formatted: fonts, colors, alignment, tabs, tables and pictures are shown and kept. |
+| 🔤 **Rich text** | Edit `.rtf` files as a formatted page, with a toolbar for fonts, colors, alignment and lists. Tabs, tables and pictures are shown and kept. |
 | ✅ **Spell checking** | Red squiggles, suggestions on right-click and a personal dictionary. |
 | 🎨 **Themes** | System colors, Light, Dark, Sepia, Sepia dark and Dracula. |
+| 👋 **Welcome window** | Version and credits at startup. Tick *Don't show this at startup* to skip it; File ▸ About Inkwell brings it back. |
 
 ## Quick start
 
@@ -79,15 +80,21 @@ Installation, usage and troubleshooting are covered in
 | Markdown: show or hide the editor / preview | ⌘1 / ⌘2 |
 | RTF: bold / italic / underline | ⌘B / ⌘I / ⌘U |
 | RTF: bigger / smaller | ⌘+ / ⌘- |
+| RTF: align left / center / right / justify | ⌘L / ⌘E / ⌘R / ⌘J |
 
 ## Details
 
 ### Markdown preview
 
 The preview is drawn by Haiku's WebKit. It follows CommonMark with tables, task
-lists and strikethrough; fenced `mermaid` blocks become diagrams. HTML inside a
-document is shown as text, pictures are only loaded from disk, and footnotes are
-not supported.
+lists and strikethrough; fenced `mermaid` blocks become diagrams. Simple HTML
+works, such as `<img>`, `<br>`, `<sub>`, `<details>` and `align="center"`; other
+tags are shown as text, and styles and scripts are removed. Footnotes are not
+supported.
+
+Pictures are loaded from disk. **View ▸ Load web images** also fetches pictures
+over `https`, such as badges. It is off at first, because fetching a picture
+tells its server your address and that you opened the file.
 
 ### Rich text
 
@@ -98,8 +105,15 @@ links (⌘-click follows one), tables with borders and shading, and PNG and JPEG
 pictures are shown and saved. Headers, footers and document information are
 not shown but are written back.
 
-Inkwell cannot create tables, pictures or links, or change fonts, colors and
-alignment: the Format menu has bold, italic, underline and size. Saving
+The toolbar above the page has save, undo and redo, cut, copy and paste, font
+and size, bold, italic, underline, strikethrough, superscript and subscript,
+clear formatting, text color and highlight, alignment, bulleted and numbered
+lists, and indent. In a narrow window the most used buttons stay and the rest
+are behind **»** at the right end. Most of the formatting is also in the Format
+menu. Lists are saved as visible bullets or numbers with a hanging indent; Enter
+starts the next item and Enter on an empty item ends the list.
+
+Inkwell cannot create tables, pictures or links. Saving
 rewrites the file, so style sheets, footnotes, comments, tracked changes, list
 definitions (bullets and numbers become plain text), merged or nested cells,
 columns and drawings are lost. A missing font is shown in a similar one and
@@ -156,7 +170,7 @@ make -C tests test
 | `doc/` | Installation, build and usage guide |
 | `dictionaries/` | Bundled en_US Hunspell dictionary and its license |
 | `samples/` | Markdown and RTF files for checking the app by hand |
-| `artwork/` | Painted icon PNGs, and `make_icon.py`, which generates the vector (HVIF) app icon |
+| `artwork/` | Painted icon PNGs, the welcome picture `splash.jpg`, and `make_icon.py`, which generates the vector (HVIF) app icon |
 | `packaging/` | Draft HaikuPorts recipe |
 | `locales/` | Translation catalogs (`.catkeys`), added later |
 | `Inkwell.rdef` | App signature (`application/x-vnd.Inkwell`), version, file types |
@@ -164,14 +178,14 @@ make -C tests test
 
 ### Publishing to HaikuDepot
 
-Tag a release (`v0.3.0`), put the tarball's SHA-256 in the recipe, copy it to
+Tag a release (`v0.4.0`), put the tarball's SHA-256 in the recipe, copy it to
 `haiku-apps/inkwell/` in a fork of `haikuports/haikuports`, test with
 `haikuporter`, then open a pull request.
 
 ## Roadmap
 
 - Markdown: footnotes
-- RTF: font, color, alignment and table commands; footnotes and list styles
+- RTF: table, picture and link commands; footnotes and list styles
 - Themes: menus, tabs and window frames
 
 ## License

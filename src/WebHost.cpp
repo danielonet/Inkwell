@@ -46,6 +46,7 @@ enum {
 	MSG_BRIDGE_LOAD		= 'brld',	// the web view is in a window
 	MSG_BRIDGE_CALL		= 'brcl',
 	MSG_BRIDGE_QUIT		= 'brqt',
+	MSG_BRIDGE_PAGE		= 'brpg',
 	MSG_PAGE_TITLE		= 'pgtt'	// to the view
 };
 
@@ -83,10 +84,23 @@ HasPage(BPath path, const char* name, BPath* page)
 }
 
 
-// The installed page, else the one in the source folder the program runs from.
+// A program run from the source folder uses the pages there, which match it
+// even if another version is installed; otherwise the installed pages.
 static status_t
 FindPage(const char* name, BPath* page)
 {
+	app_info info;
+	if (be_app->GetAppInfo(&info) == B_OK) {
+		BPath folder(&info.ref);
+		for (int i = 0; i < 2; i++) {
+			if (folder.GetParent(&folder) != B_OK)
+				break;
+			BPath path(folder);
+			if (path.Append("preview") == B_OK && HasPage(path, name, page))
+				return B_OK;
+		}
+	}
+
 	const directory_which kDataFolders[] = {B_USER_NONPACKAGED_DATA_DIRECTORY,
 		B_USER_DATA_DIRECTORY, B_SYSTEM_DATA_DIRECTORY};
 	for (size_t i = 0; i < 3; i++) {
@@ -96,19 +110,6 @@ FindPage(const char* name, BPath* page)
 			&& HasPage(path, name, page)) {
 			return B_OK;
 		}
-	}
-
-	app_info info;
-	status_t status = be_app->GetAppInfo(&info);
-	if (status != B_OK)
-		return status;
-	BPath folder(&info.ref);
-	for (int i = 0; i < 2; i++) {
-		if (folder.GetParent(&folder) != B_OK)
-			break;
-		BPath path(folder);
-		if (path.Append("preview") == B_OK && HasPage(path, name, page))
-			return B_OK;
 	}
 	return B_ENTRY_NOT_FOUND;
 }
@@ -149,6 +150,19 @@ public:
 				if (!fLoading)
 					_Load();
 				break;
+
+			case MSG_BRIDGE_PAGE:
+			{
+				const char* page;
+				if (message->FindString("page", &page) != B_OK || fPage == page)
+					break;
+				fPage = page;
+				if (fLoading) {
+					fReady = false;
+					_Load();
+				}
+				break;
+			}
 
 			case MSG_BRIDGE_CALL:
 			{
@@ -289,6 +303,9 @@ WebHost::WebHost(const char* name, const char* page)
 {
 	BLayoutBuilder::Group<>(this, B_VERTICAL, 0);
 	SetExplicitMinSize(BSize(100, 50));
+	// Whatever else is in the view, before the web view arrives, must not
+	// limit the size of the window.
+	SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNLIMITED));
 
 	if (be_app->Lock()) {
 		be_app->AddHandler(fBridge);
@@ -361,6 +378,15 @@ WebHost::MakeFocus(bool focus)
 		fWebView->MakeFocus(focus);
 	else
 		BView::MakeFocus(focus);
+}
+
+
+void
+WebHost::SetPage(const char* page)
+{
+	BMessage message(MSG_BRIDGE_PAGE);
+	message.AddString("page", page);
+	fBridgeMessenger.SendMessage(&message);
 }
 
 

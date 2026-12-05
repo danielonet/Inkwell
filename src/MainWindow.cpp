@@ -25,6 +25,7 @@
 #include <stdlib.h>
 
 #include "EditorView.h"
+#include "FormatBar.h"
 #include "MarkdownView.h"
 #include "RichTextView.h"
 #include "Settings.h"
@@ -46,13 +47,9 @@ enum {
 	MSG_TOGGLE_EDITOR	= 'tged',
 	MSG_TOGGLE_PREVIEW	= 'tgpv',
 	MSG_TOGGLE_SIDEBAR	= 'tgsb',
+	MSG_TOGGLE_WEB_IMAGES	= 'tgwi',
 	MSG_TAB_SELECTED	= 'tbsl',
 	MSG_SET_THEME		= 'sthm',
-	MSG_BOLD			= 'bold',
-	MSG_ITALIC			= 'ital',
-	MSG_UNDERLINE		= 'undl',
-	MSG_BIGGER			= 'bigr',
-	MSG_SMALLER			= 'smlr',
 	MSG_TOGGLE_SPELL	= 'tgsp',
 	MSG_SET_LANGUAGE	= 'stlg',
 	MSG_REDO			= 'redo'
@@ -96,6 +93,16 @@ public:
 }	// namespace
 
 
+static BMessage*
+FormatMessage(const char* command, const char* argument = "")
+{
+	BMessage* message = new BMessage(MSG_FORMAT);
+	message->AddString("command", command);
+	message->AddString("argument", argument);
+	return message;
+}
+
+
 MainWindow::MainWindow()
 	:
 	BWindow(BRect(100, 100, 1000, 700), B_TRANSLATE_SYSTEM_NAME("Inkwell"),
@@ -108,6 +115,8 @@ MainWindow::MainWindow()
 	fEditorItem(NULL),
 	fPreviewItem(NULL),
 	fSidebarShown(true),
+	fWebImagesItem(NULL),
+	fWebImages(Settings::GetBool("web_images", false)),
 	fPreferredMode(LoadViewMode()),
 	fThemeMenu(NULL),
 	fFormatMenu(NULL),
@@ -137,7 +146,7 @@ MainWindow::MainWindow()
 		.End();
 
 	// "Bigger" also without Shift on layouts where + is above =.
-	AddShortcut('=', B_COMMAND_KEY, new BMessage(MSG_BIGGER));
+	AddShortcut('=', B_COMMAND_KEY, FormatMessage("bigger"));
 
 	fSidebar->ApplyTheme(ThemeAt(fThemeIndex));
 
@@ -209,6 +218,21 @@ MainWindow::MessageReceived(BMessage* message)
 			Settings::SetBool("sidebar", fSidebarShown);
 			break;
 
+		case MSG_TOGGLE_WEB_IMAGES:
+			fWebImages = !fWebImages;
+			Settings::SetBool("web_images", fWebImages);
+			for (int32 i = 0; i < fTabView->CountTabs(); i++) {
+				EditorView* editor
+					= dynamic_cast<EditorView*>(fTabView->TabAt(i)->View());
+				if (editor != NULL)
+					editor->SetWebImages(fWebImages);
+			}
+			break;
+
+		case B_ABOUT_REQUESTED:
+			be_app->PostMessage(B_ABOUT_REQUESTED);
+			break;
+
 		case MSG_TAB_SELECTED:
 		{
 			_UpdateViewControls();
@@ -226,21 +250,22 @@ MainWindow::MessageReceived(BMessage* message)
 			break;
 		}
 
-		case MSG_BOLD:
-		case MSG_ITALIC:
-		case MSG_UNDERLINE:
-		case MSG_BIGGER:
-		case MSG_SMALLER:
+		case MSG_FORMAT:
 		{
 			EditorView* editor = _CurrentEditor();
-			if (editor == NULL || !editor->IsRtf())
-				break;
-			editor->RichText()->Format(message->what == MSG_BOLD ? "bold"
-				: message->what == MSG_ITALIC ? "italic"
-				: message->what == MSG_UNDERLINE ? "underline"
-				: message->what == MSG_BIGGER ? "bigger" : "smaller");
+			const char* command;
+			const char* argument;
+			if (editor != NULL && editor->IsRtf()
+				&& message->FindString("command", &command) == B_OK
+				&& message->FindString("argument", &argument) == B_OK) {
+				editor->RichText()->Format(command, argument);
+			}
 			break;
 		}
+
+		case MSG_RICH_SAVE:
+			_SaveCurrent();
+			break;
 
 		case B_UNDO:
 		case MSG_REDO:
@@ -378,6 +403,8 @@ MainWindow::_BuildMenuBar()
 	fileMenu->AddItem(new BMenuItem(B_TRANSLATE("Close tab"),
 		new BMessage(MSG_CLOSE_TAB), 'W'));
 	fileMenu->AddSeparatorItem();
+	fileMenu->AddItem(new BMenuItem(B_TRANSLATE("About Inkwell" B_UTF8_ELLIPSIS),
+		new BMessage(B_ABOUT_REQUESTED)));
 	fileMenu->AddItem(new BMenuItem(B_TRANSLATE("Quit"),
 		new BMessage(B_QUIT_REQUESTED), 'Q'));
 	bar->AddItem(fileMenu);
@@ -412,6 +439,10 @@ MainWindow::_BuildMenuBar()
 	fPreviewItem = new BMenuItem(B_TRANSLATE("Preview"),
 		new BMessage(MSG_TOGGLE_PREVIEW), '2');
 	viewMenu->AddItem(fPreviewItem);
+	// Off unless asked for: fetching tells a server that the file was opened.
+	fWebImagesItem = new BMenuItem(B_TRANSLATE("Load web images"),
+		new BMessage(MSG_TOGGLE_WEB_IMAGES));
+	viewMenu->AddItem(fWebImagesItem);
 	viewMenu->AddSeparatorItem();
 
 	fThemeMenu = new BMenu(B_TRANSLATE("Theme"));
@@ -425,17 +456,43 @@ MainWindow::_BuildMenuBar()
 
 	// Only enabled while a rich text (.rtf) tab is in front.
 	fFormatMenu = new BMenu(B_TRANSLATE("Format"));
-	fFormatMenu->AddItem(new BMenuItem(B_TRANSLATE("Bold"),
-		new BMessage(MSG_BOLD), 'B'));
-	fFormatMenu->AddItem(new BMenuItem(B_TRANSLATE("Italic"),
-		new BMessage(MSG_ITALIC), 'I'));
-	fFormatMenu->AddItem(new BMenuItem(B_TRANSLATE("Underline"),
-		new BMessage(MSG_UNDERLINE), 'U'));
-	fFormatMenu->AddSeparatorItem();
-	fFormatMenu->AddItem(new BMenuItem(B_TRANSLATE("Bigger"),
-		new BMessage(MSG_BIGGER), '+'));
-	fFormatMenu->AddItem(new BMenuItem(B_TRANSLATE("Smaller"),
-		new BMessage(MSG_SMALLER), '-'));
+	struct {
+		const char*	label;
+		const char*	command;
+		const char*	argument;
+		char		shortcut;
+	} const kFormats[] = {
+		{B_TRANSLATE("Bold"), "bold", "", 'B'},
+		{B_TRANSLATE("Italic"), "italic", "", 'I'},
+		{B_TRANSLATE("Underline"), "underline", "", 'U'},
+		{B_TRANSLATE("Strikethrough"), "strikeThrough", "", 0},
+		{B_TRANSLATE("Superscript"), "superscript", "", 0},
+		{B_TRANSLATE("Subscript"), "subscript", "", 0},
+		{NULL, NULL, NULL, 0},
+		{B_TRANSLATE("Bigger"), "bigger", "", '+'},
+		{B_TRANSLATE("Smaller"), "smaller", "", '-'},
+		{NULL, NULL, NULL, 0},
+		{B_TRANSLATE("Align left"), "align", "left", 'L'},
+		{B_TRANSLATE("Center"), "align", "center", 'E'},
+		{B_TRANSLATE("Align right"), "align", "right", 'R'},
+		{B_TRANSLATE("Justify"), "align", "justify", 'J'},
+		{NULL, NULL, NULL, 0},
+		{B_TRANSLATE("Bulleted list"), "bullet", "", 0},
+		{B_TRANSLATE("Numbered list"), "number", "", 0},
+		{B_TRANSLATE("Increase indent"), "indent", "", 0},
+		{B_TRANSLATE("Decrease indent"), "outdent", "", 0},
+		{NULL, NULL, NULL, 0},
+		{B_TRANSLATE("Clear formatting"), "removeFormat", "", 0}
+	};
+	for (size_t i = 0; i < sizeof(kFormats) / sizeof(kFormats[0]); i++) {
+		if (kFormats[i].label == NULL) {
+			fFormatMenu->AddSeparatorItem();
+			continue;
+		}
+		fFormatMenu->AddItem(new BMenuItem(kFormats[i].label,
+			FormatMessage(kFormats[i].command, kFormats[i].argument),
+			kFormats[i].shortcut));
+	}
 	bar->AddItem(fFormatMenu);
 
 	BMenu* spellingMenu = new BMenu(B_TRANSLATE("Spelling"));
@@ -480,6 +537,7 @@ MainWindow::_OpenFile(const entry_ref& ref)
 
 	EditorView* editor = new EditorView(ref);
 	editor->ApplyTheme(ThemeAt(fThemeIndex));	// before Load: sets text color
+	editor->SetWebImages(fWebImages);
 	status_t status = editor->Load();
 	if (status != B_OK) {
 		delete editor;
@@ -583,6 +641,7 @@ void
 MainWindow::_UpdateViewControls()
 {
 	fSidebarItem->SetMarked(fSidebarShown);
+	fWebImagesItem->SetMarked(fWebImages);
 
 	// Other files have no preview: they always show just the editor.
 	EditorView* editor = _CurrentEditor();

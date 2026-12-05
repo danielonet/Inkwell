@@ -9,7 +9,9 @@ SRCS = \
 	src/main.cpp \
 	src/MainWindow.cpp \
 	src/SidebarView.cpp \
+	src/SplashWindow.cpp \
 	src/EditorView.cpp \
+	src/FormatBar.cpp \
 	src/MarkdownHtml.cpp \
 	src/MarkdownView.cpp \
 	src/RichTextView.cpp \
@@ -27,7 +29,7 @@ SRCS = \
 RDEFS = Inkwell.rdef
 
 # localestub provides the Locale Kit catalog lookup used by B_TRANSLATE.
-LIBS = be tracker localestub WebKitLegacy JavaScriptCore $(STDCPPLIBS)
+LIBS = be tracker translation localestub WebKitLegacy JavaScriptCore $(STDCPPLIBS)
 LIBPATHS =
 LOCAL_INCLUDE_PATHS = src third_party/md4c
 # The web view's headers (haikuwebkit_devel) include private network headers.

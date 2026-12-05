@@ -4,7 +4,7 @@ Inkwell is a native Haiku application written in C++ with the Interface Kit.
 It is built with Haiku's standard `makefile-engine`, so there is nothing to
 configure: install a few packages, run `make`, run the program.
 
-> **Status:** version 0.3.0 builds and starts on Haiku R1/beta6 (development
+> **Status:** version 0.4.0 builds and starts on Haiku R1/beta6 (development
 > revision, x86_64) in a virtual machine. Other releases are untested. If the
 > build stops with an error, please report it (the compiler output is what is
 > needed); see [Troubleshooting](#troubleshooting).
@@ -104,11 +104,14 @@ project's README).
 | Open a file from the sidebar | Double-click it in the sidebar; it opens in a tab |
 | Save / close tab / quit | Alt+S / Alt+W / Alt+Q |
 | Markdown panes | Open a `.md` file; View ▸ Editor (Alt+1) and View ▸ Preview (Alt+2) show or hide each pane. A check mark shows what is visible; the last visible pane can't be hidden |
+| Pictures from the web | View ▸ Load web images (off at first): lets the preview fetch `https` pictures. Their servers then learn your address and that you opened the file |
 | Follow a link in the preview | Click it. Web and mail links open in your default app; links to other files open in a new tab |
-| Rich text | Open an `.rtf` file and edit the formatted page. Format menu: Bold Alt+B, Italic Alt+I, Underline Alt+U, Bigger Alt++, Smaller Alt+-. Alt-click follows a link. See [Rich text](../README.md#rich-text) for what is not kept |
-| Undo, cut, copy, paste | Edit menu; Redo (Alt+Shift+Z) is for rich text |
+| Rich text | Open an `.rtf` file and edit the formatted page. Alt-click follows a link. See [Rich text](../README.md#rich-text) for what is not kept |
+| Format rich text | Use the toolbar above the page (hover over a button for its name; **»** holds those that don't fit) or the Format menu: Bold Alt+B, Italic Alt+I, Underline Alt+U, Bigger Alt++, Smaller Alt+-, Align left / Center / Align right / Justify Alt+L / E / R / J |
+| Undo, cut, copy, paste | Edit menu (in rich text also on the toolbar); Redo (Alt+Shift+Z) is for rich text |
 | Theme | View ▸ Theme: System colors, Light, Dark, Sepia, Sepia dark, Dracula |
 | Spelling | Misspelled words get a red squiggle. Right-click one for suggestions or *Add to dictionary*. Spelling menu: switch on/off, choose language |
+| Welcome window | Shown at startup until you tick *Don't show this at startup*. File ▸ About Inkwell… opens it again, where you can untick the box |
 
 Tabs with unsaved changes show a bullet (•) before the name; Inkwell asks
 before closing them. The sidebar updates by itself when files change on disk.
@@ -128,7 +131,7 @@ valid words as errors, because compounding is not supported yet.
 
 | Path | Contents |
 |---|---|
-| `~/config/settings/Inkwell_settings` | Theme, spelling on/off and language |
+| `~/config/settings/Inkwell_settings` | Theme, view choices, spelling on/off and language |
 | `~/config/settings/Inkwell_dictionary` | Your personal words (one per line, plain text) |
 | `~/config/cache/Inkwell/` | The web view's cache |
 | `~/config/non-packaged/data/Inkwell/dictionaries/` | Extra dictionaries you added |
@@ -187,7 +190,7 @@ Appearance preference if you want everything dark.
 
 ## Packaging (maintainers)
 
-`packaging/inkwell-0.3.0.recipe` is a draft HaikuPorts recipe. Tag a release,
+`packaging/inkwell-0.4.0.recipe` is a draft HaikuPorts recipe. Tag a release,
 put the SHA-256 of the release tarball in `CHECKSUM_SHA256`, copy the recipe to
 `haiku-apps/inkwell/` in a fork of the HaikuPorts repository, test it with
 `haikuporter`, and open a pull request. The recipe installs the program and the

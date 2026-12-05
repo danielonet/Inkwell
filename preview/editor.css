@@ -73,6 +73,12 @@ html, body {
 	color: #ffffff;
 }
 
+/* New super- and subscript; loaded text carries its size itself. */
+#editor [style*="vertical-align: super"]:not([data-size]),
+#editor [style*="vertical-align: sub"]:not([data-size]) {
+	font-size: 65%;
+}
+
 #editor a {
 	color: var(--link);
 }

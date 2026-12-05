@@ -237,11 +237,23 @@ https://www.haiku-os.org
 
 [haiku]: https://www.haiku-os.org
 
+## Simple HTML
+
+Basic formatting tags work: <b>bold</b>, H<sub>2</sub>O, <kbd>Alt</kbd> and a<br>line break.
+
+<p align="center"><img src="icon.png" alt="the Inkwell icon" width="48"><br>A centered picture and caption.</p>
+
+## Web pictures
+
+This badge is on the web. It only appears with View ▸ Load web images:
+
+![a badge](https://img.shields.io/badge/web-picture-blue)
+
 ## Not supported
 
-Expected: HTML is shown as typed, for safety, and footnotes are not handled.
-Pictures on the web are not downloaded.
+Expected: other HTML is shown as typed, for safety, and footnotes are not
+handled.
 
-<b>Inline HTML</b> stays visible.
+<button>A button tag</button> stays visible.
 
 Footnotes[^1] are not handled.

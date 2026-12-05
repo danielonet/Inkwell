@@ -41,9 +41,30 @@ main()
 	CHECK_HAS("[a][r]\n\n[r]: https://example.com",
 		"<a href=\"https://example.com\">a</a>");
 	CHECK_HAS("![icon](i.png)", "<img src=\"i.png\" alt=\"icon\"");
-	// HTML in a document is shown, never run.
-	CHECK_HAS("<script>alert(1)</script>", "&lt;script&gt;");
-	CHECK_HAS("a <img src=x onerror=y> b", "&lt;img");
+	CHECK_HAS("- [x] done", "type=\"checkbox\"");
+	CHECK_HAS("- [x] done", "disabled");
+
+	// Simple HTML is kept.
+	CHECK_HAS("<div align=\"center\">\n\n# T\n\n</div>",
+		"<div align=\"center\">\n<h1>T</h1>\n</div>");
+	CHECK_HAS("<img src=\"a.png\" alt=\"A\" width=\"128\">",
+		"<img src=\"a.png\" alt=\"A\" width=\"128\">");
+	CHECK_HAS("a<br>b<BR/>c", "a<br>b<br>c");
+	CHECK_HAS("<picture><source srcset=x><img src=y></picture>",
+		"<img src=\"y\">");
+	CHECK_HAS("a <!-- note --> b", "<p>a  b</p>");
+
+	// Anything else is shown, never run.
+	CHECK_HAS("<script>alert(1)</script>", "&lt;script>");
+	CHECK_HAS("a <iframe src=x></iframe> b", "&lt;iframe");
+	CHECK_HAS("a <img src=x onerror=y> b", "<img src=\"x\">");
+	CHECK_HAS("<p style=\"x\" onclick='y' id=z>t</p>", "<p>t</p>");
+	CHECK_HAS("a <input type=text> b", "&lt;input");
+	CHECK_HAS("a <img alt='\"><script>' src=x> b",
+		"<img alt=\"&quot;&gt;&lt;script&gt;\" src=\"x\">");
+	CHECK_HAS("<div>\n<img src=x\n", "&lt;img");
+	CHECK_HAS("std::vector<int> v", "vector&lt;int>");
+	CHECK_HAS("`<br>`", "<code>&lt;br&gt;</code>");
 
 	if (sFailures == 0)
 		printf("All markdown tests passed.\n");

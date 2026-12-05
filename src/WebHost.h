@@ -36,6 +36,10 @@ public:
 	virtual	void				MakeFocus(bool focus = true);
 
 protected:
+	// Changes to another page of the preview folder. Calls with a slot made
+	// from now on are kept for it.
+			void				SetPage(const char* page);
+
 	// A title the page set, "inkwell-...".
 	virtual	void				PageTitle(const BString& title);
 
