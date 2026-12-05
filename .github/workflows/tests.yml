@@ -1,0 +1,20 @@
+# The unit tests and style check of the parts that build without Haiku.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Tests and style check
+        run: make -C tests test
+      - name: Coverage
+        run: make -C tests coverage

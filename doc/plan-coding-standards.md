@@ -150,8 +150,8 @@ Native Haiku text editor in C++11.
 
 - [x] `doc/coding-standards.md`, checked in part by `tests/check_style.py`
 - [x] `CLAUDE.md`
-- [ ] Coverage target in `tests/Makefile`
-- [ ] GitHub Actions for tests
+- [x] Coverage target in `tests/Makefile` (`make -C tests coverage`, 90% per file)
+- [x] GitHub Actions for tests (`.github/workflows/tests.yml`)
 - [x] `cppcheck` and `haiku_format` review
 - [x] Remaining `cppcheck` findings (`const`, performance hints)
 - [x] Header documentation

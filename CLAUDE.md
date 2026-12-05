@@ -5,6 +5,7 @@ Native Haiku text editor in C++11.
 ## Commands
 
 - Tests and style check (any computer): `make -C tests test`
+- Line coverage of the portable sources, at least 90% each: `make -C tests coverage`
 - Build (on Haiku): `make`
 
 ## Layout

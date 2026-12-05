@@ -91,6 +91,8 @@ public:
 ## Before a change is done
 
 - `make -C tests test` passes. New logic goes in a portable module with tests.
+- `make -C tests coverage` passes: the tests run at least 90% of the lines of
+  each portable source. GitHub Actions runs both on every pull request.
 - On Haiku, `make` shows no new warnings.
 - Anything visible has been tried in the running application.
 - Style cleanups and changes in behavior go in separate commits.

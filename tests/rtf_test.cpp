@@ -274,6 +274,19 @@ main(int argc, char** argv)
 		CHECK(FormatOf(document, "marked").highlight == 0xFFFF00);
 	}
 	{
+		// Markup that pasted pages bring along.
+		Document document = FromPage("<!-- note --><div align=\"right\"><s>old</s> "
+			"x<sup>2</sup> <sub>low</sub> <font color=\"#c00\">short</font></div>"
+			"<div>&quot;q&apos; a &lt; b &gt; c</div>");
+		CHECK(PlainText(document) == "old x2 low short\n\"q' a < b > c\n");
+		CHECK(FormatOf(document, "old").strike);
+		CHECK(FormatOf(document, "2").script == kSuperscript);
+		CHECK(FormatOf(document, "low").script == kSubscript);
+		CHECK(FormatOf(document, "short").color == 0xCC0000);
+		CHECK(LineOf(document, "old").align == kRight);
+		CheckStable(document, __LINE__);
+	}
+	{
 		Document document = Parse("");
 		CHECK(PlainText(document).empty());
 		CHECK(PlainText(FromHtml(ToHtml(document), document, -1, -1)) == "\n");

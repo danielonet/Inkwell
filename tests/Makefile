@@ -5,8 +5,12 @@ CXXFLAGS ?= -std=c++11 -Wall -Wextra
 STRICT = -Wold-style-cast -Werror=old-style-cast
 CC ?= cc
 MD4C = ../third_party/md4c
+TESTS = markdown_test rtf_test spell_test file_type_test highlight_test tidy_test
+# The sources without Haiku headers, and the share of their lines the tests must run.
+PORTABLE = FileType Highlight MarkdownHtml Rtf RtfHtml Spell Tidy
+MINIMUM_COVERAGE = 90
 
-all: markdown_test rtf_test spell_test file_type_test highlight_test tidy_test
+all: $(TESTS)
 
 %.o: $(MD4C)/%.c
 	$(CC) -O1 -Wall -c -o $@ $<
@@ -40,7 +44,21 @@ test: style all
 	./highlight_test
 	./tidy_test
 
-clean:
-	rm -f markdown_test rtf_test spell_test file_type_test highlight_test tidy_test *.o
+# Builds the tests again, instrumented, in coverage/.
+coverage: md4c.o md4c-html.o entity.o
+	rm -rf coverage
+	mkdir coverage
+	for name in $(PORTABLE); do \
+		$(CXX) $(CXXFLAGS) --coverage -I$(MD4C) -c -o coverage/$$name.o ../src/$$name.cpp || exit 1; \
+	done
+	for test in $(TESTS); do \
+		$(CXX) $(CXXFLAGS) --coverage -I$(MD4C) -o coverage/$$test $$test.cpp \
+			$(PORTABLE:%=coverage/%.o) $^ && ./coverage/$$test || exit 1; \
+	done
+	python3 check_coverage.py coverage $(MINIMUM_COVERAGE) $(PORTABLE)
 
-.PHONY: all style test clean
+clean:
+	rm -f $(TESTS) *.o
+	rm -rf coverage
+
+.PHONY: all style test coverage clean
