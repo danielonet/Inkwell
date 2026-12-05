@@ -29,7 +29,8 @@ public:
 
 private:
 			BMenuBar*			_BuildMenuBar();
-			void				_OpenFile(const entry_ref& ref);
+			void				_OpenFile(const entry_ref& ref,
+									bool unsupportedAccepted = false);
 			void				_OpenRefs(const BMessage* message);
 			void				_SetFolder(const entry_ref& folder);
 			void				_SetViewMode(ViewMode mode);
@@ -37,7 +38,7 @@ private:
 			void				_SetSidebarShown(bool show);
 			void				_UpdateViewControls();
 			void				_SaveCurrent();
-			void				_CloseCurrentTab();
+			void				_CloseTab(int32 index);
 			EditorView*			_CurrentEditor() const;
 			bool				_ConfirmClose(EditorView* editor);
 			void				_OpenLink(const char* url);
@@ -50,6 +51,8 @@ private:
 			BTabView*			fTabView;
 			BScrollView*		fSidebarScroll;
 			BMenuItem*			fSidebarItem;
+			BMenuItem*			fHiddenItem;	// dot files in the sidebar
+			BMenuItem*			fWarnItem;		// before opening binary files
 			BMenuItem*			fEditorItem;
 			BMenuItem*			fPreviewItem;
 			bool				fSidebarShown;

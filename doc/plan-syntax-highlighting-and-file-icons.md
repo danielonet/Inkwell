@@ -3,7 +3,8 @@
 Make source code, data files and scripts easier to read with theme colors, and
 make the sidebar tree show what kind of file each entry is, as an IDE does.
 
-Status: **planned, nothing below is implemented yet.**
+Status: **file type detection and the icons in the sidebar and tabs are done;
+highlighting is not started.**
 
 ## Where Inkwell is today
 
@@ -13,8 +14,8 @@ Status: **planned, nothing below is implemented yet.**
   highlight.js. The editor pane does not.
 - Themes (`src/Theme.h`) hold colors for text, background, links, quotes,
   spelling and the sidebar. They have no colors for code.
-- The sidebar (`src/SidebarView.cpp`) shows names only, with no icons. It hides
-  files whose names start with a dot.
+- The sidebar (`src/SidebarView.cpp`) shows an icon next to each name. It lists
+  files whose names start with a dot only if asked.
 
 ## Approach
 
@@ -29,9 +30,10 @@ editor applies to the `BTextView`.
 | Scintilla and Lexilla | Many mature lexers, plus line numbers and folding | Replaces the text view; spell checking, themes and menus need rework |
 | highlight.js in a web view | Already bundled, many languages | The editor would become a web page, as rich text is; slow for large files |
 
-**Icons.** Draw our own small icons in code: a file shape with a color and a
-short label or symbol for each type. They follow the theme, stay sharp at any
-font size and avoid the licenses and trademarks of language logos.
+**Icons.** Draw our own small icons in code: a colored badge with a short label
+or symbol for each type, and a page for plain and unknown files. They stay sharp
+at any font size, read on light and dark themes and avoid the licenses and
+trademarks of language logos.
 
 ## Supported types
 
@@ -122,7 +124,7 @@ of at least 4.5:1 against its background.
 - [ ] Measure the time to color a 10,000 line file
 
 ### Phase 1: foundation
-- [ ] `FileType.{h,cpp}`: find the type from the name, extension and `#!` line;
+- [x] `FileType.{h,cpp}`: find the type from the name, extension and `#!` line;
       used by both highlighting and icons
 - [ ] `Highlight.{h,cpp}`: lexer for comments, strings, numbers and keyword
       lists, carrying state across lines
@@ -161,12 +163,13 @@ of at least 4.5:1 against its background.
 - [ ] Haiku resources and catalogs
 
 ### Phase 5: icons in the tree
-- [ ] `FileIcons.{h,cpp}`: draw an icon for each type, sized to the list font
-- [ ] Closed and open folder icons
-- [ ] Show icons in the sidebar rows and set the row height to fit
-- [ ] Check every icon on light, dark and selected rows
-- [ ] The same icon on tabs (optional)
-- [ ] Decide whether the sidebar should offer to show dot files
+- [x] `FileIcons.{h,cpp}`: draw an icon for each type, sized to the list font
+- [x] Closed and open folder icons
+- [x] Show icons in the sidebar rows and set the row height to fit
+- [x] Check every icon on light, dark and selected rows
+- [x] The same icon on tabs (optional)
+- [x] Decide whether the sidebar should offer to show dot files (it does:
+      View ▸ Show hidden files, off at first)
 
 ### Phase 6: finish
 - [ ] A sample file for each priority 1 type in `samples/`

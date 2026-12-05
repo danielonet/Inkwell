@@ -1,0 +1,79 @@
+/*
+ * Copyright 2026 Daniel Dreichlinger
+ * Distributed under the terms of the MIT License.
+ */
+#ifndef FILE_TYPE_H
+#define FILE_TYPE_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+#include <string>
+
+
+// What kind of file a name stands for, and how its icon looks. No Haiku
+// headers, so that it is tested on any computer.
+
+enum FileType {
+	FILE_UNKNOWN = 0,
+	// documents
+	FILE_TEXT, FILE_MARKDOWN, FILE_RTF, FILE_PDF, FILE_PICTURE, FILE_ARCHIVE,
+	// data and configuration
+	FILE_JSON, FILE_XML, FILE_YAML, FILE_INI, FILE_TOML, FILE_CSV, FILE_DIFF,
+	FILE_RDEF,
+	// shell and build scripts
+	FILE_SHELL, FILE_MAKEFILE, FILE_CMAKE, FILE_DOCKERFILE, FILE_POWERSHELL,
+	FILE_BATCH, FILE_RECIPE,
+	// programming and web languages
+	FILE_C, FILE_CPP, FILE_HEADER, FILE_PYTHON, FILE_JAVASCRIPT,
+	FILE_TYPESCRIPT, FILE_JAVA, FILE_HTML, FILE_CSS, FILE_CSHARP, FILE_GO,
+	FILE_RUST, FILE_PHP, FILE_RUBY, FILE_SQL, FILE_KOTLIN, FILE_SWIFT,
+	FILE_LUA, FILE_PERL, FILE_R,
+
+	FILE_TYPE_COUNT
+};
+
+
+enum IconShape {
+	ICON_LABEL,		// a colored badge with a short label
+	ICON_PAGE,		// a blank page
+	ICON_LINES,		// a page of text
+	ICON_GEAR,		// settings
+	ICON_GRID,		// a table
+	ICON_DATABASE,
+	ICON_PICTURE,
+	ICON_ARCHIVE
+};
+
+
+struct FileTypeInfo {
+	FileType	type;
+	const char*	label;		// empty unless shape is ICON_LABEL
+	IconShape	shape;
+	uint32_t	color;		// 0xRRGGBB, the icon's background
+};
+
+
+// By file name alone; FILE_UNKNOWN if the name says nothing.
+FileType			FileTypeForName(const char* name);
+
+// From a first line such as "#!/usr/bin/env python3"; FILE_UNKNOWN if it is
+// not one. Meant for names without an extension.
+FileType			FileTypeForFirstLine(const std::string& line);
+
+// Whether the first line is worth reading: no extension and an unknown name.
+bool				FileTypeNeedsFirstLine(const char* name);
+
+const FileTypeInfo&	InfoFor(FileType type);
+
+// Whether the start of a file shows that it is not text: a PDF, a NUL byte,
+// or many other control characters. Not for rich text, which may hold any.
+bool				LooksBinary(const char* data, size_t length);
+
+// Black or white (0xRRGGBB), whichever reads better on `background`.
+uint32_t			TextColorOn(uint32_t background);
+
+// WCAG contrast ratio of two 0xRRGGBB colors, 1 to 21.
+double				ContrastRatio(uint32_t a, uint32_t b);
+
+#endif	// FILE_TYPE_H

@@ -12,6 +12,7 @@
 #include <set>
 #include <string>
 
+#include "FileType.h"
 #include "Theme.h"
 
 class BMessageRunner;
@@ -26,6 +27,11 @@ public:
 
 	virtual	void				DrawItem(BView* owner, BRect frame,
 									bool complete = false);
+
+protected:
+			// Background and text, starting `indent` into the row.
+			void				DrawRow(BView* owner, BRect frame,
+									bool complete, float indent);
 };
 
 
@@ -33,6 +39,10 @@ class FileItem : public SidebarItem {
 public:
 								FileItem(const entry_ref& ref, bool isDirectory,
 									bool expanded = false);
+
+	virtual	void				DrawItem(BView* owner, BRect frame,
+									bool complete = false);
+	virtual	void				Update(BView* owner, const BFont* font);
 
 			const entry_ref&	Ref() const { return fRef; }
 			bool				IsDirectory() const { return fIsDirectory; }
@@ -45,6 +55,7 @@ private:
 			entry_ref			fRef;
 			bool				fIsDirectory;
 			bool				fLoaded;
+			FileType			fType;		// chooses a file's icon
 };
 
 
@@ -63,6 +74,7 @@ public:
 	virtual	void				KeyDown(const char* bytes, int32 numBytes);
 
 			void				SetFolder(const entry_ref& folder);
+			void				SetShowHidden(bool show);
 			FileItem*			SelectedItem() const;
 
 			void				ApplyTheme(const Theme& theme);
@@ -83,6 +95,7 @@ private:
 			void				_AddDirectory(FileItem* parent);
 
 			entry_ref			fRoot;
+			bool				fShowHidden;
 			std::set<std::string> fExpandedPaths;
 			BMessageRunner*		fRefreshRunner;
 			Theme				fTheme;

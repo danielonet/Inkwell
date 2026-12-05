@@ -5,6 +5,8 @@
 
 #include "SidebarView.h"
 
+#include "FileIcons.h"
+
 #include <ControlLook.h>
 #include <Directory.h>
 #include <Message.h>
@@ -37,6 +39,13 @@ SidebarItem::SidebarItem(const char* text, uint32 outlineLevel, bool expanded)
 void
 SidebarItem::DrawItem(BView* owner, BRect frame, bool complete)
 {
+	DrawRow(owner, frame, complete, 0);
+}
+
+
+void
+SidebarItem::DrawRow(BView* owner, BRect frame, bool complete, float indent)
+{
 	SidebarView* sidebar = dynamic_cast<SidebarView*>(owner);
 	if (sidebar == NULL || Text() == NULL) {
 		BStringItem::DrawItem(owner, frame, complete);
@@ -52,12 +61,15 @@ SidebarItem::DrawItem(BView* owner, BRect frame, bool complete)
 
 	font_height height;
 	owner->GetFontHeight(&height);
-	float baseline = frame.top + 2 + ceilf(height.ascent + height.leading / 2);
+	float textHeight = ceilf(height.ascent) + ceilf(height.descent);
+	float baseline = floorf(frame.top + (frame.Height() + 1 - textHeight) / 2)
+		+ ceilf(height.ascent);
 
 	owner->SetHighColor(IsSelected() ? theme.listSelectionText
 		: theme.listText);
 	owner->DrawString(Text(),
-		BPoint(frame.left + be_control_look->DefaultLabelSpacing(), baseline));
+		BPoint(frame.left + indent + be_control_look->DefaultLabelSpacing(),
+			baseline));
 	owner->SetLowColor(lowColor);
 }
 
@@ -67,8 +79,45 @@ FileItem::FileItem(const entry_ref& ref, bool isDirectory, bool expanded)
 	SidebarItem(ref.name, 0, expanded),
 	fRef(ref),
 	fIsDirectory(isDirectory),
-	fLoaded(false)
+	fLoaded(false),
+	fType(FILE_UNKNOWN)
 {
+	if (!isDirectory)
+		fType = FileIcons::TypeOf(ref);
+}
+
+
+// The icon goes before the name.
+void
+FileItem::DrawItem(BView* owner, BRect frame, bool complete)
+{
+	float height = FileIcons::Height(owner);
+	float width = FileIcons::Width(height);
+	float spacing = be_control_look->DefaultLabelSpacing();
+	DrawRow(owner, frame, complete, width + spacing);
+
+	BRect icon;
+	icon.left = floorf(frame.left + spacing / 2);
+	icon.top = floorf(frame.top + (frame.Height() + 1 - height) / 2);
+	icon.right = icon.left + width - 1;
+	icon.bottom = icon.top + height - 1;
+	if (fIsDirectory)
+		FileIcons::DrawFolder(owner, icon, IsExpanded());
+	else
+		FileIcons::DrawFile(owner, icon, fType);
+}
+
+
+// Room for the icon, in height and in the width used for scrolling.
+void
+FileItem::Update(BView* owner, const BFont* font)
+{
+	SidebarItem::Update(owner, font);
+	float height = FileIcons::Height(owner);
+	if (Height() < height + 4)
+		SetHeight(height + 4);
+	SetWidth(Width() + FileIcons::Width(height)
+		+ be_control_look->DefaultLabelSpacing());
 }
 
 
@@ -103,6 +152,7 @@ PathOf(const entry_ref& ref)
 SidebarView::SidebarView(const char* name)
 	:
 	BOutlineListView(name, B_SINGLE_SELECTION_LIST),
+	fShowHidden(false),
 	fRefreshRunner(NULL),
 	fTheme(ThemeAt(THEME_SYSTEM))
 {
@@ -162,6 +212,17 @@ SidebarView::SetFolder(const entry_ref& folder)
 	fRoot = folder;
 	fExpandedPaths.clear();
 	_Rebuild();
+}
+
+
+// Files and folders whose names start with a dot.
+void
+SidebarView::SetShowHidden(bool show)
+{
+	if (show == fShowHidden)
+		return;
+	fShowHidden = show;
+	_Refresh();		// keeps open folders and the selection
 }
 
 
@@ -336,7 +397,7 @@ SidebarView::_AddDirectory(FileItem* parent)
 	std::vector<Entry> entries;
 	entry_ref ref;
 	while (directory.GetNextRef(&ref) == B_OK) {
-		if (ref.name[0] == '.')
+		if (!fShowHidden && ref.name[0] == '.')
 			continue;
 
 		// Don't traverse symlinks: avoids loops in the tree.
@@ -348,7 +409,8 @@ SidebarView::_AddDirectory(FileItem* parent)
 	}
 	std::sort(entries.begin(), entries.end(), CompareEntries);
 
-	for (size_t i = 0; i < entries.size(); i++) {
+	// AddUnder() puts an item first among its siblings, so add the last first.
+	for (size_t i = entries.size(); i-- > 0;) {
 		bool expanded = entries[i].isDirectory
 			&& fExpandedPaths.count(PathOf(entries[i].ref)) > 0;
 		FileItem* item = new FileItem(entries[i].ref, entries[i].isDirectory,
