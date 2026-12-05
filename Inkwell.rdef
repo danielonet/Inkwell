@@ -8,7 +8,16 @@ resource file_types message {
 	"types" = "text/markdown",
 	"types" = "text/x-markdown",
 	"types" = "text/rtf",
-	"types" = "application/rtf"
+	"types" = "application/rtf",
+	"types" = "text/x-source-code",
+	"types" = "text/x-makefile",
+	"types" = "text/x-jamfile",
+	"types" = "text/x-rez",
+	"types" = "text/x-vnd.be.resourcedef",
+	"types" = "text/x-patch",
+	"types" = "text/x-email",
+	"types" = "text/calendar",
+	"types" = "text/vcard"
 };
 
 resource app_version {

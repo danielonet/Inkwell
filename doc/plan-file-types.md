@@ -57,6 +57,10 @@ Also worth handling on Haiku:
 - StyledEdit keeps text styles in file attributes. Inkwell reads only the file's
   contents; what saving does to those attributes needs checking.
 
+Added after 0.6.0: all types in the table, each with an icon, colors and a file
+in `samples/`. `.r` files are told apart by the attribute or their contents.
+Mail files, which have no extension, are found by `BEOS:TYPE`.
+
 ## JavaScript and Node.js
 
 Node.js has been available [since 2019](https://www.haiku-os.org/blog/return0e/2019-09-19_nodejs_now_available_in_haiku/).
@@ -87,10 +91,11 @@ keeping Inkwell a light editor is recommended.
 
 ## Todo
 
-- [ ] Own type for `.catkeys`
-- [ ] Jam and `.PackageInfo`
+- [x] Own type for `.catkeys`
+- [x] Jam and `.PackageInfo`
 - [ ] `.mts`, `.cts`, `.npmrc`, `.env.*`, `.jsonl`
 - [ ] JavaScript sample file and fixes for what it shows
-- [ ] `.vue`, `.svelte`, `.yab`, assembly
-- [ ] Fall back to the `BEOS:TYPE` attribute
+- [x] `.yab`, assembly and the other Haiku types in the table above
+- [ ] `.vue`, `.svelte`
+- [x] Fall back to the `BEOS:TYPE` attribute
 - [ ] Check styled text attributes when saving

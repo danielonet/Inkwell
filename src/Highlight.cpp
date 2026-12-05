@@ -202,7 +202,8 @@ enum {
 	LIFETIMES		= 1 << 9,	// Rust's 'a
 	MULTILINE_STRINGS = 1 << 10,
 	LINE_COMMANDS	= 1 << 11,	// keywords only begin lines (Dockerfile)
-	PERCENTS		= 1 << 12	// %NAME% (batch files)
+	PERCENTS		= 1 << 12,	// %NAME% (batch files)
+	REM_COMMENTS	= 1 << 13	// lines starting with "rem"
 };
 
 
@@ -365,6 +366,40 @@ const char* const kBatchWords
 
 const char* const kRdefWords = "resource type enum message array import";
 
+const char* const kJamWords
+	= "actions bind break case continue else for if in include local on return "
+	"rule switch while";
+
+const char* const kYabWords
+	= "and break case clear close continue default dim do draw else elsif end "
+	"endif export fi for gosub goto if import input local mouse next not open "
+	"or print read repeat return static step sub switch then to until wait "
+	"wend while window button message sleep";
+
+const char* const kRezWords
+	= "resource type data enum string pstring cstring integer longint byte char "
+	"boolean array switch case key fill align hex include read";
+
+const char* const kAssemblyWords
+	= "adc add and call cmp cpuid dec div hlt idiv imul inc int iret ja jae jb "
+	"jbe je jg jge jl jle jmp jne jnz jz lea leave loop mov movl movq movzx mul "
+	"neg nop not or out pop popq push pushq ret rol ror sal sar sbb shl shr sub "
+	"syscall test xchg xor bl bx ldr str stp ldp svc";
+
+const char* const kM4Words
+	= "define ifdef ifelse include if then else elif fi for do done case esac";
+
+const char* const kAwkWords
+	= "BEGIN END break continue delete do else exit for function getline if in "
+	"next print printf return while";
+
+const char* const kTclWords
+	= "after append array break catch continue else elseif error eval exit expr "
+	"for foreach global if incr lappend lindex list proc puts return set source "
+	"string switch unset upvar variable while";
+
+const char* const kPoWords = "msgctxt msgid msgid_plural msgstr";
+
 
 bool
 LanguageFor(FileType type, Language& language)
@@ -478,6 +513,42 @@ LanguageFor(FileType type, Language& language)
 		case FILE_RDEF:
 			language = Language{kRdefWords, "", "true false", "//", NULL, "/*",
 				"*/", "\"'", CALLS};
+			return true;
+		case FILE_JAM:
+			language = Language{kJamWords, "", "", "#", NULL, NULL, NULL, "\"",
+				DOLLARS | COMMENT_AFTER_BLANK | MULTILINE_STRINGS};
+			return true;
+		case FILE_YAB:
+			language = Language{kYabWords, "", "true false", "//", NULL, NULL,
+				NULL, "\"", CALLS | ANY_CASE | REM_COMMENTS};
+			return true;
+		case FILE_REZ:
+			language = Language{kRezWords, "", "true false", "//", NULL, "/*",
+				"*/", "\"'", CALLS | PREPROCESSOR};
+			return true;
+		case FILE_ASSEMBLY:
+			language = Language{kAssemblyWords, "", "", ";", "//", "/*", "*/",
+				"\"'", ANY_CASE | PREPROCESSOR};
+			return true;
+		case FILE_LEX_YACC:
+			language = Language{kCWords, kCTypes, kCConstants, "//", NULL,
+				"/*", "*/", "\"'", cLike | PREPROCESSOR};
+			return true;
+		case FILE_M4:
+			language = Language{kM4Words, "", "", "#", "dnl", NULL, NULL, "\"",
+				CALLS | DOLLARS | COMMENT_AFTER_BLANK};
+			return true;
+		case FILE_AWK:
+			language = Language{kAwkWords, "", "", "#", NULL, NULL, NULL, "\"",
+				CALLS | DOLLARS};
+			return true;
+		case FILE_TCL:
+			language = Language{kTclWords, "", "", "#", NULL, NULL, NULL, "\"",
+				DOLLARS | COMMENT_AFTER_BLANK | MULTILINE_STRINGS};
+			return true;
+		case FILE_PO:
+			language = Language{kPoWords, "", "", "#", NULL, NULL, NULL, "\"",
+				LINE_COMMANDS};
 			return true;
 		default:
 			return false;
@@ -753,7 +824,7 @@ HighlightCode(Source& source, const Language& language, bool makefile)
 			if ((flags & ANY_CASE) != 0)
 				word = Lower(word);
 
-			if ((flags & PERCENTS) != 0 && word == "rem"
+			if ((flags & (PERCENTS | REM_COMMENTS)) != 0 && word == "rem"
 				&& source.StartsLine(i)) {
 				size_t line = source.LineEnd(i);
 				source.Paint(i, line, SYNTAX_COMMENT);
@@ -1201,13 +1272,14 @@ HighlightMarkup(Source& source, bool html)
 
 // The first row names the columns; quoted text and numbers stand out.
 void
-HighlightTable(Source& source)
+HighlightTable(Source& source, const char* separators)
 {
+	const std::string ends = std::string(separators) + "\n\r";
 	bool header = true;
 	size_t i = 0;
 	while (i < source.length) {
 		char c = source.text[i];
-		bool atField = i == 0 || strchr(",;\t\n", source.text[i - 1]) != NULL;
+		bool atField = i == 0 || ends.find(source.text[i - 1]) != std::string::npos;
 		if (c == '\n') {
 			header = false;
 			i++;
@@ -1225,13 +1297,13 @@ HighlightTable(Source& source)
 			}
 			source.Paint(i, end, header ? SYNTAX_KEY : SYNTAX_STRING);
 			i = end;
-		} else if (c == ',' || c == ';' || c == '\t') {
+		} else if (c != '\0' && strchr(separators, c) != NULL) {
 			source.Paint(i, i + 1, SYNTAX_COMMENT);
 			i++;
 		} else {
 			size_t end = i + 1;
 			while (end < source.length
-				&& strchr(",;\t\n\r", source.text[end]) == NULL) {
+				&& ends.find(source.text[end]) == std::string::npos) {
 				end++;
 			}
 			if (header)
@@ -1260,6 +1332,94 @@ HighlightDiff(Source& source)
 		else if (source.At(line) == '-')
 			source.Paint(line, end, SYNTAX_REMOVED);
 		line = end + 1;
+	}
+}
+
+
+// Calendars, contacts and mail: "Name: value" lines. In mail, only up to the
+// first empty line; quoted lines of the body count as comments.
+void
+HighlightRecords(Source& source, bool mail)
+{
+	bool header = true;
+	for (size_t line = 0; line < source.length;) {
+		size_t end = source.LineEnd(line);
+		char c = source.At(line);
+		if (mail && (end == line || (end == line + 1 && c == '\r')))
+			header = false;
+
+		if (!header) {
+			if (c == '>')
+				source.Paint(line, end, SYNTAX_COMMENT);
+		} else if (source.Has(line, "BEGIN:") || source.Has(line, "END:")) {
+			source.Paint(line, end, SYNTAX_TAG);
+		} else if (c != ' ' && c != '\t') {
+			// A line starting with a blank continues the one before.
+			size_t name = line;
+			while (name < end && source.text[name] != ':' && source.text[name] != ';'
+				&& source.text[name] != ' ') {
+				name++;
+			}
+			if (name < end && source.text[name] != ' ')
+				source.Paint(line, name, SYNTAX_KEY);
+		}
+		line = end + 1;
+	}
+}
+
+
+// Haiku's package descriptions: a name at the start of a line, then its value.
+void
+HighlightPackageInfo(Source& source)
+{
+	size_t i = 0;
+	while (i < source.length) {
+		char c = source.text[i];
+		if (c == '#') {
+			size_t end = source.LineEnd(i);
+			source.Paint(i, end, SYNTAX_COMMENT);
+			i = end;
+		} else if (c == '"') {
+			size_t end = StringEnd(source, i, true);
+			source.Paint(i, end, SYNTAX_STRING);
+			i = end;
+		} else if ((i == 0 || source.text[i - 1] == '\n') && IsWordStart(c)) {
+			size_t end = i + 1;
+			while (IsWord(source.At(end)) || source.At(end) == '-')
+				end++;
+			source.Paint(i, end, SYNTAX_KEY);
+			i = end;
+		} else
+			i++;
+	}
+}
+
+
+// Commands, comments after "%" and the "@entries" of bibliographies.
+void
+HighlightTex(Source& source)
+{
+	size_t i = 0;
+	while (i < source.length) {
+		char c = source.text[i];
+		if (c == '%') {
+			size_t end = source.LineEnd(i);
+			source.Paint(i, end, SYNTAX_COMMENT);
+			i = end;
+		} else if (c == '\\' || (c == '@' && source.StartsLine(i))) {
+			size_t end = i + 1;
+			while (isalpha(static_cast<unsigned char>(source.At(end))))
+				end++;
+			// "\%" and the like are single characters, not comments.
+			if (end == i + 1)
+				end++;
+			source.Paint(i, end, c == '@' ? SYNTAX_DIRECTIVE : SYNTAX_KEYWORD);
+			i = end;
+		} else if (c == '$') {
+			source.Paint(i, i + 1, SYNTAX_VARIABLE);
+			i++;
+		} else
+			i++;
 	}
 }
 
@@ -1304,6 +1464,12 @@ CanHighlight(FileType type)
 		case FILE_TOML:
 		case FILE_CSV:
 		case FILE_DIFF:
+		case FILE_CATKEYS:
+		case FILE_PACKAGE_INFO:
+		case FILE_TEX:
+		case FILE_CALENDAR:
+		case FILE_VCARD:
+		case FILE_EMAIL:
 			return true;
 		default:
 		{
@@ -1340,7 +1506,21 @@ Highlight(FileType type, const char* text, size_t length,
 			HighlightSettings(source, type == FILE_TOML);
 			break;
 		case FILE_CSV:
-			HighlightTable(source);
+			HighlightTable(source, ",;\t");
+			break;
+		case FILE_CATKEYS:
+			HighlightTable(source, "\t");
+			break;
+		case FILE_PACKAGE_INFO:
+			HighlightPackageInfo(source);
+			break;
+		case FILE_TEX:
+			HighlightTex(source);
+			break;
+		case FILE_CALENDAR:
+		case FILE_VCARD:
+		case FILE_EMAIL:
+			HighlightRecords(source, type == FILE_EMAIL);
 			break;
 		case FILE_DIFF:
 			HighlightDiff(source);

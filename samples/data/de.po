@@ -1,0 +1,12 @@
+# German translation.
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
+
+#: main.c:12
+msgid "Open file"
+msgstr "Datei öffnen"
+
+msgid "one file"
+msgid_plural "%d files"
+msgstr[0] "eine Datei"
+msgstr[1] "%d Dateien"

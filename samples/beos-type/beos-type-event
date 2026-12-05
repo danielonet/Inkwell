@@ -1,0 +1,11 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Example//Inkwell sample//EN
+BEGIN:VEVENT
+UID:meeting-1@example.com
+DTSTART;TZID=Europe/Berlin:20261210T100000
+SUMMARY:Planning meeting
+DESCRIPTION:A long line that goes on and is folded,
+  continuing here.
+END:VEVENT
+END:VCALENDAR

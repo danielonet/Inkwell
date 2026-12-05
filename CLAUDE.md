@@ -10,7 +10,8 @@ Native Haiku text editor in C++11.
 
 ## Layout
 
-- `src/` sources; `tests/` unit tests; `preview/` pages shown in web views
+- `src/` sources; `tests/` unit tests; `preview/` pages shown in web views;
+  `tools/` helper scripts
 - `doc/` guides and plans
 
 ## Rules

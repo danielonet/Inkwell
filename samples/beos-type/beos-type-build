@@ -1,0 +1,14 @@
+# Jamfile: Haiku's build tool.
+SubDir TOP samples ;
+
+local sources = main.cpp Window.cpp ;
+
+if $(DEBUG) {
+	CCFLAGS += -g ;
+}
+
+Application Hello : $(sources) : be $(TARGET_LIBSTDC++) ;
+
+actions Version {
+	echo "built $(<)" > $(<)
+}

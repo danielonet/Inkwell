@@ -1,0 +1,6 @@
+BEGIN:VCARD
+VERSION:3.0
+FN:Ada Example
+EMAIL;TYPE=work:ada@example.com
+TEL;TYPE=home:+1 555 0100
+END:VCARD

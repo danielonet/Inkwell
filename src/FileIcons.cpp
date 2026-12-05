@@ -12,6 +12,7 @@
 
 #include <File.h>
 #include <Font.h>
+#include <NodeInfo.h>
 #include <View.h>
 
 
@@ -175,7 +176,7 @@ FileType
 FileIcons::TypeOf(const entry_ref& ref)
 {
 	FileType type = FileTypeForName(ref.name);
-	if (!FileTypeNeedsFirstLine(ref.name))
+	if (!FileTypeNeedsContents(ref.name))
 		return type;
 
 	// Only real files: opening a pipe or a device could hang.
@@ -183,13 +184,16 @@ FileIcons::TypeOf(const entry_ref& ref)
 	if (!entry.IsFile())
 		return type;
 	BFile file(&entry, B_READ_ONLY);
-	char buffer[128];
-	ssize_t length = file.InitCheck() == B_OK
-		? file.Read(buffer, sizeof(buffer)) : 0;
-	if (length <= 0)
+	if (file.InitCheck() != B_OK)
 		return type;
-	std::string line(buffer, length);
-	return FileTypeForFirstLine(line.substr(0, line.find('\n')));
+
+	char mime[B_MIME_TYPE_LENGTH];
+	if (BNodeInfo(&file).GetType(mime) != B_OK)
+		mime[0] = '\0';
+	char buffer[4096];
+	ssize_t length = file.Read(buffer, sizeof(buffer));
+	std::string start(buffer, length > 0 ? length : 0);
+	return DetectFileType(ref.name, mime, start);
 }
 
 

@@ -102,12 +102,14 @@ project's README).
 | Open a folder | File ▸ Open folder… (Alt+Shift+O) |
 | Show or hide the sidebar | View ▸ Sidebar (Alt+0) |
 | Open a file from the sidebar | Double-click it in the sidebar; it opens in a tab |
+| Open the same file again | Its tab comes to the front; no second tab opens, also when you go through a link to it |
+| Change an open file elsewhere | Selecting its tab, or returning to the window, asks whether to load it from the disk (Yes / No) |
 | Syntax colors | Code, script and data files are colored to match the theme; View ▸ Syntax colors switches this off |
 | Tidy up a file | Right-click its tab: Prettify (XML; JSON as 2 spaces, 4 spaces, tabs or minified), Indent with tabs, Indent with spaces. Undo takes it back |
 | Indentation mistakes | Red squiggles in YAML, Makefiles and Python; right-click one for the reason and *Fix indentation in this file* |
 | Binary files | Inkwell warns that pictures, programs and other non-text files are not supported. *Open anyway* shows them read-only. *Never show this again* skips the warning; View ▸ Warn before opening binary files brings it back |
 | Hidden files | View ▸ Show hidden files lists names that start with a dot (off at first) |
-| Tell files apart | Each sidebar entry and tab has an icon for its type, chosen by name or, for scripts without an extension, by the `#!` line |
+| Tell files apart | Each sidebar entry and tab has an icon for its type, chosen by name; if the name says nothing, by the `BEOS:TYPE` attribute or a script's `#!` line. To try this, copy `samples/` and run `sh beos-type/set-beos-types.sh` in the copy, or from another computer run `tools/copy-samples-to-vm.sh user@host` |
 | Save / close tab / quit | Alt+S / Alt+W / Alt+Q; a tab also closes with its × or a middle click |
 | Markdown panes | Open a `.md` file; View ▸ Editor (Alt+1) and View ▸ Preview (Alt+2) show or hide each pane. A check mark shows what is visible; the last visible pane can't be hidden |
 | Pictures from the web | View ▸ Load web images (off at first): lets the preview fetch `https` pictures. Their servers then learn your address and that you opened the file |

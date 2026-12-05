@@ -294,8 +294,8 @@ main(int argc, char** argv)
 
 	// The sample files, and any files named on the command line.
 	std::vector<std::string> files;
-	files.push_back("../samples/formatting.rtf");
-	files.push_back("../samples/rich-document.rtf");
+	files.push_back("../samples/documents/formatting.rtf");
+	files.push_back("../samples/documents/rich-document.rtf");
 	for (int i = 1; i < argc; i++)
 		files.push_back(argv[i]);
 	for (size_t i = 0; i < files.size(); i++) {
