@@ -118,49 +118,54 @@ of at least 4.5:1 against its background.
 ## Todo
 
 ### Phase 0: check the approach
-- [ ] Confirm the own highlighter, or choose Scintilla instead
+- [x] Confirm the own highlighter, or choose Scintilla instead
 - [ ] Prototype on Haiku: colored ranges in the `BTextView`, with typing,
       pasting (plain text only), undo and spelling squiggles still working
-- [ ] Measure the time to color a 10,000 line file
+- [x] Measure the time to color a 10,000 line file
 
 ### Phase 1: foundation
 - [x] `FileType.{h,cpp}`: find the type from the name, extension and `#!` line;
       used by both highlighting and icons
-- [ ] `Highlight.{h,cpp}`: lexer for comments, strings, numbers and keyword
+- [x] `Highlight.{h,cpp}`: lexer for comments, strings, numbers and keyword
       lists, carrying state across lines
-- [ ] Token colors in the themes
-- [ ] Apply colors in the editor; recolor only changed lines while typing
-- [ ] Turn coloring off for very large files
+- [x] Token colors in the themes
+- [x] Apply colors in the editor (the whole file is read, only the text in
+      view is restyled)
+- [x] Turn coloring off for very large files
 - [ ] View menu: *Syntax colors* on or off, and a *Language* choice per tab
-- [ ] Unit tests for type detection, the lexer and color contrast
+- [x] Unit tests for type detection, the lexer and color contrast
 
 ### Phase 2: data formats
-- [ ] JSON
-- [ ] XML
-- [ ] YAML
-- [ ] INI and properties
-- [ ] TOML
-- [ ] CSV and TSV
-- [ ] Diff and patch
+- [x] JSON
+- [x] XML
+- [x] YAML
+- [x] INI and properties
+- [x] TOML
+- [x] CSV and TSV
+- [x] Diff and patch
 
 ### Phase 3: shell and build scripts
-- [ ] Bash and POSIX shell (quotes, variables, here-documents)
-- [ ] Makefile
-- [ ] CMake
-- [ ] Dockerfile
-- [ ] PowerShell
-- [ ] Windows batch
-- [ ] HaikuPorts recipe
+- [x] Bash and POSIX shell (quotes, variables, here-documents)
+- [x] Makefile
+- [x] CMake
+- [x] Dockerfile
+- [x] PowerShell
+- [x] Windows batch
+- [x] HaikuPorts recipe
 
 ### Phase 4: languages
-- [ ] C and C++
-- [ ] Python
-- [ ] JavaScript and TypeScript
-- [ ] Java
-- [ ] HTML and CSS, including embedded script and style
-- [ ] C#, Go, Rust, PHP, Ruby, SQL
-- [ ] Kotlin, Swift, Lua, Perl, R
+- [x] C and C++
+- [x] Python
+- [x] JavaScript and TypeScript
+- [x] Java
+- [x] HTML and CSS, including embedded script and style
+- [x] C#, Go, Rust, PHP, Ruby, SQL
+- [x] Kotlin, Swift, Lua, Perl, R
 - [ ] Haiku resources and catalogs
+
+### Added: layout and indentation
+- [x] Tab menu: prettify JSON (four layouts) and XML, indent with tabs or spaces
+- [x] Red squiggles under indentation that breaks YAML, Makefiles and Python
 
 ### Phase 5: icons in the tree
 - [x] `FileIcons.{h,cpp}`: draw an icon for each type, sized to the list font
@@ -174,7 +179,7 @@ of at least 4.5:1 against its background.
 ### Phase 6: finish
 - [ ] A sample file for each priority 1 type in `samples/`
 - [ ] Match the code colors of the Markdown preview to the editor's
-- [ ] Update `README.md` and `doc/building-on-haiku.md`
+- [x] Update `README.md` and `doc/building-on-haiku.md`
 - [ ] Test by hand on Haiku in every theme
 
 ## Suggested releases

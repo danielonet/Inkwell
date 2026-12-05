@@ -7,4 +7,6 @@ tests/markdown_test
 tests/rtf_test
 tests/spell_test
 tests/file_type_test
+tests/highlight_test
+tests/tidy_test
 tests/*.o

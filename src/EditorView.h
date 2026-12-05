@@ -13,8 +13,10 @@
 #include <string>
 #include <vector>
 
+#include "Highlight.h"
 #include "Spell.h"
 #include "Theme.h"
+#include "Tidy.h"
 
 class BMessageRunner;
 class BScrollView;
@@ -38,9 +40,14 @@ public:
 								EditorText(const char* name);
 	virtual						~EditorText();
 
+	virtual	void				AttachedToWindow();
+	virtual	void				DetachedFromWindow();
 	virtual	void				MessageReceived(BMessage* message);
 	virtual	void				Draw(BRect updateRect);
 	virtual	void				MouseDown(BPoint where);
+	virtual	void				ScrollTo(BPoint where);
+			using BTextView::ScrollTo;
+	virtual	void				FrameResized(float width, float height);
 
 			bool				IsModified() const { return fModified; }
 			void				SetModified(bool modified);
@@ -53,12 +60,35 @@ public:
 			// Red squiggles under misspelled words, suggestions on right click.
 			void				SetSpellChecking(bool active, bool markdown);
 
+			// Decides code colors and indentation checks; call once, before
+			// the theme and the text are set.
+			void				SetFileType(FileType type);
+			void				SetColoring(bool on);
+
+			// Indentation that breaks the file, underlined in red.
+			bool				HasProblems() const { return !fProblems.empty(); }
+			// Replaces the whole text as one step, which Undo takes back.
+			void				Rewrite(const std::string& result);
+
 protected:
 	virtual	void				InsertText(const char* text, int32 length,
 									int32 offset, const text_run_array* runs);
 	virtual	void				DeleteText(int32 fromOffset, int32 toOffset);
 
 private:
+			void				_ScheduleHighlight();
+			void				_SchedulePaint();
+			void				_Analyze();
+			void				_Paint();
+			void				_Recolor();
+			bool				_NeedsAnalysis() const;
+			void				_ForgetRewrite();
+			void				_Replace(const std::string& result);
+			const tidy::Problem* _ProblemAt(int32 offset) const;
+			void				_ShowProblem(BPoint where,
+									const tidy::Problem& problem);
+			void				_DrawSquiggle(int32 begin, int32 end,
+									BRect updateRect);
 			void				_ScheduleSpellCheck();
 			void				_RunSpellCheck();
 			void				_ShiftMisspellings(int32 offset, int32 delta);
@@ -76,6 +106,20 @@ private:
 			bool				fMarkdown;
 			std::vector<spell::Range> fMisspelled;
 			BMessageRunner*		fSpellRunner;
+
+			FileType			fType;
+			FileType			fSyntax;		// FILE_UNKNOWN: no colors
+			bool				fColoring;
+			bool				fHighlightPending;
+			bool				fPaintPending;
+			rgb_color			fSyntaxColors[SYNTAX_COUNT];
+			std::vector<uint8_t> fWanted;		// what each byte should be
+			std::vector<uint8_t> fKinds;		// what each byte is shown as
+
+			std::vector<tidy::Problem> fProblems;
+			std::string			fOtherText;		// before the last rewrite
+			bool				fCanSwap;		// Undo returns to fOtherText
+			bool				fRewriting;
 };
 
 
@@ -113,9 +157,19 @@ public:
 
 			void				ApplyTheme(const Theme& theme);
 			void				SetWebImages(bool allowed);
+			void				SetSyntaxColors(bool on);
 
 			// Re-reads the spell checking settings (on/off, language, words).
 			void				UpdateSpelling();
+
+			// Layout commands of the tab's menu. Not for rich text.
+			FileType			Type() const { return fType; }
+			bool				HasProblems() const;
+			// False, with the line, if the file is not well formed.
+			bool				Prettify(tidy::Layout layout, size_t& errorLine);
+			void				IndentWithTabs();
+			void				IndentWithSpaces();
+			void				FixIndentation();
 
 			// For binary files: they can be looked at, but not changed.
 			void				SetReadOnly();
@@ -128,7 +182,10 @@ private:
 			void				_SchedulePreviewUpdate();
 			void				_UpdatePreview();
 
+			std::string			_Text() const;
+
 			entry_ref			fRef;
+			FileType			fType;
 			EditorText*			fText;			// NULL for rich text
 			BScrollView*		fTextScroll;
 			RichTextView*		fRich;			// NULL for other files

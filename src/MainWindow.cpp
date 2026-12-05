@@ -18,6 +18,7 @@
 #include <MenuItem.h>
 #include <Mime.h>
 #include <Path.h>
+#include <PopUpMenu.h>
 #include <Roster.h>
 #include <ScrollView.h>
 #include <String.h>
@@ -48,12 +49,18 @@ enum {
 	MSG_OPEN_ITEM		= 'opit',
 	MSG_SAVE			= 'save',
 	MSG_CLOSE_TAB		= 'clst',
+	MSG_TAB_MENU		= 'tbmn',
+	MSG_PRETTIFY		= 'prty',
+	MSG_INDENT_TABS		= 'intb',
+	MSG_INDENT_SPACES	= 'insp',
+	MSG_FIX_TAB_INDENT	= 'fxtb',
 	MSG_OPEN_FILES		= 'opfl',
 	MSG_TOGGLE_EDITOR	= 'tged',
 	MSG_TOGGLE_PREVIEW	= 'tgpv',
 	MSG_TOGGLE_SIDEBAR	= 'tgsb',
 	MSG_TOGGLE_HIDDEN	= 'tghd',
 	MSG_TOGGLE_WARNING	= 'tgwn',
+	MSG_TOGGLE_SYNTAX	= 'tgsx',
 	MSG_TOGGLE_WEB_IMAGES	= 'tgwi',
 	MSG_TAB_SELECTED	= 'tbsl',
 	MSG_SET_THEME		= 'sthm',
@@ -76,6 +83,9 @@ LoadViewMode()
 	}
 	return VIEW_SPLIT;
 }
+
+
+static void ShowError(const char* text);
 
 
 namespace {
@@ -174,7 +184,8 @@ public:
 			Window()->PostMessage(MSG_TAB_SELECTED);
 	}
 
-	// The close button, or a middle click anywhere on a tab, closes it.
+	// The close button, or a middle click anywhere on a tab, closes it. A
+	// right click opens the tab's menu.
 	virtual void MouseDown(BPoint where)
 	{
 		int32 buttons = 0;
@@ -190,6 +201,16 @@ public:
 				BMessage close(MSG_CLOSE_TAB);
 				close.AddInt32("tab", i);
 				Window()->PostMessage(&close);
+				return;
+			}
+			if ((buttons & B_SECONDARY_MOUSE_BUTTON) != 0) {
+				// Select first, to show which file the menu is about.
+				Select(i);
+				Invalidate();
+				BMessage menu(MSG_TAB_MENU);
+				menu.AddInt32("tab", i);
+				menu.AddPoint("where", ConvertToScreen(where));
+				Window()->PostMessage(&menu);
 				return;
 			}
 		}
@@ -235,6 +256,7 @@ MainWindow::MainWindow()
 	fSidebarItem(NULL),
 	fHiddenItem(NULL),
 	fWarnItem(NULL),
+	fSyntaxItem(NULL),
 	fEditorItem(NULL),
 	fPreviewItem(NULL),
 	fSidebarShown(true),
@@ -276,6 +298,7 @@ MainWindow::MainWindow()
 	fSidebar->SetShowHidden(hidden);
 	fHiddenItem->SetMarked(hidden);
 	fWarnItem->SetMarked(UnsupportedWindow::ShouldWarn());
+	fSyntaxItem->SetMarked(Settings::GetBool("syntax_colors", true));
 
 	BMessenger target(this);
 	fFilePanel = new BFilePanel(B_OPEN_PANEL, &target, NULL, B_FILE_NODE,
@@ -334,6 +357,30 @@ MainWindow::MessageReceived(BMessage* message)
 			break;
 		}
 
+		case MSG_TAB_MENU:
+		{
+			int32 index;
+			BPoint where;
+			if (message->FindInt32("tab", &index) == B_OK
+				&& message->FindPoint("where", &where) == B_OK) {
+				_ShowTabMenu(index, where);
+			}
+			break;
+		}
+
+		case MSG_PRETTIFY:
+		case MSG_INDENT_TABS:
+		case MSG_INDENT_SPACES:
+		case MSG_FIX_TAB_INDENT:
+		{
+			int32 index;
+			if (message->FindInt32("tab", &index) == B_OK) {
+				_Tidy(index, message->what,
+					message->GetInt32("layout", tidy::LAYOUT_TABS));
+			}
+			break;
+		}
+
 		case MSG_OPEN_FILES:
 			fFilePanel->Show();
 			break;
@@ -379,6 +426,20 @@ MainWindow::MessageReceived(BMessage* message)
 				UnsupportedWindow::SetShouldWarn(false);
 			}
 			_OpenFile(ref, true);
+			break;
+		}
+
+		case MSG_TOGGLE_SYNTAX:
+		{
+			bool on = !fSyntaxItem->IsMarked();
+			fSyntaxItem->SetMarked(on);
+			Settings::SetBool("syntax_colors", on);
+			for (int32 i = 0; i < fTabView->CountTabs(); i++) {
+				EditorView* editor
+					= dynamic_cast<EditorView*>(fTabView->TabAt(i)->View());
+				if (editor != NULL)
+					editor->SetSyntaxColors(on);
+			}
 			break;
 		}
 
@@ -614,6 +675,9 @@ MainWindow::_BuildMenuBar()
 		new BMessage(MSG_TOGGLE_WEB_IMAGES));
 	viewMenu->AddItem(fWebImagesItem);
 	viewMenu->AddSeparatorItem();
+	fSyntaxItem = new BMenuItem(B_TRANSLATE("Syntax colors"),
+		new BMessage(MSG_TOGGLE_SYNTAX));
+	viewMenu->AddItem(fSyntaxItem);
 
 	fThemeMenu = new BMenu(B_TRANSLATE("Theme"));
 	for (int i = 0; i < ThemeCount(); i++) {
@@ -730,6 +794,7 @@ MainWindow::_OpenFile(const entry_ref& ref, bool unsupportedAccepted)
 	EditorView* editor = new EditorView(ref);
 	editor->ApplyTheme(ThemeAt(fThemeIndex));	// before Load: sets text color
 	editor->SetWebImages(fWebImages);
+	editor->SetSyntaxColors(fSyntaxItem->IsMarked());
 	status_t status = editor->Load();
 	if (status != B_OK) {
 		delete editor;
@@ -913,6 +978,116 @@ MainWindow::_CloseTab(int32 index)
 	// BTabView does not redraw when its last tab goes, leaving it on screen.
 	fTabView->Invalidate();
 	_UpdateViewControls();
+}
+
+
+static void
+AddTabItem(BMenu* menu, const char* label, uint32 what, int32 tab,
+	bool enabled = true)
+{
+	BMessage* message = new BMessage(what);
+	message->AddInt32("tab", tab);
+	BMenuItem* item = new BMenuItem(label, message);
+	item->SetEnabled(enabled);
+	menu->AddItem(item);
+}
+
+
+// JSON is written in several common ways, so Prettify asks which.
+static BMenu*
+JsonLayoutMenu(BHandler* target, int32 tab)
+{
+	const char* const labels[] = {
+		B_TRANSLATE("2 spaces (JavaScript, npm)"),
+		B_TRANSLATE("4 spaces (Python)"),
+		B_TRANSLATE("Tabs"),
+		B_TRANSLATE("Minified (one line)")
+	};
+	const tidy::Layout layouts[] = {tidy::LAYOUT_TWO_SPACES,
+		tidy::LAYOUT_FOUR_SPACES, tidy::LAYOUT_TABS, tidy::LAYOUT_COMPACT};
+
+	BMenu* menu = new BMenu(B_TRANSLATE("Prettify"));
+	for (int i = 0; i < 4; i++) {
+		BMessage* message = new BMessage(MSG_PRETTIFY);
+		message->AddInt32("tab", tab);
+		message->AddInt32("layout", layouts[i]);
+		menu->AddItem(new BMenuItem(labels[i], message));
+	}
+	menu->SetTargetForItems(target);
+	return menu;
+}
+
+
+// Layout commands for text files; rich text has its toolbar instead.
+void
+MainWindow::_ShowTabMenu(int32 index, BPoint where)
+{
+	BTab* tab = fTabView->TabAt(index);
+	EditorView* editor = tab != NULL
+		? dynamic_cast<EditorView*>(tab->View()) : NULL;
+	if (editor == NULL)
+		return;
+
+	BPopUpMenu* menu = new BPopUpMenu("tab", false, false);
+	if (!editor->IsRtf()) {
+		FileType type = editor->Type();
+		bool editable = !editor->IsReadOnly();
+		if (editable && type == FILE_JSON)
+			menu->AddItem(JsonLayoutMenu(this, index));
+		else {
+			AddTabItem(menu, B_TRANSLATE("Prettify"), MSG_PRETTIFY, index,
+				editable && tidy::CanPrettify(type));
+		}
+		AddTabItem(menu, B_TRANSLATE("Indent with tabs"), MSG_INDENT_TABS,
+			index, editable && tidy::CanIndentWithTabs(type));
+		AddTabItem(menu, B_TRANSLATE("Indent with spaces"),
+			MSG_INDENT_SPACES, index,
+			editable && tidy::CanIndentWithSpaces(type));
+		if (tidy::ChecksIndentation(type)) {
+			AddTabItem(menu, B_TRANSLATE("Fix indentation"),
+				MSG_FIX_TAB_INDENT, index, editor->HasProblems());
+		}
+		menu->AddSeparatorItem();
+	}
+	AddTabItem(menu, B_TRANSLATE("Close tab"), MSG_CLOSE_TAB, index);
+	menu->SetTargetForItems(this);
+	// Asynchronous: the menu deletes itself when it closes.
+	menu->Go(where, true, true, true);
+}
+
+
+void
+MainWindow::_Tidy(int32 index, uint32 command, int32 layout)
+{
+	BTab* tab = fTabView->TabAt(index);
+	EditorView* editor = tab != NULL
+		? dynamic_cast<EditorView*>(tab->View()) : NULL;
+	if (editor == NULL)
+		return;
+
+	switch (command) {
+		case MSG_PRETTIFY:
+		{
+			size_t line = 0;
+			if (!editor->Prettify((tidy::Layout)layout, line)) {
+				BString text;
+				text.SetToFormat(B_TRANSLATE("The file could not be "
+					"prettified: there is a mistake near line %d. Nothing "
+					"was changed."), (int)line);
+				ShowError(text.String());
+			}
+			break;
+		}
+		case MSG_INDENT_TABS:
+			editor->IndentWithTabs();
+			break;
+		case MSG_INDENT_SPACES:
+			editor->IndentWithSpaces();
+			break;
+		case MSG_FIX_TAB_INDENT:
+			editor->FixIndentation();
+			break;
+	}
 }
 
 

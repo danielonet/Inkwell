@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Tags, attributes, strings and entities -->
+<library name="samples">
+  <book id="1" lang="en">
+    <title>Ink &amp; Paper</title>
+    <price currency="EUR">12.50</price>
+    <note><![CDATA[Left <as it is>]]></note>
+  </book>
+</library>

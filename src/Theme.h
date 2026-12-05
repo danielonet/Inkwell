@@ -7,6 +7,8 @@
 
 #include <GraphicsDefs.h>
 
+#include "Highlight.h"
+
 
 // Colors for the editor, the Markdown preview and the file sidebar.
 // THEME_SYSTEM follows the Appearance preferences; the others are fixed
@@ -18,6 +20,7 @@ struct Theme {
 	rgb_color	link;
 	rgb_color	quote;
 	rgb_color	squiggle;	// underline for misspelled words
+	rgb_color	syntax[SYNTAX_COUNT];	// code colors, by SyntaxKind
 
 	// File sidebar
 	rgb_color	listBackground;

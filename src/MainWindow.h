@@ -39,6 +39,9 @@ private:
 			void				_UpdateViewControls();
 			void				_SaveCurrent();
 			void				_CloseTab(int32 index);
+			void				_ShowTabMenu(int32 index, BPoint where);
+			void				_Tidy(int32 index, uint32 command,
+									int32 layout);
 			EditorView*			_CurrentEditor() const;
 			bool				_ConfirmClose(EditorView* editor);
 			void				_OpenLink(const char* url);
@@ -53,6 +56,7 @@ private:
 			BMenuItem*			fSidebarItem;
 			BMenuItem*			fHiddenItem;	// dot files in the sidebar
 			BMenuItem*			fWarnItem;		// before opening binary files
+			BMenuItem*			fSyntaxItem;	// code colors
 			BMenuItem*			fEditorItem;
 			BMenuItem*			fPreviewItem;
 			bool				fSidebarShown;

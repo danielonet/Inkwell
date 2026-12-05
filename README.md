@@ -11,7 +11,7 @@
 [![Language: C++11](https://img.shields.io/badge/C%2B%2B-11-00599C?logo=cplusplus&logoColor=white)](src/)
 [![UI: Interface Kit](https://img.shields.io/badge/UI-Interface%20Kit-F2B705)](https://www.haiku-os.org/docs/api/group__interface.html)
 <br>
-[![Version: 0.5.0](https://img.shields.io/badge/version-0.5.0-blue)](Inkwell.rdef)
+[![Version: 0.6.0](https://img.shields.io/badge/version-0.6.0-blue)](Inkwell.rdef)
 [![Status: early](https://img.shields.io/badge/status-early-orange)](#roadmap)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](https://github.com/danielonet/Inkwell/pulls)
@@ -37,6 +37,8 @@
 |---|---|
 | 📂 **Files and folders** | Open one file or several, or a whole folder. The sidebar loads folders lazily, follows changes on disk and shows an icon for each kind of file, as the tabs do. Hidden (dot) files appear with View ▸ Show hidden files. |
 | 🗂️ **Tabs** | Every file opens in a tab, closed with its × or a middle click. Unsaved changes are marked and prompted for. |
+| 🖍️ **Syntax colors** | Code, scripts and data files such as C++, Python, shell, JSON, YAML and XML are colored to match the theme. |
+| 🧹 **Tidy up** | Right-click a tab to prettify JSON or XML or to indent with tabs or spaces. Indentation that breaks YAML, Makefiles or Python is underlined in red. |
 | 📝 **Markdown** | Live preview with tables, quotes, task lists, syntax-colored code, Mermaid diagrams and simple HTML. Web and mail links open in the preferred app, relative links open in a new tab. |
 | 🪟 **Flexible panes** | Switch the sidebar, editor and preview on or off from the View menu. |
 | 🔤 **Rich text** | Edit `.rtf` files as a formatted page, with a toolbar for fonts, colors, alignment and lists. Tabs, tables and pictures are shown and kept. |
@@ -97,6 +99,34 @@ Pictures are loaded from disk. **View ▸ Load web images** also fetches picture
 over `https`, such as badges. It is off at first, because fetching a picture
 tells its server your address and that you opened the file.
 
+### Syntax colors
+
+Source code, scripts and data files are colored according to their type, which
+comes from the name or the `#!` line: C and C++, Python, JavaScript, TypeScript,
+Java, C#, Go, Rust, PHP, Ruby, Swift, Kotlin, Lua, Perl, R, SQL, HTML, CSS,
+shell, PowerShell, batch files, Makefiles, CMake, Dockerfiles, JSON, XML, YAML,
+TOML, INI, CSV, diffs, and Haiku's `.rdef` and recipes. It is a reading aid, not
+a parser, so unusual constructs may be colored wrongly. Files over 512 KiB stay
+plain. Switch it with **View ▸ Syntax colors**.
+
+### Layout and indentation
+
+Right-click the tab of a text file:
+
+- **Prettify** for JSON offers the common layouts: 2 spaces (as JavaScript and
+  npm write it), 4 spaces (as Python's `json.tool` does), tabs, or minified on
+  one line. For XML it puts one item per line, indented with tabs. If the file
+  is not well formed, nothing changes and the line of the mistake is named.
+- **Indent with tabs** and **Indent with spaces** convert the indentation at the
+  start of lines. YAML does not allow tabs, and Makefile recipes need them, so
+  the choice that would break the file is greyed out.
+- **Fix indentation** repairs what is underlined in YAML, Makefiles and Python.
+
+A red squiggle marks a tab used for indentation in YAML, a Makefile recipe line
+that starts with spaces, and mixed tabs and spaces in Python. Right-click it for
+the explanation. **Undo** takes a whole change back. The rich text toolbar
+appears only for `.rtf` files, which have no layout commands on their tab.
+
 ### Rich text
 
 An `.rtf` file opens as a formatted page that you edit directly (drawn by
@@ -153,8 +183,8 @@ Ispell and WordNet notices) is in
 
 ### Tests
 
-The Markdown conversion, the RTF reader/writer, the spell checker and file type
-detection have no Haiku dependencies and can be tested anywhere:
+The Markdown conversion, the RTF reader/writer, the spell checker, file type
+detection, syntax colors and the layout commands have no Haiku dependencies and can be tested anywhere:
 
 ```sh
 make -C tests test
@@ -164,13 +194,13 @@ make -C tests test
 
 | Path | Contents |
 |---|---|
-| `src/` | C++ sources (Interface Kit, Locale Kit); `FileType.*`, `MarkdownHtml.*`, `Rtf*` and `Spell.*` are pure C++ |
+| `src/` | C++ sources (Interface Kit, Locale Kit); `FileType.*`, `Highlight.*`, `MarkdownHtml.*`, `Rtf*`, `Spell.*` and `Tidy.*` are pure C++ |
 | `preview/` | The web pages: Markdown preview (with bundled mermaid and highlight.js) and rich text editor |
 | `third_party/` | md4c, the Markdown parser |
 | `tests/` | Unit tests for the pure C++ parts |
 | `doc/` | Installation, build and usage guide |
 | `dictionaries/` | Bundled en_US Hunspell dictionary and its license |
-| `samples/` | Markdown and RTF files for checking the app by hand |
+| `samples/` | Files for checking the app by hand |
 | `artwork/` | Painted icon PNGs, the welcome picture `splash.jpg`, and `make_icon.py`, which generates the vector (HVIF) app icon |
 | `packaging/` | Draft HaikuPorts recipe |
 | `locales/` | Translation catalogs (`.catkeys`), added later |
@@ -179,13 +209,14 @@ make -C tests test
 
 ### Publishing to HaikuDepot
 
-Tag a release (`v0.5.0`), put the tarball's SHA-256 in the recipe, copy it to
+Tag a release (`v0.6.0`), put the tarball's SHA-256 in the recipe, copy it to
 `haiku-apps/inkwell/` in a fork of `haikuports/haikuports`, test with
 `haikuporter`, then open a pull request.
 
 ## Roadmap
 
 - Markdown: footnotes
+- Editor: choosing a file's language by hand, line numbers
 - RTF: table, picture and link commands; footnotes and list styles
 - Themes: menus, tabs and window frames
 

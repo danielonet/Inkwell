@@ -1,0 +1,238 @@
+/*
+ * Copyright 2026 Daniel Dreichlinger
+ * Distributed under the terms of the MIT License.
+ */
+
+#include "../src/Highlight.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+
+#include <string>
+
+
+static int sFailures = 0;
+
+
+// The kind of the first character of `piece` (its nth appearance).
+static void
+Expect(FileType type, const char* text, const char* piece, SyntaxKind kind,
+	int nth = 0)
+{
+	std::vector<uint8_t> kinds;
+	Highlight(type, text, strlen(text), kinds);
+	const char* found = strstr(text, piece);
+	while (found != NULL && nth-- > 0)
+		found = strstr(found + 1, piece);
+	if (found == NULL) {
+		printf("FAILED: \"%s\" is not in \"%s\"\n", piece, text);
+		sFailures++;
+		return;
+	}
+	for (size_t i = 0; i < strlen(piece); i++) {
+		int got = kinds[found - text + i];
+		if (got != kind) {
+			printf("FAILED: type %d, \"%s\" in \"%s\": kind %d at %zu, not %d\n",
+				(int)type, piece, text, got, i, (int)kind);
+			sFailures++;
+			return;
+		}
+	}
+}
+
+
+int
+main()
+{
+	const char* c = "#include <stdio.h>\n// note\nint main() { return 0x1F; }\n"
+		"char* s = \"a \\\" b\"; /* x\ny */ done";
+	Expect(FILE_C, c, "#include", SYNTAX_DIRECTIVE);
+	Expect(FILE_C, c, "<stdio.h>", SYNTAX_STRING);
+	Expect(FILE_C, c, "// note", SYNTAX_COMMENT);
+	Expect(FILE_C, c, "int", SYNTAX_TYPE, 0);
+	Expect(FILE_C, c, "main", SYNTAX_FUNCTION);
+	Expect(FILE_C, c, "return", SYNTAX_KEYWORD);
+	Expect(FILE_C, c, "0x1F", SYNTAX_NUMBER);
+	Expect(FILE_C, c, "\"a \\\" b\"", SYNTAX_STRING);
+	Expect(FILE_C, c, "/* x\ny */", SYNTAX_COMMENT);
+	Expect(FILE_C, c, "done", SYNTAX_TEXT);
+
+	const char* python = "@wraps\ndef f(x):\n    \"\"\"doc\n# not\"\"\"\n"
+		"    return None  # yes\n";
+	Expect(FILE_PYTHON, python, "@wraps", SYNTAX_DIRECTIVE);
+	Expect(FILE_PYTHON, python, "def", SYNTAX_KEYWORD);
+	Expect(FILE_PYTHON, python, "# not", SYNTAX_STRING);
+	Expect(FILE_PYTHON, python, "None", SYNTAX_NUMBER);
+	Expect(FILE_PYTHON, python, "# yes", SYNTAX_COMMENT);
+
+	Expect(FILE_RUST, "fn f<'a>(x: &'a str) {} // c", "str", SYNTAX_TYPE);
+	Expect(FILE_RUST, "let c = 'x'; let", "'x'", SYNTAX_STRING);
+	Expect(FILE_JAVASCRIPT, "const a = `x\ny`; new Map()", "`x\ny`",
+		SYNTAX_STRING);
+	Expect(FILE_JAVA, "public String name;", "String", SYNTAX_TYPE);
+	Expect(FILE_SQL, "SELECT id FROM t -- c", "SELECT", SYNTAX_KEYWORD);
+	Expect(FILE_SQL, "SELECT id FROM t -- c", "-- c", SYNTAX_COMMENT);
+	Expect(FILE_LUA, "--[[ a\nb ]] local x", "b ]]", SYNTAX_COMMENT);
+	Expect(FILE_LUA, "--[[ a\nb ]] local x", "local", SYNTAX_KEYWORD);
+
+	const char* shell = "#!/bin/sh\necho \"hi $USER\" 'a\\' ${x#y} a#b\n"
+		"cat <<END\nif $1\nEND\nfi\n";
+	Expect(FILE_SHELL, shell, "#!/bin/sh", SYNTAX_COMMENT);
+	Expect(FILE_SHELL, shell, "echo", SYNTAX_KEYWORD);
+	Expect(FILE_SHELL, shell, "$USER", SYNTAX_VARIABLE);
+	Expect(FILE_SHELL, shell, "'a\\'", SYNTAX_STRING);
+	Expect(FILE_SHELL, shell, "${x#y}", SYNTAX_VARIABLE);
+	Expect(FILE_SHELL, shell, "a#b", SYNTAX_TEXT);
+	Expect(FILE_SHELL, shell, "if $1", SYNTAX_STRING);
+	Expect(FILE_SHELL, shell, "fi", SYNTAX_KEYWORD);
+	Expect(FILE_SHELL, "apt-get install", "apt-get", SYNTAX_TEXT);
+
+	const char* make = "CC = gcc\nall: main.o\n\t$(CC) -o x # c\n";
+	Expect(FILE_MAKEFILE, make, "CC ", SYNTAX_KEY);
+	Expect(FILE_MAKEFILE, make, "all", SYNTAX_TAG);
+	Expect(FILE_MAKEFILE, make, "$(CC)", SYNTAX_VARIABLE);
+	Expect(FILE_MAKEFILE, make, "# c", SYNTAX_COMMENT);
+	Expect(FILE_DOCKERFILE, "FROM alpine\nRUN echo from", "FROM",
+		SYNTAX_KEYWORD);
+	Expect(FILE_DOCKERFILE, "FROM alpine\nRUN echo from", "from", SYNTAX_TEXT);
+	Expect(FILE_BATCH, "REM x\n:top\necho %PATH%", "REM x", SYNTAX_COMMENT);
+	Expect(FILE_BATCH, "REM x\n:top\necho %PATH%", ":top", SYNTAX_TAG);
+	Expect(FILE_BATCH, "REM x\n:top\necho %PATH%", "%PATH%", SYNTAX_VARIABLE);
+	Expect(FILE_POWERSHELL, "<# a #>\nif ($x) {}", "$x", SYNTAX_VARIABLE);
+	Expect(FILE_CMAKE, "set(A ${B}) # c", "set", SYNTAX_FUNCTION);
+
+	const char* json = "{\"name\" : \"ink\", \"n\": -1.5e+3, \"ok\": true}";
+	Expect(FILE_JSON, json, "\"name\"", SYNTAX_KEY);
+	Expect(FILE_JSON, json, "\"ink\"", SYNTAX_STRING);
+	Expect(FILE_JSON, json, "-1.5e+3", SYNTAX_NUMBER);
+	Expect(FILE_JSON, json, "true", SYNTAX_NUMBER);
+
+	const char* yaml = "---\nname: ink # c\nlist:\n  - &a 12\n  - \"s: t\"\n"
+		"text: |\n  free: text\nurl: http://x/#y\n";
+	Expect(FILE_YAML, yaml, "---", SYNTAX_DIRECTIVE);
+	Expect(FILE_YAML, yaml, "name", SYNTAX_KEY);
+	Expect(FILE_YAML, yaml, "ink", SYNTAX_TEXT);
+	Expect(FILE_YAML, yaml, "# c", SYNTAX_COMMENT);
+	Expect(FILE_YAML, yaml, "&a", SYNTAX_VARIABLE);
+	Expect(FILE_YAML, yaml, "12", SYNTAX_NUMBER);
+	Expect(FILE_YAML, yaml, "\"s: t\"", SYNTAX_STRING);
+	Expect(FILE_YAML, yaml, "free: text", SYNTAX_STRING);
+	Expect(FILE_YAML, yaml, "url", SYNTAX_KEY);
+	Expect(FILE_YAML, yaml, "#y", SYNTAX_TEXT);
+
+	const char* toml = "# c\n[a.b]\nname = \"x\" # d\nn = 3\n"
+		"s = \"\"\"\nk = 1\n\"\"\"\n";
+	Expect(FILE_TOML, toml, "[a.b]", SYNTAX_TAG);
+	Expect(FILE_TOML, toml, "name", SYNTAX_KEY);
+	Expect(FILE_TOML, toml, "\"x\"", SYNTAX_STRING);
+	Expect(FILE_TOML, toml, "# d", SYNTAX_COMMENT);
+	Expect(FILE_TOML, toml, "3", SYNTAX_NUMBER);
+	Expect(FILE_TOML, toml, "k = 1", SYNTAX_STRING);
+	Expect(FILE_INI, "; c\n[s]\nkey: yes", "yes", SYNTAX_NUMBER);
+
+	const char* xml = "<?xml version=\"1.0\"?>\n<!-- c -->\n"
+		"<a b=\"c\">d &amp; e</a>";
+	Expect(FILE_XML, xml, "<?xml", SYNTAX_DIRECTIVE);
+	Expect(FILE_XML, xml, "<!-- c -->", SYNTAX_COMMENT);
+	Expect(FILE_XML, xml, "<a", SYNTAX_TAG);
+	Expect(FILE_XML, "<a bee=\"c\">", "bee", SYNTAX_KEY);
+	Expect(FILE_XML, xml, "\"c\"", SYNTAX_STRING);
+	Expect(FILE_XML, xml, "&amp;", SYNTAX_VARIABLE);
+	Expect(FILE_XML, xml, "</a>", SYNTAX_TAG);
+
+	const char* html = "<style>p { color: #fff; }</style>"
+		"<script>var x = 1;</script><p>var</p>";
+	Expect(FILE_HTML, html, "color", SYNTAX_KEY);
+	Expect(FILE_HTML, html, "#fff", SYNTAX_NUMBER);
+	Expect(FILE_HTML, html, "var", SYNTAX_KEYWORD);
+	Expect(FILE_HTML, html, "var", SYNTAX_TEXT, 1);
+
+	const char* css = "@media screen { a:hover { margin: 2px } }";
+	Expect(FILE_CSS, css, "@media", SYNTAX_DIRECTIVE);
+	Expect(FILE_CSS, css, "hover", SYNTAX_TAG);
+	Expect(FILE_CSS, css, "margin", SYNTAX_KEY);
+	Expect(FILE_CSS, css, "2px", SYNTAX_NUMBER);
+
+	Expect(FILE_CSV, "a,b\n1,\"x,y\"", "1", SYNTAX_NUMBER);
+	Expect(FILE_CSV, "a,b\n1,\"x,y\"", "\"x,y\"", SYNTAX_STRING);
+	Expect(FILE_DIFF, "@@ -1 +1 @@\n-a\n+b", "-a", SYNTAX_REMOVED);
+	Expect(FILE_DIFF, "@@ -1 +1 @@\n-a\n+b", "+b", SYNTAX_ADDED);
+
+	// A character keeps one color.
+	Expect(FILE_PYTHON, "x = '\xC3\xA9' # \xE2\x82\xAC", "# \xE2\x82\xAC",
+		SYNTAX_COMMENT);
+
+	// Every type that has an icon label for code or data can be colored.
+	for (int i = FILE_JSON; i < FILE_TYPE_COUNT; i++) {
+		if (!CanHighlight((FileType)i)) {
+			printf("FAILED: type %d has no coloring\n", i);
+			sFailures++;
+		}
+	}
+	if (CanHighlight(FILE_MARKDOWN) || CanHighlight(FILE_TEXT)
+		|| CanHighlight(FILE_UNKNOWN)) {
+		printf("FAILED: prose is colored\n");
+		sFailures++;
+	}
+
+	// Cut-off and random input must not read or write out of bounds.
+	const char* pieces = "\"'`#/*<>!-[]{}()=:;,.$@%\\|&+~? \n\tabcrem0123EN";
+	srand(1);
+	for (int round = 0; round < 4000; round++) {
+		std::string text;
+		int size = rand() % 120;
+		for (int i = 0; i < size; i++)
+			text += pieces[rand() % strlen(pieces)];
+		for (int type = 0; type < FILE_TYPE_COUNT; type++) {
+			std::vector<char> exact(text.begin(), text.end());	// no NUL
+			std::vector<uint8_t> kinds;
+			Highlight((FileType)type, exact.data(), exact.size(), kinds);
+			if (kinds.size() != exact.size())
+				sFailures++;
+		}
+	}
+
+	// Long files stay quick, even awkward ones.
+	const char* lines[] = {"int x = foo(\"bar\"); // baz\n", "\"a\"      \n",
+		"a: b\n", "x << y\n", "<a b='c'>\n", "p: v "};
+	const FileType types[] = {FILE_CPP, FILE_JSON, FILE_YAML, FILE_SHELL,
+		FILE_HTML, FILE_CSS};
+	for (int n = 0; n < 6; n++) {
+		std::string text;
+		while (text.size() < 400000)
+			text += lines[n];
+		std::vector<uint8_t> kinds;
+		clock_t start = clock();
+		Highlight(types[n], text.data(), text.size(), kinds);
+		double seconds = (double)(clock() - start) / CLOCKS_PER_SEC;
+		if (seconds > 1.0) {
+			printf("FAILED: type %d took %.1f s\n", (int)types[n], seconds);
+			sFailures++;
+		}
+	}
+
+	// Every color can be read on its theme's background (see Theme.cpp).
+	const char* names[] = {"light", "dark", "sepia", "sepia-dark", "dracula"};
+	const uint32_t backgrounds[] = {0xFFFFFF, 0x1E1E1E, 0xF4ECD8, 0x2A2219,
+		0x282A36};
+	for (int p = 0; p < 5; p++) {
+		for (int k = SYNTAX_TEXT + 1; k < SYNTAX_COUNT; k++) {
+			double ratio = ContrastRatio(SyntaxColor(names[p], (SyntaxKind)k),
+				backgrounds[p]);
+			if (ratio < 4.5) {
+				printf("FAILED: %s color %d has contrast %.2f\n", names[p], k,
+					ratio);
+				sFailures++;
+			}
+		}
+	}
+
+	if (sFailures > 0) {
+		printf("%d highlight test(s) failed.\n", sFailures);
+		return 1;
+	}
+	printf("All highlight tests passed.\n");
+	return 0;
+}

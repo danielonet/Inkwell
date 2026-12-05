@@ -4,7 +4,7 @@ Inkwell is a native Haiku application written in C++ with the Interface Kit.
 It is built with Haiku's standard `makefile-engine`, so there is nothing to
 configure: install a few packages, run `make`, run the program.
 
-> **Status:** version 0.5.0 builds and starts on Haiku R1/beta6 (development
+> **Status:** version 0.6.0 builds and starts on Haiku R1/beta6 (development
 > revision, x86_64) in a virtual machine. Other releases are untested. If the
 > build stops with an error, please report it (the compiler output is what is
 > needed); see [Troubleshooting](#troubleshooting).
@@ -102,6 +102,9 @@ project's README).
 | Open a folder | File ▸ Open folder… (Alt+Shift+O) |
 | Show or hide the sidebar | View ▸ Sidebar (Alt+0) |
 | Open a file from the sidebar | Double-click it in the sidebar; it opens in a tab |
+| Syntax colors | Code, script and data files are colored to match the theme; View ▸ Syntax colors switches this off |
+| Tidy up a file | Right-click its tab: Prettify (XML; JSON as 2 spaces, 4 spaces, tabs or minified), Indent with tabs, Indent with spaces. Undo takes it back |
+| Indentation mistakes | Red squiggles in YAML, Makefiles and Python; right-click one for the reason and *Fix indentation in this file* |
 | Binary files | Inkwell warns that pictures, programs and other non-text files are not supported. *Open anyway* shows them read-only. *Never show this again* skips the warning; View ▸ Warn before opening binary files brings it back |
 | Hidden files | View ▸ Show hidden files lists names that start with a dot (off at first) |
 | Tell files apart | Each sidebar entry and tab has an icon for its type, chosen by name or, for scripts without an extension, by the `#!` line |
@@ -141,14 +144,15 @@ valid words as errors, because compounding is not supported yet.
 
 ## 8. Run the tests
 
-The Markdown conversion, RTF reader/writer, spell checker and file type
-detection contain no Haiku code and have unit tests:
+The Markdown conversion, RTF reader/writer, spell checker, file type detection,
+syntax colors and layout commands contain no Haiku code and have unit tests:
 
     make -C tests test
 
 It should print "All markdown tests passed.", "All rtf tests passed.", "All
-spell tests passed." and "All file type tests passed.". The user-interface code
-has no automated tests; try it by hand using the table in section 6.
+spell tests passed.", "All file type tests passed.", "All highlight tests
+passed." and "All tidy tests passed.". The user-interface code has no automated
+tests; try it by hand using the table in section 6.
 
 ## Troubleshooting
 
@@ -193,7 +197,7 @@ Appearance preference if you want everything dark.
 
 ## Packaging (maintainers)
 
-`packaging/inkwell-0.5.0.recipe` is a draft HaikuPorts recipe. Tag a release,
+`packaging/inkwell-0.6.0.recipe` is a draft HaikuPorts recipe. Tag a release,
 put the SHA-256 of the release tarball in `CHECKSUM_SHA256`, copy the recipe to
 `haiku-apps/inkwell/` in a fork of the HaikuPorts repository, test it with
 `haikuporter`, and open a pull request. The recipe installs the program and the

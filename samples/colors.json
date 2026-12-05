@@ -1,0 +1,10 @@
+{
+  "name": "Inkwell",
+  "version": "0.5.0",
+  "editor": {
+    "tabSize": 4,
+    "wordWrap": true,
+    "themes": ["Light", "Dark", "Sepia"],
+    "lastFile": null
+  }
+}

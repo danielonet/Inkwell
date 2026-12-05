@@ -117,6 +117,15 @@ ThemeAt(int index)
 			break;
 	}
 
+	// "System colors" borrows the code colors that suit its background.
+	const char* palette = fixed ? theme.id
+		: IsDark(theme.background) ? "dark" : "light";
+	theme.syntax[SYNTAX_TEXT] = theme.text;
+	for (int i = SYNTAX_TEXT + 1; i < SYNTAX_COUNT; i++) {
+		uint32 color = SyntaxColor(palette, (SyntaxKind)i);
+		theme.syntax[i] = Rgb(color >> 16, (color >> 8) & 0xFF, color & 0xFF);
+	}
+
 	if (fixed) {
 		// The sidebar matches the editor; the selected row is tinted with the
 		// link color.

@@ -4,7 +4,7 @@ CXXFLAGS ?= -std=c++11 -Wall -Wextra
 CC ?= cc
 MD4C = ../third_party/md4c
 
-all: markdown_test rtf_test spell_test file_type_test
+all: markdown_test rtf_test spell_test file_type_test highlight_test tidy_test
 
 %.o: $(MD4C)/%.c
 	$(CC) -O1 -Wall -c -o $@ $<
@@ -21,13 +21,21 @@ spell_test: spell_test.cpp ../src/Spell.cpp ../src/Spell.h
 file_type_test: file_type_test.cpp ../src/FileType.cpp ../src/FileType.h
 	$(CXX) $(CXXFLAGS) -o $@ file_type_test.cpp ../src/FileType.cpp
 
+highlight_test: highlight_test.cpp ../src/Highlight.cpp ../src/Highlight.h ../src/FileType.cpp ../src/FileType.h
+	$(CXX) $(CXXFLAGS) -O1 -o $@ highlight_test.cpp ../src/Highlight.cpp ../src/FileType.cpp
+
+tidy_test: tidy_test.cpp ../src/Tidy.cpp ../src/Tidy.h ../src/Highlight.cpp ../src/FileType.cpp
+	$(CXX) $(CXXFLAGS) -O1 -o $@ tidy_test.cpp ../src/Tidy.cpp ../src/Highlight.cpp ../src/FileType.cpp
+
 test: all
 	./markdown_test
 	./rtf_test
 	./spell_test
 	./file_type_test
+	./highlight_test
+	./tidy_test
 
 clean:
-	rm -f markdown_test rtf_test spell_test file_type_test *.o
+	rm -f markdown_test rtf_test spell_test file_type_test highlight_test tidy_test *.o
 
 .PHONY: all test clean
