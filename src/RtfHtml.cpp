@@ -582,9 +582,9 @@ public:
 		fTextColor(textColor),
 		fPaperColor(paperColor),
 		fOpen(false),
-		fTableDepth(0)
+		fTableDepth(0),
+		fDocument(base)
 	{
-		fDocument = base;
 		fDocument.blocks.clear();
 		fDocument.pictures.clear();
 
@@ -826,7 +826,7 @@ HtmlReader::_Close(const std::string& name)
 		return;		// nothing to close
 
 	while (fStack.size() >= at) {
-		Element& element = fStack.back();
+		const Element& element = fStack.back();
 		if (element.block)
 			_Flush();
 		std::string closed = element.name;

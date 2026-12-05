@@ -295,7 +295,7 @@ void
 SidebarView::_Refresh()
 {
 	std::string selected;
-	FileItem* current = SelectedItem();
+	const FileItem* current = SelectedItem();
 	if (current != NULL)
 		selected = PathOf(current->Ref());
 

@@ -932,7 +932,7 @@ EditorView::FocusVisiblePane()
 void
 EditorView::UpdateSpelling()
 {
-	SpellService& service = SpellService::Instance();
+	const SpellService& service = SpellService::Instance();
 	bool active = !fReadOnly && service.IsEnabled()
 		&& SpellService::IsProseFile(fRef.name)
 		&& service.Dictionary() != NULL;

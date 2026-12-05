@@ -68,7 +68,7 @@ FileUrl(const char* path)
 		else if (strchr("/-_.~", *c) != NULL)
 			url.Append(*c, 1);
 		else {
-			char escape[4] = {'%', kHex[byte >> 4], kHex[byte & 15], '\0'};
+			const char escape[4] = {'%', kHex[byte >> 4], kHex[byte & 15], '\0'};
 			url << escape;
 		}
 	}

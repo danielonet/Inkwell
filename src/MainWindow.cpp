@@ -339,7 +339,7 @@ MainWindow::MessageReceived(BMessage* message)
 
 		case MSG_OPEN_ITEM:
 		{
-			FileItem* item = fSidebar->SelectedItem();
+			const FileItem* item = fSidebar->SelectedItem();
 			if (item != NULL && !item->IsDirectory())
 				_OpenFile(item->Ref());
 			break;
@@ -480,7 +480,7 @@ MainWindow::MessageReceived(BMessage* message)
 
 		case MSG_FORMAT:
 		{
-			EditorView* editor = _CurrentEditor();
+			const EditorView* editor = _CurrentEditor();
 			const char* command;
 			const char* argument;
 			if (editor != NULL && editor->IsRtf()
@@ -504,7 +504,7 @@ MainWindow::MessageReceived(BMessage* message)
 		{
 			uint32 what = message->what == MSG_REDO
 				? static_cast<uint32>(B_REDO) : message->what;
-			EditorView* editor = _CurrentEditor();
+			const EditorView* editor = _CurrentEditor();
 			if (editor != NULL && editor->IsRtf()) {
 				editor->RichText()->Edit(what);
 			} else if (CurrentFocus() != NULL && message->what != MSG_REDO) {
@@ -583,7 +583,7 @@ MainWindow::MenusBeginning()
 	for (int32 i = 0; i < fThemeMenu->CountItems(); i++)
 		fThemeMenu->ItemAt(i)->SetMarked(i == fThemeIndex);
 
-	SpellService& spelling = SpellService::Instance();
+	const SpellService& spelling = SpellService::Instance();
 	fSpellItem->SetMarked(spelling.IsEnabled());
 	for (int32 i = 0; i < fLanguageMenu->CountItems(); i++) {
 		BMenuItem* item = fLanguageMenu->ItemAt(i);
@@ -781,7 +781,7 @@ MainWindow::_OpenFile(const entry_ref& ref, bool unsupportedAccepted)
 {
 	// Already open? Just switch to it.
 	for (int32 i = 0; i < fTabView->CountTabs(); i++) {
-		EditorView* editor = dynamic_cast<EditorView*>(fTabView->TabAt(i)->View());
+		const EditorView* editor = dynamic_cast<EditorView*>(fTabView->TabAt(i)->View());
 		if (editor != NULL && editor->Ref() == ref) {
 			fTabView->Select(i);
 			return;
@@ -866,7 +866,7 @@ MainWindow::_SetViewMode(ViewMode mode)
 void
 MainWindow::_TogglePane(bool editorPane)
 {
-	EditorView* editor = _CurrentEditor();
+	const EditorView* editor = _CurrentEditor();
 	if (editor == NULL || !editor->IsMarkdown())
 		return;
 
@@ -908,7 +908,7 @@ MainWindow::_UpdateViewControls()
 	fWebImagesItem->SetMarked(fWebImages);
 
 	// Other files have no preview: they always show just the editor.
-	EditorView* editor = _CurrentEditor();
+	const EditorView* editor = _CurrentEditor();
 	bool markdown = editor != NULL && editor->IsMarkdown();
 	bool showEditor = editor != NULL
 		&& (!markdown || editor->Mode() != VIEW_PREVIEW);
@@ -1026,7 +1026,7 @@ void
 MainWindow::_ShowTabMenu(int32 index, BPoint where)
 {
 	BTab* tab = fTabView->TabAt(index);
-	EditorView* editor = tab != NULL
+	const EditorView* editor = tab != NULL
 		? dynamic_cast<EditorView*>(tab->View()) : NULL;
 	if (editor == NULL)
 		return;
@@ -1145,7 +1145,7 @@ MainWindow::_UpdateTabLabels()
 {
 	for (int32 i = 0; i < fTabView->CountTabs(); i++) {
 		BTab* tab = fTabView->TabAt(i);
-		EditorView* editor = dynamic_cast<EditorView*>(tab->View());
+		const EditorView* editor = dynamic_cast<EditorView*>(tab->View());
 		if (editor == NULL)
 			continue;
 
@@ -1186,7 +1186,7 @@ DecodePercent(const BString& text)
 		if (text[i] == '%' && i + 2 < text.Length()
 			&& isxdigit(static_cast<unsigned char>(text[i + 1]))
 			&& isxdigit(static_cast<unsigned char>(text[i + 2]))) {
-			char hex[3] = {text[i + 1], text[i + 2], 0};
+			const char hex[3] = {text[i + 1], text[i + 2], 0};
 			result << static_cast<char>(strtol(hex, NULL, 16));
 			i += 2;
 		} else
@@ -1250,7 +1250,7 @@ MainWindow::_OpenLink(const char* url)
 	if (link[0] == '/') {
 		target.SetTo(link.String());
 	} else {
-		EditorView* editor = _CurrentEditor();
+		const EditorView* editor = _CurrentEditor();
 		if (editor == NULL)
 			return;
 		BPath document(&editor->Ref());

@@ -592,10 +592,9 @@ Parser::_Word(const std::string& word, bool hasParam, int param, size_t& i)
 			if (word == "f") {
 				fFontNumber = param;
 				fFontName.clear();
-				if (fFontNumbers.find(param) == fFontNumbers.end()) {
-					fFontNumbers[param] = static_cast<int>(fDocument.fonts.size());
+				int number = static_cast<int>(fDocument.fonts.size());
+				if (fFontNumbers.insert(std::make_pair(param, number)).second)
 					fDocument.fonts.push_back(Font());
-				}
 			} else if (fFontNumber >= 0) {
 				int index = _FontIndex(fFontNumber);
 				if (index < 0)

@@ -281,7 +281,7 @@ Dictionary::Load(const std::string& affixText, const std::string& wordListText)
 			std::string add = tokens[3];
 			size_t slash = add.find('/');
 			if (slash != std::string::npos)
-				add = add.substr(0, slash);
+				add.resize(slash);
 			rule.add = add == "0" ? "" : add;
 
 			const std::string& pattern = tokens[4];

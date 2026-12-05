@@ -654,7 +654,7 @@ HighlightCode(Source& source, const Language& language, bool makefile)
 			size_t end;
 			if ((flags & TRIPLE_QUOTES) != 0 && source.At(i + 1) == c
 				&& source.At(i + 2) == c) {
-				char triple[4] = {c, c, c, '\0'};
+				const char triple[4] = {c, c, c, '\0'};
 				end = source.Past(i + 3, triple);
 			} else {
 				bool multiline = (flags & MULTILINE_STRINGS) != 0 || c == '`';
@@ -978,7 +978,7 @@ HighlightSettings(Source& source, bool toml)
 			}
 			// TOML's strings may run over several lines.
 			if (toml && (source.Has(i, "\"\"\"") || source.Has(i, "'''"))) {
-				char triple[4] = {source.At(i), source.At(i), source.At(i), 0};
+				const char triple[4] = {source.At(i), source.At(i), source.At(i), 0};
 				size_t past = source.Past(i + 3, triple);
 				source.Paint(i, past, SYNTAX_STRING);
 				end = source.LineEnd(past);

@@ -84,9 +84,9 @@ interface code's types. The package for Haiku (2.21.1-1) does not start:
 | Constructor with one argument not `explicit` | 11 | Fixed |
 | Override not marked `override` | 5 | Fixed; only these were reported, others are likely unmarked |
 | Loop variable hiding an outer one | 2 | Fixed |
-| Could be `const` | 17 | Open |
-| Condition always true or false | 4 | Open; false alarms where checked (`EditorView.cpp`, UTF-8 reading in `Rtf.cpp`) |
-| Performance hints | 3 | Open; negligible |
+| Could be `const` | 17 | Fixed |
+| Condition always true or false | 4 | Left: false alarms (`EditorView.cpp`, UTF-8 reading in `Rtf.cpp`) |
+| Performance hints | 3 | Fixed |
 
 Without the `-D` option `SplashWindow.cpp` is not fully checked.
 
@@ -153,6 +153,6 @@ Native Haiku text editor in C++11.
 - [ ] Coverage target in `tests/Makefile`
 - [ ] GitHub Actions for tests
 - [x] `cppcheck` and `haiku_format` review
-- [ ] Remaining `cppcheck` findings (`const`, performance hints)
+- [x] Remaining `cppcheck` findings (`const`, performance hints)
 - [x] Header documentation
 - [ ] Hand-test checklist
