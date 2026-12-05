@@ -10,6 +10,7 @@
 #include <stdint.h>
 
 #include <string>
+#include <vector>
 
 
 // What kind of file a name stands for, and how its icon looks. No Haiku
@@ -77,6 +78,9 @@ FileType			DetectFileType(const char* name, const std::string& mime,
 						const std::string& start);
 
 const FileTypeInfo&	InfoFor(FileType type);
+
+/*! The whole names and "*.extension" patterns that mean `type`, in lower case. */
+std::vector<std::string> NamesOfType(FileType type);
 
 /*! Whether the start of a file shows it is not text. Not for rich text. */
 bool				LooksBinary(const char* data, size_t length);

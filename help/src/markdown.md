@@ -1,0 +1,24 @@
+# Markdown
+
+A Markdown file opens with the editor beside a live preview.
+
+![A Markdown file with its preview](images/window.png)
+
+| To | Do |
+|---|---|
+| Show or hide the editor | View ▸ Editor (Alt+1) |
+| Show or hide the preview | View ▸ Preview (Alt+2) |
+| Fetch pictures from the web | View ▸ Load web images |
+| Follow a link | Click it in the preview |
+
+## Supported
+
+CommonMark with tables, task lists, strikethrough and bare web links; colored
+code blocks; `mermaid` diagrams; simple HTML such as `<img>`, `<br>`, `<sub>`
+and `<details>`.
+
+## Not supported
+
+Footnotes. Other HTML tags are shown as text, and styles and scripts are
+removed. **Load web images** is off at first, because fetching a picture tells
+its server your address.

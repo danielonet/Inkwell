@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Checks the mechanical rules of doc/coding-standards.md in src/ and tests/.
+# Checks the mechanical rules of doc/coding-standards.md in src/, tests/ and tools/.
 
 import glob
 import os
@@ -7,7 +7,7 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-C_HEADERS = ('assert.h', 'ctype.h', 'math.h', 'stddef.h', 'stdint.h',
+C_HEADERS = ('assert.h', 'ctype.h', 'dirent.h', 'errno.h', 'math.h', 'stddef.h', 'stdint.h',
 	'stdio.h', 'stdlib.h', 'string.h', 'strings.h', 'unistd.h')
 THIRD_PARTY = ('JavaScriptCore/', 'md4c')
 CASTS = re.compile(r'(?<![\w>])\((?:const )?(?:unsigned )?'
@@ -125,7 +125,7 @@ def check(path):
 		check_header(path, lines)
 
 
-for pattern in ('src/*.cpp', 'src/*.h', 'tests/*.cpp'):
+for pattern in ('src/*.cpp', 'src/*.h', 'tests/*.cpp', 'tools/*.cpp'):
 	for name in sorted(glob.glob(os.path.join(ROOT, pattern))):
 		check(name)
 

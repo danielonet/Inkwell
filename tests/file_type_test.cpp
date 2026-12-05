@@ -7,6 +7,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include <algorithm>
+
 #include "../src/FileType.h"
 
 
@@ -54,6 +56,12 @@ Detect(const char* name, const char* mime, const char* start, FileType expected)
 int
 main()
 {
+	std::vector<std::string> names = NamesOfType(FILE_MAKEFILE);
+	Check(std::find(names.begin(), names.end(), "makefile") != names.end()
+			&& std::find(names.begin(), names.end(), "*.mk") != names.end(),
+		"names of a type", "Makefile");
+	Check(NamesOfType(FILE_UNKNOWN).empty(), "names of a type", "unknown");
+
 	Name("data.json", FILE_JSON);
 	Name("Feed.XML", FILE_XML);
 	Name("ci.yml", FILE_YAML);

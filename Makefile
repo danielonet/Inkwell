@@ -10,10 +10,13 @@ SRCS = \
 	src/MainWindow.cpp \
 	src/SidebarView.cpp \
 	src/SplashWindow.cpp \
+	src/DocumentInfoWindow.cpp \
 	src/EditorView.cpp \
 	src/FileIcons.cpp \
 	src/FileType.cpp \
 	src/FormatBar.cpp \
+	src/HelpFiles.cpp \
+	src/HelpTopics.cpp \
 	src/Highlight.cpp \
 	src/MarkdownHtml.cpp \
 	src/MarkdownView.cpp \
@@ -57,3 +60,11 @@ LINKER_FLAGS =
 DEVEL_DIRECTORY := \
 	$(shell findpaths -r "makefile_engine" B_FIND_PATH_DEVELOP_DIRECTORY)
 include $(DEVEL_DIRECTORY)/etc/makefile-engine
+
+# The user manual (help/en/) is built along with the program.
+default: manual
+
+manual:
+	$(MAKE) -C help
+
+.PHONY: manual

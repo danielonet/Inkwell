@@ -30,9 +30,12 @@
 #include <String.h>
 #include <TabView.h>
 
+#include "DocumentInfoWindow.h"
 #include "EditorView.h"
 #include "FileIcons.h"
 #include "FormatBar.h"
+#include "HelpFiles.h"
+#include "HelpTopics.h"
 #include "MarkdownView.h"
 #include "RichTextView.h"
 #include "Settings.h"
@@ -69,7 +72,11 @@ enum {
 	MSG_TOGGLE_SPELL	= 'tgsp',
 	MSG_SET_LANGUAGE	= 'stlg',
 	MSG_REDO			= 'redo',
-	MSG_CHECK_DISK		= 'ckdk'
+	MSG_CHECK_DISK		= 'ckdk',
+	MSG_HELP_PAGE		= 'hlpg',
+	MSG_HELP_TYPE		= 'hlty',
+	MSG_OPEN_SAMPLES	= 'opsm',
+	MSG_DOCUMENT_INFO	= 'dcin'
 };
 
 
@@ -270,6 +277,7 @@ MainWindow::MainWindow()
 	fFormatMenu(NULL),
 	fRedoItem(NULL),
 	fSpellItem(NULL),
+	fTypeHelpItem(NULL),
 	fLanguageMenu(NULL),
 	fThemeIndex(ThemeIndexForId(Settings::LoadTheme().String())),
 	fFilePanel(NULL),
@@ -475,6 +483,30 @@ MainWindow::MessageReceived(BMessage* message)
 
 		case MSG_CHECK_DISK:
 			_CheckDisk();
+			break;
+
+		case MSG_HELP_PAGE:
+		{
+			const char* page;
+			if (message->FindString("page", &page) == B_OK)
+				_OpenHelp(page);
+			break;
+		}
+
+		case MSG_HELP_TYPE:
+		{
+			const EditorView* editor = _CurrentEditor();
+			if (editor != NULL)
+				_OpenHelp(help::TypePage(editor->Type()).c_str());
+			break;
+		}
+
+		case MSG_OPEN_SAMPLES:
+			_OpenSamples();
+			break;
+
+		case MSG_DOCUMENT_INFO:
+			(new DocumentInfoWindow(this, _DocumentFacts()))->Show();
 			break;
 
 		case MSG_SET_THEME:
@@ -773,7 +805,106 @@ MainWindow::_BuildMenuBar()
 	spellingMenu->AddItem(fLanguageMenu);
 	bar->AddItem(spellingMenu);
 
+	bar->AddItem(_BuildHelpMenu());
+
 	return bar;
+}
+
+
+static BMenuItem*
+PageItem(const char* label, const char* page)
+{
+	BMessage* message = new BMessage(MSG_HELP_PAGE);
+	message->AddString("page", page);
+	return new BMenuItem(label, message);
+}
+
+
+// Opened the same way as a link in a preview.
+static BMenuItem*
+WebItem(const char* label, const char* url)
+{
+	BMessage* message = new BMessage(MSG_LINK_CLICKED);
+	message->AddString("url", url);
+	return new BMenuItem(label, message);
+}
+
+
+BMenu*
+MainWindow::_BuildHelpMenu()
+{
+	BMenu* menu = new BMenu(B_TRANSLATE("Help"));
+	menu->AddItem(PageItem(B_TRANSLATE("User manual" B_UTF8_ELLIPSIS), "index.html"));
+	fTypeHelpItem = new BMenuItem("", new BMessage(MSG_HELP_TYPE));
+	menu->AddItem(fTypeHelpItem);
+	menu->AddItem(PageItem(B_TRANSLATE("Keyboard shortcuts" B_UTF8_ELLIPSIS),
+		"shortcuts.html"));
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Open sample files"),
+		new BMessage(MSG_OPEN_SAMPLES)));
+	menu->AddSeparatorItem();
+	menu->AddItem(WebItem(B_TRANSLATE("Report a bug" B_UTF8_ELLIPSIS), help::kBugUrl));
+	menu->AddItem(WebItem(B_TRANSLATE("Request a feature" B_UTF8_ELLIPSIS),
+		help::kRequestUrl));
+	menu->AddItem(WebItem(B_TRANSLATE("What's new" B_UTF8_ELLIPSIS), help::kReleasesUrl));
+	menu->AddItem(WebItem(B_TRANSLATE("Inkwell on GitHub" B_UTF8_ELLIPSIS),
+		help::kRepositoryUrl));
+	menu->AddSeparatorItem();
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Document information" B_UTF8_ELLIPSIS),
+		new BMessage(MSG_DOCUMENT_INFO)));
+	menu->AddItem(new BMenuItem(B_TRANSLATE("About Inkwell" B_UTF8_ELLIPSIS),
+		new BMessage(B_ABOUT_REQUESTED)));
+	return menu;
+}
+
+
+void
+MainWindow::_OpenHelp(const char* page)
+{
+	if (HelpFiles::OpenPage(page) != B_OK)
+		ShowError(B_TRANSLATE("The manual could not be opened."));
+}
+
+
+void
+MainWindow::_OpenSamples()
+{
+	entry_ref folder;
+	if (HelpFiles::FindSamples(folder) == B_OK)
+		_SetFolder(folder);
+	else
+		ShowError(B_TRANSLATE("The sample files were not found."));
+}
+
+
+// What "Document information" says about the file in front and the window.
+BString
+MainWindow::_DocumentFacts() const
+{
+	BString facts;
+	const EditorView* editor = _CurrentEditor();
+	if (editor == NULL)
+		facts << B_TRANSLATE("No file is open.") << "\n";
+	else {
+		BPath path(&editor->Ref());
+		facts << B_TRANSLATE("File: ") << path.Path() << "\n";
+		facts << B_TRANSLATE("Type: ") << help::TypeTitle(editor->Type()) << "\n";
+
+		BFile file(&editor->Ref(), B_READ_ONLY);
+		off_t size;
+		if (file.InitCheck() == B_OK && file.GetSize(&size) == B_OK) {
+			facts << B_TRANSLATE("Size on disk: ") << static_cast<int64>(size) << " "
+				<< B_TRANSLATE("bytes") << "\n";
+		}
+		if (editor->LineCount() >= 0)
+			facts << B_TRANSLATE("Lines: ") << editor->LineCount() << "\n";
+		if (editor->IsReadOnly())
+			facts << B_TRANSLATE("Read-only") << "\n";
+		if (editor->IsModified())
+			facts << B_TRANSLATE("Has unsaved changes") << "\n";
+	}
+	facts << "\n" << B_TRANSLATE("Open tabs: ") << fTabView->CountTabs() << "\n";
+	facts << B_TRANSLATE("Theme: ") << ThemeLabel(fThemeIndex) << "\n";
+	return facts;
 }
 
 
@@ -955,6 +1086,12 @@ MainWindow::_UpdateViewControls()
 	fRedoItem->SetEnabled(rtf);
 	for (int32 i = 0; i < fFormatMenu->CountItems(); i++)
 		fFormatMenu->ItemAt(i)->SetEnabled(rtf);
+
+	BString typeHelp(B_TRANSLATE("Help for %type% files" B_UTF8_ELLIPSIS));
+	typeHelp.ReplaceFirst("%type%",
+		help::TypeTitle(editor != NULL ? editor->Type() : FILE_UNKNOWN));
+	fTypeHelpItem->SetLabel(typeHelp.String());
+	fTypeHelpItem->SetEnabled(editor != NULL);
 
 	fEditorItem->SetMarked(showEditor);
 	fPreviewItem->SetMarked(showPreview);

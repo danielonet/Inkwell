@@ -6,6 +6,7 @@
 #define MAIN_WINDOW_H
 
 
+#include <String.h>
 #include <Window.h>
 
 #include "EditorView.h"
@@ -42,6 +43,10 @@ private:
 			void				_UpdateViewControls();
 			void				_SaveCurrent();
 			void				_CheckDisk();
+			BMenu*				_BuildHelpMenu();
+			void				_OpenHelp(const char* page);
+			void				_OpenSamples();
+			BString				_DocumentFacts() const;
 			void				_CloseTab(int32 index);
 			void				_ShowTabMenu(int32 index, BPoint where);
 			void				_Tidy(int32 index, uint32 command,
@@ -72,6 +77,7 @@ private:
 			BMenu*				fFormatMenu;
 			BMenuItem*			fRedoItem;
 			BMenuItem*			fSpellItem;
+			BMenuItem*			fTypeHelpItem;	// "Help for ... files"
 			BMenu*				fLanguageMenu;
 			int32					fThemeIndex;
 			BFilePanel*			fFilePanel;

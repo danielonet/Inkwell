@@ -162,6 +162,8 @@ public:
 			void				UpdateSpelling();
 
 			FileType			Type() const { return fType; }
+	/*! Lines of text, not counting word wrap; -1 for rich text. */
+			int32				LineCount() const;
 			bool				HasProblems() const;
 	/*! False, with the line, if the file is not well formed. */
 			bool				Prettify(tidy::Layout layout, size_t& errorLine);
