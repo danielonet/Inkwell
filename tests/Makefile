@@ -4,7 +4,7 @@ CXXFLAGS ?= -std=c++11 -Wall -Wextra
 CC ?= cc
 MD4C = ../third_party/md4c
 
-all: markdown_test rtf_test spell_test
+all: markdown_test rtf_test spell_test file_type_test
 
 %.o: $(MD4C)/%.c
 	$(CC) -O1 -Wall -c -o $@ $<
@@ -18,12 +18,16 @@ rtf_test: rtf_test.cpp ../src/Rtf.cpp ../src/Rtf.h ../src/RtfHtml.cpp ../src/Rtf
 spell_test: spell_test.cpp ../src/Spell.cpp ../src/Spell.h
 	$(CXX) $(CXXFLAGS) -o $@ spell_test.cpp ../src/Spell.cpp
 
+file_type_test: file_type_test.cpp ../src/FileType.cpp ../src/FileType.h
+	$(CXX) $(CXXFLAGS) -o $@ file_type_test.cpp ../src/FileType.cpp
+
 test: all
 	./markdown_test
 	./rtf_test
 	./spell_test
+	./file_type_test
 
 clean:
-	rm -f markdown_test rtf_test spell_test *.o
+	rm -f markdown_test rtf_test spell_test file_type_test *.o
 
 .PHONY: all test clean

@@ -11,6 +11,8 @@ SRCS = \
 	src/SidebarView.cpp \
 	src/SplashWindow.cpp \
 	src/EditorView.cpp \
+	src/FileIcons.cpp \
+	src/FileType.cpp \
 	src/FormatBar.cpp \
 	src/MarkdownHtml.cpp \
 	src/MarkdownView.cpp \
@@ -21,6 +23,7 @@ SRCS = \
 	src/Spell.cpp \
 	src/SpellService.cpp \
 	src/Theme.cpp \
+	src/UnsupportedWindow.cpp \
 	src/WebHost.cpp \
 	third_party/md4c/entity.c \
 	third_party/md4c/md4c.c \

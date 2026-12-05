@@ -417,6 +417,7 @@ EditorView::EditorView(const entry_ref& ref)
 	fPreview(NULL),
 	fSplit(NULL),
 	fMode(VIEW_EDITOR),
+	fReadOnly(false),
 	fPreviewRunner(NULL)
 {
 	if (IsRtfName(ref.name)) {
@@ -558,7 +559,8 @@ void
 EditorView::UpdateSpelling()
 {
 	SpellService& service = SpellService::Instance();
-	bool active = service.IsEnabled() && SpellService::IsProseFile(fRef.name)
+	bool active = !fReadOnly && service.IsEnabled()
+		&& SpellService::IsProseFile(fRef.name)
 		&& service.Dictionary() != NULL;
 	if (fRich != NULL)
 		fRich->SetSpellChecking(active);
@@ -649,9 +651,25 @@ EditorView::Load()
 }
 
 
+void
+EditorView::SetReadOnly()
+{
+	if (fText == NULL)
+		return;
+	fReadOnly = true;
+	fText->MakeEditable(false);
+	// A binary file has no words to check, and is shown as it is.
+	if (fPreview != NULL)
+		SetMode(VIEW_EDITOR);
+}
+
+
 status_t
 EditorView::Save()
 {
+	if (fReadOnly)
+		return B_READ_ONLY;
+
 	// Get the content first: the file is only emptied once it is at hand.
 	std::string rich;
 	long version = 0;

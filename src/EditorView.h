@@ -117,6 +117,10 @@ public:
 			// Re-reads the spell checking settings (on/off, language, words).
 			void				UpdateSpelling();
 
+			// For binary files: they can be looked at, but not changed.
+			void				SetReadOnly();
+			bool				IsReadOnly() const { return fReadOnly; }
+
 			status_t			Load();
 			status_t			Save();
 
@@ -131,6 +135,7 @@ private:
 			MarkdownView*		fPreview;		// NULL for non-Markdown files
 			BSplitView*			fSplit;			// NULL for non-Markdown files
 			ViewMode			fMode;
+			bool				fReadOnly;
 			BMessageRunner*		fPreviewRunner;
 };
 

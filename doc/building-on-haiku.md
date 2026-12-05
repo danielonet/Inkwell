@@ -102,7 +102,10 @@ project's README).
 | Open a folder | File ▸ Open folder… (Alt+Shift+O) |
 | Show or hide the sidebar | View ▸ Sidebar (Alt+0) |
 | Open a file from the sidebar | Double-click it in the sidebar; it opens in a tab |
-| Save / close tab / quit | Alt+S / Alt+W / Alt+Q |
+| Binary files | Inkwell warns that pictures, programs and other non-text files are not supported. *Open anyway* shows them read-only. *Never show this again* skips the warning; View ▸ Warn before opening binary files brings it back |
+| Hidden files | View ▸ Show hidden files lists names that start with a dot (off at first) |
+| Tell files apart | Each sidebar entry and tab has an icon for its type, chosen by name or, for scripts without an extension, by the `#!` line |
+| Save / close tab / quit | Alt+S / Alt+W / Alt+Q; a tab also closes with its × or a middle click |
 | Markdown panes | Open a `.md` file; View ▸ Editor (Alt+1) and View ▸ Preview (Alt+2) show or hide each pane. A check mark shows what is visible; the last visible pane can't be hidden |
 | Pictures from the web | View ▸ Load web images (off at first): lets the preview fetch `https` pictures. Their servers then learn your address and that you opened the file |
 | Follow a link in the preview | Click it. Web and mail links open in your default app; links to other files open in a new tab |
@@ -138,14 +141,14 @@ valid words as errors, because compounding is not supported yet.
 
 ## 8. Run the tests
 
-The Markdown conversion, RTF reader/writer and spell checker contain no Haiku
-code and have unit tests:
+The Markdown conversion, RTF reader/writer, spell checker and file type
+detection contain no Haiku code and have unit tests:
 
     make -C tests test
 
-It should print "All markdown tests passed.", "All rtf tests passed." and "All
-spell tests passed.". The user-interface code has no automated tests; try it
-by hand using the table in section 6.
+It should print "All markdown tests passed.", "All rtf tests passed.", "All
+spell tests passed." and "All file type tests passed.". The user-interface code
+has no automated tests; try it by hand using the table in section 6.
 
 ## Troubleshooting
 

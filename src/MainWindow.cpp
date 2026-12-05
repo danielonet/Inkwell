@@ -8,7 +8,9 @@
 #include <Alert.h>
 #include <Application.h>
 #include <Catalog.h>
+#include <ControlLook.h>
 #include <Entry.h>
+#include <File.h>
 #include <FilePanel.h>
 #include <LayoutBuilder.h>
 #include <Menu.h>
@@ -22,9 +24,11 @@
 #include <TabView.h>
 
 #include <ctype.h>
+#include <math.h>
 #include <stdlib.h>
 
 #include "EditorView.h"
+#include "FileIcons.h"
 #include "FormatBar.h"
 #include "MarkdownView.h"
 #include "RichTextView.h"
@@ -32,6 +36,7 @@
 #include "SidebarView.h"
 #include "SpellService.h"
 #include "Theme.h"
+#include "UnsupportedWindow.h"
 
 #undef B_TRANSLATION_CONTEXT
 #define B_TRANSLATION_CONTEXT "MainWindow"
@@ -47,6 +52,8 @@ enum {
 	MSG_TOGGLE_EDITOR	= 'tged',
 	MSG_TOGGLE_PREVIEW	= 'tgpv',
 	MSG_TOGGLE_SIDEBAR	= 'tgsb',
+	MSG_TOGGLE_HIDDEN	= 'tghd',
+	MSG_TOGGLE_WARNING	= 'tgwn',
 	MSG_TOGGLE_WEB_IMAGES	= 'tgwi',
 	MSG_TAB_SELECTED	= 'tbsl',
 	MSG_SET_THEME		= 'sthm',
@@ -73,6 +80,84 @@ LoadViewMode()
 
 namespace {
 
+// A tab with the icon of its file's type before the name and a close button
+// after it.
+class DocumentTab : public BTab {
+public:
+	DocumentTab(FileType type)
+		:
+		BTab(),
+		fType(type)
+	{
+	}
+
+	// The room the icon and the gap after it take.
+	static float IconRoom(BView* owner)
+	{
+		return FileIcons::Width(FileIcons::Height(owner))
+			+ be_control_look->DefaultLabelSpacing();
+	}
+
+	// The room the close button and the gap before it take.
+	static float CloseRoom(BView* owner)
+	{
+		return CloseSize(owner) + be_control_look->DefaultLabelSpacing();
+	}
+
+	// Where the close button is in a tab covering `frame`.
+	static BRect CloseRect(BView* owner, BRect frame)
+	{
+		float size = CloseSize(owner);
+		BRect rect;
+		rect.right = floorf(frame.right
+			- be_control_look->DefaultLabelSpacing());
+		rect.left = rect.right - size + 1;
+		rect.top = floorf(frame.top + (frame.Height() + 1 - size) / 2);
+		rect.bottom = rect.top + size - 1;
+		return rect;
+	}
+
+	virtual void DrawLabel(BView* owner, BRect frame)
+	{
+		float height = FileIcons::Height(owner);
+		float room = IconRoom(owner);
+		BRect text(frame);
+		text.left += room;
+		text.right -= CloseRoom(owner);
+		BTab::DrawLabel(owner, text);
+
+		// The name is centered in what is left; the icon goes just before it.
+		float nameWidth = owner->StringWidth(Label());
+		BRect icon;
+		icon.left = floorf(text.left + (text.Width() - nameWidth) / 2 - room);
+		if (icon.left < frame.left + 2)
+			icon.left = frame.left + 2;
+		icon.top = floorf(frame.top + (frame.Height() + 1 - height) / 2);
+		icon.right = icon.left + FileIcons::Width(height) - 1;
+		icon.bottom = icon.top + height - 1;
+		FileIcons::DrawFile(owner, icon, fType);
+
+		BRect cross = CloseRect(owner, frame);
+		cross.InsetBy(floorf(cross.Width() / 4), floorf(cross.Height() / 4));
+		owner->PushState();
+		owner->SetDrawingMode(B_OP_OVER);
+		owner->SetHighColor(ui_color(B_PANEL_TEXT_COLOR));
+		owner->SetPenSize(1.5f);
+		owner->StrokeLine(cross.LeftTop(), cross.RightBottom());
+		owner->StrokeLine(cross.LeftBottom(), cross.RightTop());
+		owner->PopState();
+	}
+
+private:
+	static float CloseSize(BView* owner)
+	{
+		return FileIcons::Height(owner);
+	}
+
+	FileType	fType;
+};
+
+
 // BTabView does not report tab changes; the View menu needs to follow them.
 class DocumentTabView : public BTabView {
 public:
@@ -87,6 +172,42 @@ public:
 		BTabView::Select(tab);
 		if (Window() != NULL)
 			Window()->PostMessage(MSG_TAB_SELECTED);
+	}
+
+	// The close button, or a middle click anywhere on a tab, closes it.
+	virtual void MouseDown(BPoint where)
+	{
+		int32 buttons = 0;
+		if (Window()->CurrentMessage() != NULL)
+			Window()->CurrentMessage()->FindInt32("buttons", &buttons);
+
+		for (int32 i = 0; i < CountTabs(); i++) {
+			BRect frame = TabFrame(i);
+			if (!frame.Contains(where))
+				continue;
+			if ((buttons & B_TERTIARY_MOUSE_BUTTON) != 0
+				|| DocumentTab::CloseRect(this, frame).Contains(where)) {
+				BMessage close(MSG_CLOSE_TAB);
+				close.AddInt32("tab", i);
+				Window()->PostMessage(&close);
+				return;
+			}
+		}
+		BTabView::MouseDown(where);
+	}
+
+	// Every tab is wider than its name, to hold the icon and close button.
+	virtual BRect TabFrame(int32 index) const
+	{
+		BRect frame = BTabView::TabFrame(index);
+		if (!frame.IsValid())
+			return frame;
+		BView* self = const_cast<DocumentTabView*>(this);
+		float room = DocumentTab::IconRoom(self)
+			+ DocumentTab::CloseRoom(self);
+		frame.OffsetBy(index * room, 0);
+		frame.right += room;
+		return frame;
 	}
 };
 
@@ -112,6 +233,8 @@ MainWindow::MainWindow()
 	fTabView(NULL),
 	fSidebarScroll(NULL),
 	fSidebarItem(NULL),
+	fHiddenItem(NULL),
+	fWarnItem(NULL),
 	fEditorItem(NULL),
 	fPreviewItem(NULL),
 	fSidebarShown(true),
@@ -149,6 +272,10 @@ MainWindow::MainWindow()
 	AddShortcut('=', B_COMMAND_KEY, FormatMessage("bigger"));
 
 	fSidebar->ApplyTheme(ThemeAt(fThemeIndex));
+	bool hidden = Settings::GetBool("hidden_files", false);
+	fSidebar->SetShowHidden(hidden);
+	fHiddenItem->SetMarked(hidden);
+	fWarnItem->SetMarked(UnsupportedWindow::ShouldWarn());
 
 	BMessenger target(this);
 	fFilePanel = new BFilePanel(B_OPEN_PANEL, &target, NULL, B_FILE_NODE,
@@ -197,8 +324,15 @@ MainWindow::MessageReceived(BMessage* message)
 			break;
 
 		case MSG_CLOSE_TAB:
-			_CloseCurrentTab();
+		{
+			// A tab's close button names its tab; the menu means this one.
+			// (Not "index": menu items add a field of that name.)
+			int32 index;
+			if (message->FindInt32("tab", &index) != B_OK)
+				index = fTabView->Selection();
+			_CloseTab(index);
 			break;
+		}
 
 		case MSG_OPEN_FILES:
 			fFilePanel->Show();
@@ -217,6 +351,36 @@ MainWindow::MessageReceived(BMessage* message)
 			_SetSidebarShown(!fSidebarShown);
 			Settings::SetBool("sidebar", fSidebarShown);
 			break;
+
+		case MSG_TOGGLE_HIDDEN:
+		{
+			bool show = !fHiddenItem->IsMarked();
+			fHiddenItem->SetMarked(show);
+			fSidebar->SetShowHidden(show);
+			Settings::SetBool("hidden_files", show);
+			break;
+		}
+
+		case MSG_TOGGLE_WARNING:
+		{
+			bool warn = !fWarnItem->IsMarked();
+			fWarnItem->SetMarked(warn);
+			UnsupportedWindow::SetShouldWarn(warn);
+			break;
+		}
+
+		case UnsupportedWindow::MSG_OPEN_UNSUPPORTED:
+		{
+			entry_ref ref;
+			if (message->FindRef("refs", &ref) != B_OK)
+				break;
+			if (message->GetBool("never", false)) {
+				fWarnItem->SetMarked(false);
+				UnsupportedWindow::SetShouldWarn(false);
+			}
+			_OpenFile(ref, true);
+			break;
+		}
 
 		case MSG_TOGGLE_WEB_IMAGES:
 			fWebImages = !fWebImages;
@@ -431,6 +595,12 @@ MainWindow::_BuildMenuBar()
 	fSidebarItem = new BMenuItem(B_TRANSLATE("Sidebar"),
 		new BMessage(MSG_TOGGLE_SIDEBAR), '0');
 	viewMenu->AddItem(fSidebarItem);
+	fHiddenItem = new BMenuItem(B_TRANSLATE("Show hidden files"),
+		new BMessage(MSG_TOGGLE_HIDDEN));
+	viewMenu->AddItem(fHiddenItem);
+	fWarnItem = new BMenuItem(B_TRANSLATE("Warn before opening binary files"),
+		new BMessage(MSG_TOGGLE_WARNING));
+	viewMenu->AddItem(fWarnItem);
 	viewMenu->AddSeparatorItem();
 	// Markdown tabs only; a check mark shows which panes are visible.
 	fEditorItem = new BMenuItem(B_TRANSLATE("Editor"),
@@ -523,8 +693,24 @@ MainWindow::_BuildMenuBar()
 }
 
 
+// Rich text may hold binary data and has its own reader.
+static bool
+IsBinaryFile(const entry_ref& ref)
+{
+	BEntry entry(&ref, true);
+	if (!entry.IsFile() || FileTypeForName(ref.name) == FILE_RTF)
+		return false;
+	BFile file(&entry, B_READ_ONLY);
+	if (file.InitCheck() != B_OK)
+		return false;
+	char buffer[16384];
+	ssize_t length = file.Read(buffer, sizeof(buffer));
+	return length > 0 && LooksBinary(buffer, (size_t)length);
+}
+
+
 void
-MainWindow::_OpenFile(const entry_ref& ref)
+MainWindow::_OpenFile(const entry_ref& ref, bool unsupportedAccepted)
 {
 	// Already open? Just switch to it.
 	for (int32 i = 0; i < fTabView->CountTabs(); i++) {
@@ -533,6 +719,12 @@ MainWindow::_OpenFile(const entry_ref& ref)
 			fTabView->Select(i);
 			return;
 		}
+	}
+
+	bool binary = IsBinaryFile(ref);
+	if (binary && !unsupportedAccepted && UnsupportedWindow::ShouldWarn()) {
+		(new UnsupportedWindow(this, ref))->Show();
+		return;		// opened if the user asks for it
 	}
 
 	EditorView* editor = new EditorView(ref);
@@ -550,8 +742,12 @@ MainWindow::_OpenFile(const entry_ref& ref)
 
 	editor->SetNotifyTarget(BMessenger(this));
 	editor->SetMode(fPreferredMode);
-	fTabView->AddTab(editor);
+	if (binary)
+		editor->SetReadOnly();
+	fTabView->AddTab(editor, new DocumentTab(FileIcons::TypeOf(ref)));
 	fTabView->Select(fTabView->CountTabs() - 1);
+	// After the last tab was closed, BTabView does not draw the next one.
+	fTabView->Invalidate();
 }
 
 
@@ -672,6 +868,14 @@ MainWindow::_SaveCurrent()
 	if (editor == NULL)
 		return;
 
+	if (editor->IsReadOnly()) {
+		BAlert* alert = new BAlert(B_TRANSLATE("Read-only"),
+			B_TRANSLATE("This file is binary and opened read-only, so it "
+				"is not saved."), B_TRANSLATE("OK"));
+		alert->Go();
+		return;
+	}
+
 	if (editor->Save() != B_OK) {
 		BAlert* alert = new BAlert(B_TRANSLATE("Error"),
 			B_TRANSLATE("Could not save the file."), B_TRANSLATE("OK"),
@@ -682,19 +886,32 @@ MainWindow::_SaveCurrent()
 
 
 void
-MainWindow::_CloseCurrentTab()
+MainWindow::_CloseTab(int32 index)
 {
-	int32 selection = fTabView->Selection();
-	if (selection < 0)
+	BTab* tab = fTabView->TabAt(index);
+	if (tab == NULL)
 		return;
 
-	EditorView* editor = _CurrentEditor();
-	if (editor != NULL && !_ConfirmClose(editor))
-		return;
+	// Show the file that is being asked about.
+	EditorView* editor = dynamic_cast<EditorView*>(tab->View());
+	if (editor != NULL && editor->CheckModified()) {
+		fTabView->Select(index);
+		if (!_ConfirmClose(editor))
+			return;
+	}
+
+	int32 selection = fTabView->Selection();
+	if (index < selection)
+		selection--;
 
 	// The caller owns the removed tab; deleting it also deletes its view.
-	BTab* tab = fTabView->RemoveTab(selection);
-	delete tab;
+	delete fTabView->RemoveTab(index);
+
+	int32 count = fTabView->CountTabs();
+	if (count > 0)
+		fTabView->Select(selection < count ? selection : count - 1);
+	// BTabView does not redraw when its last tab goes, leaving it on screen.
+	fTabView->Invalidate();
 	_UpdateViewControls();
 }
 

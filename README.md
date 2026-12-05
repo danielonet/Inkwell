@@ -35,11 +35,12 @@
 
 | | |
 |---|---|
-| 📂 **Files and folders** | Open one file or several, or a whole folder. The sidebar loads folders lazily and follows changes on disk. |
-| 🗂️ **Tabs** | Every file opens in a tab. Unsaved changes are marked and prompted for. |
+| 📂 **Files and folders** | Open one file or several, or a whole folder. The sidebar loads folders lazily, follows changes on disk and shows an icon for each kind of file, as the tabs do. Hidden (dot) files appear with View ▸ Show hidden files. |
+| 🗂️ **Tabs** | Every file opens in a tab, closed with its × or a middle click. Unsaved changes are marked and prompted for. |
 | 📝 **Markdown** | Live preview with tables, quotes, task lists, syntax-colored code, Mermaid diagrams and simple HTML. Web and mail links open in the preferred app, relative links open in a new tab. |
 | 🪟 **Flexible panes** | Switch the sidebar, editor and preview on or off from the View menu. |
 | 🔤 **Rich text** | Edit `.rtf` files as a formatted page, with a toolbar for fonts, colors, alignment and lists. Tabs, tables and pictures are shown and kept. |
+| 🚧 **Binary files** | Pictures, programs and other non-text files bring up a warning; opened anyway, they are read-only. |
 | ✅ **Spell checking** | Red squiggles, suggestions on right-click and a personal dictionary. |
 | 🎨 **Themes** | System colors, Light, Dark, Sepia, Sepia dark and Dracula. |
 | 👋 **Welcome window** | Version and credits at startup. Tick *Don't show this at startup* to skip it; File ▸ About Inkwell brings it back. |
@@ -152,8 +153,8 @@ Ispell and WordNet notices) is in
 
 ### Tests
 
-The Markdown conversion, the RTF reader/writer and the spell checker have no
-Haiku dependencies and can be tested anywhere:
+The Markdown conversion, the RTF reader/writer, the spell checker and file type
+detection have no Haiku dependencies and can be tested anywhere:
 
 ```sh
 make -C tests test
@@ -163,7 +164,7 @@ make -C tests test
 
 | Path | Contents |
 |---|---|
-| `src/` | C++ sources (Interface Kit, Locale Kit); `MarkdownHtml.*`, `Rtf*` and `Spell.*` are pure C++ |
+| `src/` | C++ sources (Interface Kit, Locale Kit); `FileType.*`, `MarkdownHtml.*`, `Rtf*` and `Spell.*` are pure C++ |
 | `preview/` | The web pages: Markdown preview (with bundled mermaid and highlight.js) and rich text editor |
 | `third_party/` | md4c, the Markdown parser |
 | `tests/` | Unit tests for the pure C++ parts |
