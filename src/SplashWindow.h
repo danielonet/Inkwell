@@ -6,6 +6,7 @@
 #define SPLASH_WINDOW_H
 
 
+#include <String.h>
 #include <Window.h>
 
 class BCheckBox;
@@ -19,6 +20,8 @@ public:
 	virtual	void				MessageReceived(BMessage* message);
 
 	static	bool				ShowAtStartup();
+	/*! "Version 1.2.3", as recorded in the program's resources. */
+	static	BString				VersionText();
 
 private:
 			BCheckBox*			fDontShow;

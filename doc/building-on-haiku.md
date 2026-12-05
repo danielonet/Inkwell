@@ -81,6 +81,8 @@ by hand in the "non-packaged" area:
     cp dictionaries/* ~/config/non-packaged/data/Inkwell/dictionaries/
     mkdir -p ~/config/non-packaged/data/Inkwell/preview
     cp preview/* ~/config/non-packaged/data/Inkwell/preview/
+    mkdir -p ~/config/non-packaged/documentation/packages/inkwell/help
+    cp -r help/en ~/config/non-packaged/documentation/packages/inkwell/help/
 
 Optionally add it to the Deskbar's Applications menu:
 
@@ -120,7 +122,8 @@ project's README).
 | Undo, cut, copy, paste | Edit menu (in rich text also on the toolbar); Redo (Alt+Shift+Z) is for rich text |
 | Theme | View ▸ Theme: System colors, Light, Dark, Sepia, Sepia dark, Dracula |
 | Spelling | Misspelled words get a red squiggle. Right-click one for suggestions or *Add to dictionary*. Spelling menu: switch on/off, choose language |
-| Welcome window | Shown at startup until you tick *Don't show this at startup*. File ▸ About Inkwell… opens it again, where you can untick the box |
+| Help | Help ▸ User manual… and *Help for … files…* open the manual in the browser; *Open sample files* shows the samples; *Document information…* has a Copy button for bug reports |
+| Welcome window | Shown at startup until you tick *Don't show this at startup*. Help ▸ About Inkwell… (or the File menu) opens it again, where you can untick the box |
 
 Tabs with unsaved changes show a bullet (•) before the name; Inkwell asks
 before closing them. The sidebar updates by itself when files change on disk.
@@ -154,7 +157,7 @@ syntax colors and layout commands contain no Haiku code and have unit tests:
 
 It should print "All markdown tests passed.", "All rtf tests passed.", "All
 spell tests passed.", "All file type tests passed.", "All highlight tests
-passed." and "All tidy tests passed.". The user-interface code has no automated
+passed.", "All tidy tests passed." and "All manual tests passed.". The user-interface code has no automated
 tests; try it by hand using the table in section 6.
 
 The command also checks the [coding standards](coding-standards.md), which needs
@@ -214,4 +217,5 @@ put the SHA-256 of the release tarball in `CHECKSUM_SHA256`, copy the recipe to
 `haiku-apps/inkwell/` in a fork of the HaikuPorts repository, test it with
 `haikuporter`, and open a pull request. The recipe installs the program and the
 dictionaries to `$appsDir` and `$dataDir/Inkwell/dictionaries`, the preview page to
-`$dataDir/Inkwell/preview` and the sample files to `$dataDir/Inkwell/samples`.
+`$dataDir/Inkwell/preview`, the sample files to `$dataDir/Inkwell/samples` and
+the manual to `$docDir/help/en`.

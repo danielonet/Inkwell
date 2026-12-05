@@ -65,9 +65,8 @@ private:
 }	// namespace
 
 
-// "Version 1.2.3", as recorded in the application's resources.
-static BString
-VersionText()
+BString
+SplashWindow::VersionText()
 {
 	app_info app;
 	version_info version;

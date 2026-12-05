@@ -56,5 +56,7 @@ INSTALL()
 	cp preview/* $dataDir/Inkwell/preview
 	mkdir -p $dataDir/Inkwell/samples
 	cp -r samples/* $dataDir/Inkwell/samples
+	mkdir -p $docDir/help
+	cp -r help/en $docDir/help
 	addAppDeskbarSymlink $appsDir/Inkwell Inkwell
 }

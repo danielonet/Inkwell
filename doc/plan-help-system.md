@@ -1,6 +1,13 @@
 # Plan: help menu and user manual
 
-Status: proposal, nothing here is built yet. Researched 2026-12-05.
+Status: built as recommended. Researched and built 2026-12-05. Differences from
+the proposal:
+
+- The generator is C++ (`tools/make_help.cpp`, `src/Manual.cpp`), so that it
+  takes the facts from the code itself instead of reading it as text.
+- The type texts are sections of one file, `help/src/file-types.md`.
+- About is in both the File and the Help menu. The manual is in English only.
+- `help/en/` is built by `make` and not kept in git.
 
 ## What is wanted
 
@@ -130,18 +137,18 @@ package.
 
 ## Todo
 
-- [ ] Check in WebPositive that local pages, images and the search script work
-- [ ] Help menu with the GitHub items (small, useful on its own)
-- [ ] Document information window
-- [ ] Generator script, page template and stylesheet
-- [ ] Write the general pages
-- [ ] Generate the type pages and add the missing-page test
-- [ ] *Help for this file type*
-- [ ] Search
-- [ ] Screenshots
-- [ ] Add the help folder to the package and `packaging/*.recipe`
+- [x] Check in WebPositive that local pages, images and the search script work
+- [x] Help menu with the GitHub items (small, useful on its own)
+- [x] Document information window
+- [x] Generator script, page template and stylesheet
+- [x] Write the general pages
+- [x] Generate the type pages and add the missing-page test
+- [x] *Help for this file type*
+- [x] Search
+- [x] Screenshots
+- [x] Add the help folder to the package and `packaging/*.recipe`
 
-## Open questions
+## Not done
 
-- Should About move from the File menu to Help only, or appear in both?
-- English only at first?
+- Translations of the manual
+- A check of the pages in a browser other than WebPositive

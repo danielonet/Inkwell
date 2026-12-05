@@ -385,6 +385,22 @@ InfoFor(FileType type)
 }
 
 
+std::vector<std::string>
+NamesOfType(FileType type)
+{
+	std::vector<std::string> names;
+	for (size_t i = 0; i < sizeof(kNames) / sizeof(kNames[0]); i++) {
+		if (kNames[i].type == type)
+			names.push_back(kNames[i].text);
+	}
+	for (size_t i = 0; i < sizeof(kExtensions) / sizeof(kExtensions[0]); i++) {
+		if (kExtensions[i].type == type)
+			names.push_back(std::string("*.") + kExtensions[i].text);
+	}
+	return names;
+}
+
+
 bool
 LooksBinary(const char* data, size_t length)
 {
