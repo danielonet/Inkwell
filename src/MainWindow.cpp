@@ -229,6 +229,10 @@ MainWindow::MessageReceived(BMessage* message)
 			}
 			break;
 
+		case B_ABOUT_REQUESTED:
+			be_app->PostMessage(B_ABOUT_REQUESTED);
+			break;
+
 		case MSG_TAB_SELECTED:
 		{
 			_UpdateViewControls();
@@ -399,6 +403,8 @@ MainWindow::_BuildMenuBar()
 	fileMenu->AddItem(new BMenuItem(B_TRANSLATE("Close tab"),
 		new BMessage(MSG_CLOSE_TAB), 'W'));
 	fileMenu->AddSeparatorItem();
+	fileMenu->AddItem(new BMenuItem(B_TRANSLATE("About Inkwell" B_UTF8_ELLIPSIS),
+		new BMessage(B_ABOUT_REQUESTED)));
 	fileMenu->AddItem(new BMenuItem(B_TRANSLATE("Quit"),
 		new BMessage(B_QUIT_REQUESTED), 'Q'));
 	bar->AddItem(fileMenu);

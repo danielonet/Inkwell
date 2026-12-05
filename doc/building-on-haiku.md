@@ -111,6 +111,7 @@ project's README).
 | Undo, cut, copy, paste | Edit menu (in rich text also on the toolbar); Redo (Alt+Shift+Z) is for rich text |
 | Theme | View ▸ Theme: System colors, Light, Dark, Sepia, Sepia dark, Dracula |
 | Spelling | Misspelled words get a red squiggle. Right-click one for suggestions or *Add to dictionary*. Spelling menu: switch on/off, choose language |
+| Welcome window | Shown at startup until you tick *Don't show this at startup*. File ▸ About Inkwell… opens it again, where you can untick the box |
 
 Tabs with unsaved changes show a bullet (•) before the name; Inkwell asks
 before closing them. The sidebar updates by itself when files change on disk.
@@ -130,7 +131,7 @@ valid words as errors, because compounding is not supported yet.
 
 | Path | Contents |
 |---|---|
-| `~/config/settings/Inkwell_settings` | Theme, spelling on/off and language |
+| `~/config/settings/Inkwell_settings` | Theme, view choices, spelling on/off and language |
 | `~/config/settings/Inkwell_dictionary` | Your personal words (one per line, plain text) |
 | `~/config/cache/Inkwell/` | The web view's cache |
 | `~/config/non-packaged/data/Inkwell/dictionaries/` | Extra dictionaries you added |

@@ -7,6 +7,7 @@
 #include <Directory.h>
 #include <Entry.h>
 #include <FindDirectory.h>
+#include <Messenger.h>
 #include <Path.h>
 #include <String.h>
 #include <WebPage.h>
@@ -14,6 +15,7 @@
 #include <unistd.h>
 
 #include "MainWindow.h"
+#include "SplashWindow.h"
 
 static const char* kAppSignature = "application/x-vnd.Inkwell";
 
@@ -35,6 +37,18 @@ public:
 		BWebPage::InitializeOnce();
 		BWebPage::SetCacheModel(B_WEBKIT_CACHE_MODEL_DOCUMENT_VIEWER);
 		fWindow->Show();
+		if (SplashWindow::ShowAtStartup())
+			AboutRequested();
+	}
+
+	// The welcome window doubles as the About window.
+	virtual void AboutRequested()
+	{
+		if (fSplash.IsValid())
+			return;		// already open, and kept in front
+		SplashWindow* splash = new SplashWindow();
+		fSplash = BMessenger(splash);
+		splash->Show();
 	}
 
 	// Files opened with Tracker.
@@ -80,6 +94,7 @@ private:
 	}
 
 	MainWindow*	fWindow;
+	BMessenger	fSplash;
 };
 
 int

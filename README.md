@@ -42,6 +42,7 @@
 | 🔤 **Rich text** | Edit `.rtf` files as a formatted page, with a toolbar for fonts, colors, alignment and lists. Tabs, tables and pictures are shown and kept. |
 | ✅ **Spell checking** | Red squiggles, suggestions on right-click and a personal dictionary. |
 | 🎨 **Themes** | System colors, Light, Dark, Sepia, Sepia dark and Dracula. |
+| 👋 **Welcome window** | Version and credits at startup. Tick *Don't show this at startup* to skip it; File ▸ About Inkwell brings it back. |
 
 ## Quick start
 
@@ -169,7 +170,7 @@ make -C tests test
 | `doc/` | Installation, build and usage guide |
 | `dictionaries/` | Bundled en_US Hunspell dictionary and its license |
 | `samples/` | Markdown and RTF files for checking the app by hand |
-| `artwork/` | Painted icon PNGs, and `make_icon.py`, which generates the vector (HVIF) app icon |
+| `artwork/` | Painted icon PNGs, the welcome picture `splash.jpg`, and `make_icon.py`, which generates the vector (HVIF) app icon |
 | `packaging/` | Draft HaikuPorts recipe |
 | `locales/` | Translation catalogs (`.catkeys`), added later |
 | `Inkwell.rdef` | App signature (`application/x-vnd.Inkwell`), version, file types |
