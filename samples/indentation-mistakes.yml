@@ -1,0 +1,8 @@
+# Open this file to see indentation mistakes underlined in red.
+# Right-click one, or the tab, to fix them.
+server:
+  name: demo
+	port: 8080
+  tags:
+	- one
+  - two

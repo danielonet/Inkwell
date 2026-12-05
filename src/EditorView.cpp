@@ -17,9 +17,11 @@
 #include <SplitView.h>
 #include <Window.h>
 
+#include <string.h>
 #include <strings.h>
 #include <string>
 
+#include "FileIcons.h"
 #include "MarkdownView.h"
 #include "RichTextView.h"
 #include "SpellService.h"
@@ -31,11 +33,17 @@
 static const bigtime_t kPreviewDelay = 250000;	// 0.25 s after the last edit
 static const bigtime_t kSpellDelay = 500000;	// 0.5 s after the last edit
 static const size_t kMaxSpellCheckBytes = 2 * 1024 * 1024;
+// Larger files are shown without code colors, to keep typing quick.
+static const int32 kMaxHighlightBytes = 512 * 1024;
+static const uint8_t kUnknownKind = 0xFF;	// new text, color not yet set
 
 enum {
 	MSG_SPELL_CHECK		= 'spck',
 	MSG_SPELL_REPLACE	= 'sprp',
-	MSG_SPELL_ADD		= 'spad'
+	MSG_SPELL_ADD		= 'spad',
+	MSG_HIGHLIGHT		= 'hlit',
+	MSG_PAINT			= 'pnts',
+	MSG_FIX_INDENTATION	= 'fxin'
 };
 
 
@@ -50,8 +58,18 @@ EditorText::EditorText(const char* name)
 	fSquiggleColor(ThemeAt(THEME_SYSTEM).squiggle),
 	fSpellActive(false),
 	fMarkdown(false),
-	fSpellRunner(NULL)
+	fSpellRunner(NULL),
+	fType(FILE_UNKNOWN),
+	fSyntax(FILE_UNKNOWN),
+	fColoring(true),
+	fHighlightPending(false),
+	fPaintPending(false),
+	fCanSwap(false),
+	fRewriting(false)
 {
+	Theme theme = ThemeAt(THEME_SYSTEM);
+	for (int i = 0; i < SYNTAX_COUNT; i++)
+		fSyntaxColors[i] = theme.syntax[i];
 }
 
 
@@ -93,9 +111,15 @@ EditorText::ApplyTheme(const Theme& theme)
 	fTextColor = theme.text;
 	fSquiggleColor = theme.squiggle;
 
+	for (int i = 0; i < SYNTAX_COUNT; i++)
+		fSyntaxColors[i] = theme.syntax[i];
+
 	SetViewColor(theme.background);
 	SetLowColor(theme.background);
+	// The style new text gets (and all of it, in a view without styles).
 	SetFontAndColor(be_fixed_font, B_FONT_ALL, &fTextColor);
+	if (fSyntax != FILE_UNKNOWN)
+		_Recolor();
 	Invalidate();
 }
 
@@ -104,7 +128,17 @@ void
 EditorText::InsertText(const char* text, int32 length, int32 offset,
 	const text_run_array* runs)
 {
-	BTextView::InsertText(text, length, offset, runs);
+	// Pasted text brings no fonts or colors of its own into colored code.
+	BTextView::InsertText(text, length, offset,
+		fSyntax != FILE_UNKNOWN ? NULL : runs);
+	if (fSyntax != FILE_UNKNOWN) {
+		size_t at = (size_t)offset < fKinds.size() ? offset : fKinds.size();
+		fKinds.insert(fKinds.begin() + at, length, kUnknownKind);
+		fWanted.clear();
+	}
+	if (_NeedsAnalysis())
+		_ScheduleHighlight();
+	_ForgetRewrite();
 	SetModified(true);
 	if (fChangeTarget.IsValid())
 		fChangeTarget.SendMessage(MSG_TEXT_CHANGED);
@@ -119,6 +153,17 @@ void
 EditorText::DeleteText(int32 fromOffset, int32 toOffset)
 {
 	BTextView::DeleteText(fromOffset, toOffset);
+	if (fSyntax != FILE_UNKNOWN) {
+		if (fromOffset >= 0 && toOffset > fromOffset
+			&& (size_t)toOffset <= fKinds.size()) {
+			fKinds.erase(fKinds.begin() + fromOffset,
+				fKinds.begin() + toOffset);
+		}
+		fWanted.clear();
+	}
+	if (_NeedsAnalysis())
+		_ScheduleHighlight();
+	_ForgetRewrite();
 	SetModified(true);
 	if (fChangeTarget.IsValid())
 		fChangeTarget.SendMessage(MSG_TEXT_CHANGED);
@@ -140,6 +185,316 @@ EditorText::DeleteText(int32 fromOffset, int32 toOffset)
 		fMisspelled.swap(kept);
 		_ScheduleSpellCheck();
 	}
+}
+
+
+// #pragma mark - EditorText: code colors and indentation
+
+
+void
+EditorText::SetFileType(FileType type)
+{
+	fType = type;
+	fSyntax = CanHighlight(type) ? type : FILE_UNKNOWN;
+	SetStylable(fSyntax != FILE_UNKNOWN);
+}
+
+
+void
+EditorText::SetColoring(bool on)
+{
+	if (fColoring == on)
+		return;
+	fColoring = on;
+	if (_NeedsAnalysis())
+		_ScheduleHighlight();
+}
+
+
+void
+EditorText::AttachedToWindow()
+{
+	BTextView::AttachedToWindow();
+	fHighlightPending = false;
+	fPaintPending = false;
+	if (_NeedsAnalysis())
+		_ScheduleHighlight();
+}
+
+
+void
+EditorText::DetachedFromWindow()
+{
+	fHighlightPending = false;
+	fPaintPending = false;
+	BTextView::DetachedFromWindow();
+}
+
+
+void
+EditorText::ScrollTo(BPoint where)
+{
+	BTextView::ScrollTo(where);
+	_SchedulePaint();
+}
+
+
+void
+EditorText::FrameResized(float width, float height)
+{
+	BTextView::FrameResized(width, height);
+	_SchedulePaint();
+}
+
+
+bool
+EditorText::_NeedsAnalysis() const
+{
+	return fSyntax != FILE_UNKNOWN || tidy::ChecksIndentation(fType);
+}
+
+
+// After the keystrokes that are waiting, so that a burst is looked at once.
+void
+EditorText::_ScheduleHighlight()
+{
+	if (fHighlightPending || Looper() == NULL)
+		return;		// AttachedToWindow() schedules it later
+	fHighlightPending = Looper()->PostMessage(MSG_HIGHLIGHT, this) == B_OK;
+}
+
+
+// Other text came into view.
+void
+EditorText::_SchedulePaint()
+{
+	if (fSyntax == FILE_UNKNOWN || fPaintPending || Looper() == NULL)
+		return;
+	fPaintPending = Looper()->PostMessage(MSG_PAINT, this) == B_OK;
+}
+
+
+// Forgets what is shown, so that everything is colored again.
+void
+EditorText::_Recolor()
+{
+	fKinds.assign((size_t)TextLength(), kUnknownKind);
+	_ScheduleHighlight();
+}
+
+
+// Reads the whole text: what each byte is, and where indentation is wrong.
+void
+EditorText::_Analyze()
+{
+	size_t length = (size_t)TextLength();
+	bool small = length <= (size_t)kMaxHighlightBytes;
+
+	if (fSyntax != FILE_UNKNOWN) {
+		if (fColoring && small)
+			::Highlight(fSyntax, Text(), length, fWanted);	// not BTextView's
+		else
+			fWanted.assign(length, SYNTAX_TEXT);
+		if (fKinds.size() != length)
+			fKinds.assign(length, kUnknownKind);
+		_Paint();
+	}
+
+	if (tidy::ChecksIndentation(fType)) {
+		bool had = !fProblems.empty();
+		fProblems.clear();
+		if (small && IsEditable()) {
+			fProblems = tidy::FindProblems(fType,
+				std::string(Text(), length));
+		}
+		// Redrawn text loses its underlines, so put them back every time.
+		if (had || !fProblems.empty())
+			Invalidate();
+	}
+}
+
+
+// Styling a long file at once takes many seconds, so only the text in view,
+// and a screenful around it, gets its colors. The rest follows on scrolling.
+void
+EditorText::_Paint()
+{
+	int32 length = TextLength();
+	if (length == 0 || fWanted.size() != (size_t)length
+		|| fKinds.size() != (size_t)length) {
+		return;		// the text changed; it is analyzed again first
+	}
+
+	BRect bounds = Bounds();
+	float page = bounds.Height();
+	float top = bounds.top > page ? bounds.top - page : 0;
+	int32 firstLine = LineAt(BPoint(0, top));
+	int32 lastLine = LineAt(BPoint(0, bounds.bottom + page));
+	int32 from = OffsetAt(firstLine);
+	int32 to = lastLine + 1 < CountLines() ? OffsetAt(lastLine + 1) : length;
+	if (to > length)
+		to = length;
+
+	while (from < to && fWanted[from] == fKinds[from])
+		from++;
+	if (from >= to)
+		return;
+	while (fWanted[to - 1] == fKinds[to - 1])
+		to--;
+
+	int32 count = 1;
+	for (int32 i = from + 1; i < to; i++) {
+		if (fWanted[i] != fWanted[i - 1])
+			count++;
+	}
+	text_run_array* runs = AllocRunArray(count);
+	if (runs == NULL)
+		return;
+	int32 run = 0;
+	for (int32 i = from; i < to; i++) {
+		if (i > from && fWanted[i] == fWanted[i - 1])
+			continue;
+		runs->runs[run].offset = i - from;
+		runs->runs[run].font = *be_fixed_font;
+		runs->runs[run].color = fWanted[i] == SYNTAX_TEXT
+			? fTextColor : fSyntaxColors[fWanted[i]];
+		run++;
+	}
+	SetRunArray(from, to, runs);
+	FreeRunArray(runs);
+	for (int32 i = from; i < to; i++)
+		fKinds[i] = fWanted[i];
+	if (!fProblems.empty())
+		Invalidate();
+}
+
+
+const tidy::Problem*
+EditorText::_ProblemAt(int32 offset) const
+{
+	for (size_t i = 0; i < fProblems.size(); i++) {
+		if ((int32)fProblems[i].begin <= offset
+			&& offset <= (int32)fProblems[i].end) {
+			return &fProblems[i];
+		}
+	}
+	return NULL;
+}
+
+
+// Says what is wrong with the underlined indentation, and offers the repair.
+void
+EditorText::_ShowProblem(BPoint where, const tidy::Problem& problem)
+{
+	const char* text;
+	switch (problem.kind) {
+		case tidy::TAB_IN_YAML:
+			text = B_TRANSLATE("YAML does not allow tabs for indentation");
+			break;
+		case tidy::SPACES_IN_RECIPE:
+			text = B_TRANSLATE("A Makefile recipe line needs a tab");
+			break;
+		default:
+			text = B_TRANSLATE("Tabs and spaces are mixed");
+			break;
+	}
+
+	BPopUpMenu* menu = new BPopUpMenu("indentation", false, false);
+	BMenuItem* explanation = new BMenuItem(text, NULL);
+	explanation->SetEnabled(false);
+	menu->AddItem(explanation);
+	menu->AddSeparatorItem();
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Fix indentation in this file"),
+		new BMessage(MSG_FIX_INDENTATION)));
+	menu->SetTargetForItems(this);
+	menu->Go(ConvertToScreen(where), true, true, true);
+}
+
+
+// #pragma mark - EditorText: rewriting
+
+
+void
+EditorText::Rewrite(const std::string& result)
+{
+	if (!IsEditable())
+		return;
+	std::string before(Text(), (size_t)TextLength());
+	if (result == before)
+		return;
+
+	_Replace(result);
+	fOtherText.swap(before);
+	fCanSwap = true;
+}
+
+
+// The user's own edits end the chance to take a rewrite back.
+void
+EditorText::_ForgetRewrite()
+{
+	if (fRewriting || !fCanSwap)
+		return;
+	fCanSwap = false;
+	fOtherText.clear();
+}
+
+
+// Changes only the stretch that differs, and keeps the cursor on its line.
+void
+EditorText::_Replace(const std::string& result)
+{
+	const char* old = Text();
+	size_t oldLength = (size_t)TextLength();
+	size_t newLength = result.size();
+
+	size_t head = 0;
+	while (head < oldLength && head < newLength && old[head] == result[head])
+		head++;
+	size_t tail = 0;
+	while (tail < oldLength - head && tail < newLength - head
+		&& old[oldLength - 1 - tail] == result[newLength - 1 - tail]) {
+		tail++;
+	}
+	// Never cut a character in two.
+	while (head > 0 && head < oldLength && (old[head] & 0xC0) == 0x80)
+		head--;
+	while (tail > 0 && (old[oldLength - tail] & 0xC0) == 0x80)
+		tail--;
+
+	int32 selectionStart;
+	int32 selectionEnd;
+	GetSelection(&selectionStart, &selectionEnd);
+	size_t line = 0;
+	for (int32 i = 0; i < selectionStart; i++) {
+		if (old[i] == '\n')
+			line++;
+	}
+	BPoint scrolled = Bounds().LeftTop();
+
+	fRewriting = true;
+	// BTextView would only remember half of a delete and insert.
+	SetDoesUndo(false);
+	// By offset: after Delete() of a selection, Insert() cannot be relied on
+	// to continue at the same place.
+	if (oldLength - tail > head)
+		Delete((int32)head, (int32)(oldLength - tail));
+	if (newLength - tail > head) {
+		Insert((int32)head, result.data() + head,
+			(int32)(newLength - tail - head));
+	}
+	SetDoesUndo(true);
+	fRewriting = false;
+
+	size_t cursor = 0;
+	for (; line > 0; line--) {
+		size_t next = result.find('\n', cursor);
+		if (next == std::string::npos)
+			break;
+		cursor = next + 1;
+	}
+	Select((int32)cursor, (int32)cursor);
+	ScrollTo(scrolled);
 }
 
 
@@ -231,32 +586,44 @@ void
 EditorText::Draw(BRect updateRect)
 {
 	BTextView::Draw(updateRect);
-	if (!fSpellActive || fMisspelled.empty())
+	if (fSpellActive) {
+		for (size_t i = 0; i < fMisspelled.size(); i++) {
+			_DrawSquiggle((int32)fMisspelled[i].begin,
+				(int32)fMisspelled[i].end, updateRect);
+		}
+	}
+	for (size_t i = 0; i < fProblems.size(); i++) {
+		_DrawSquiggle((int32)fProblems[i].begin, (int32)fProblems[i].end,
+			updateRect);
+	}
+}
+
+
+void
+EditorText::_DrawSquiggle(int32 begin, int32 end, BRect updateRect)
+{
+	float startHeight;
+	float endHeight;
+	BPoint start = PointAt(begin, &startHeight);
+	BPoint stop = PointAt(end, &endHeight);
+	if (start.y != stop.y)
+		return;		// wrapped across lines: skip the underline
+
+	float y = start.y + startHeight - 1;
+	if (y < updateRect.top - 2 || y > updateRect.bottom + 2)
 		return;
 
+	// Zigzag, two pixels per half wave; wide enough to see under one space.
+	float right = stop.x > start.x + 6 ? stop.x : start.x + 6;
 	PushState();
 	SetHighColor(fSquiggleColor);
-	for (size_t i = 0; i < fMisspelled.size(); i++) {
-		float startHeight;
-		float endHeight;
-		BPoint start = PointAt((int32)fMisspelled[i].begin, &startHeight);
-		BPoint end = PointAt((int32)fMisspelled[i].end, &endHeight);
-		if (start.y != end.y)
-			continue;	// word wrapped across lines: skip the underline
-
-		float y = start.y + startHeight - 1;
-		if (y < updateRect.top - 2 || y > updateRect.bottom + 2)
-			continue;
-
-		// Zigzag, two pixels per half wave.
-		bool up = false;
-		BPoint previous(start.x, y);
-		for (float x = start.x + 2; x < end.x + 2; x += 2) {
-			BPoint next(x < end.x ? x : end.x, up ? y : y - 2);
-			StrokeLine(previous, next);
-			previous = next;
-			up = !up;
-		}
+	bool up = false;
+	BPoint previous(start.x, y);
+	for (float x = start.x + 2; x < right + 2; x += 2) {
+		BPoint next(x < right ? x : right, up ? y : y - 2);
+		StrokeLine(previous, next);
+		previous = next;
+		up = !up;
 	}
 	PopState();
 }
@@ -269,6 +636,14 @@ EditorText::MouseDown(BPoint where)
 	BMessage* current = Window() != NULL ? Window()->CurrentMessage() : NULL;
 	if (current != NULL)
 		current->FindInt32("buttons", (int32*)&buttons);
+
+	if ((buttons & B_SECONDARY_MOUSE_BUTTON) != 0) {
+		const tidy::Problem* problem = _ProblemAt(OffsetAt(where));
+		if (problem != NULL) {
+			_ShowProblem(where, *problem);
+			return;
+		}
+	}
 
 	if (fSpellActive && (buttons & B_SECONDARY_MOUSE_BUTTON) != 0) {
 		const spell::Range* range = _MisspellingAt(OffsetAt(where));
@@ -322,6 +697,31 @@ void
 EditorText::MessageReceived(BMessage* message)
 {
 	switch (message->what) {
+		case MSG_HIGHLIGHT:
+			fHighlightPending = false;
+			_Analyze();
+			break;
+
+		case MSG_PAINT:
+			fPaintPending = false;
+			_Paint();
+			break;
+
+		case MSG_FIX_INDENTATION:
+			Rewrite(tidy::FixProblems(fType,
+				std::string(Text(), (size_t)TextLength())));
+			break;
+
+		case B_UNDO:
+			if (fCanSwap) {
+				// Like BTextView, a second Undo brings the change back.
+				std::string current(Text(), (size_t)TextLength());
+				_Replace(fOtherText);
+				fOtherText.swap(current);
+			} else
+				BTextView::MessageReceived(message);
+			break;
+
 		case MSG_SPELL_CHECK:
 			delete fSpellRunner;
 			fSpellRunner = NULL;
@@ -347,9 +747,11 @@ EditorText::MessageReceived(BMessage* message)
 				|| std::string(Text() + begin, end - begin) != word) {
 				break;
 			}
-			Select(begin, end);
-			Delete();
-			Insert(replacement);
+			std::string result(Text(), (size_t)TextLength());
+			result.replace(begin, end - begin, replacement);
+			Rewrite(result);
+			int32 cursor = begin + (int32)strlen(replacement);
+			Select(cursor, cursor);
 			break;
 		}
 
@@ -411,6 +813,7 @@ EditorView::EditorView(const entry_ref& ref)
 	:
 	BView(ref.name, B_FRAME_EVENTS),
 	fRef(ref),
+	fType(FileIcons::TypeOf(ref)),
 	fText(NULL),
 	fTextScroll(NULL),
 	fRich(NULL),
@@ -431,6 +834,7 @@ EditorView::EditorView(const entry_ref& ref)
 	fText->SetStylable(false);
 	fText->SetDoesUndo(true);
 	fText->SetFontAndColor(be_fixed_font);
+	fText->SetFileType(fType);
 
 	fTextScroll = new BScrollView("editor scroll", fText,
 		B_WILL_DRAW | B_FRAME_EVENTS, false, true, B_FANCY_BORDER);
@@ -578,6 +982,15 @@ EditorView::SetWebImages(bool allowed)
 
 
 void
+EditorView::SetSyntaxColors(bool on)
+{
+	// Binary files stay plain.
+	if (fText != NULL)
+		fText->SetColoring(on && !fReadOnly);
+}
+
+
+void
 EditorView::ApplyTheme(const Theme& theme)
 {
 	if (fRich != NULL)
@@ -651,6 +1064,57 @@ EditorView::Load()
 }
 
 
+bool
+EditorView::HasProblems() const
+{
+	return fText != NULL && fText->HasProblems();
+}
+
+
+std::string
+EditorView::_Text() const
+{
+	return std::string(fText->Text(), (size_t)fText->TextLength());
+}
+
+
+bool
+EditorView::Prettify(tidy::Layout layout, size_t& errorLine)
+{
+	if (fText == NULL || fReadOnly)
+		return true;
+	std::string result;
+	if (!tidy::Prettify(fType, _Text(), result, errorLine, layout))
+		return false;
+	fText->Rewrite(result);
+	return true;
+}
+
+
+void
+EditorView::IndentWithTabs()
+{
+	if (fText != NULL && !fReadOnly)
+		fText->Rewrite(tidy::IndentWithTabs(fType, _Text()));
+}
+
+
+void
+EditorView::IndentWithSpaces()
+{
+	if (fText != NULL && !fReadOnly)
+		fText->Rewrite(tidy::IndentWithSpaces(fType, _Text()));
+}
+
+
+void
+EditorView::FixIndentation()
+{
+	if (fText != NULL && !fReadOnly)
+		fText->Rewrite(tidy::FixProblems(fType, _Text()));
+}
+
+
 void
 EditorView::SetReadOnly()
 {
@@ -658,6 +1122,7 @@ EditorView::SetReadOnly()
 		return;
 	fReadOnly = true;
 	fText->MakeEditable(false);
+	fText->SetColoring(false);
 	// A binary file has no words to check, and is shown as it is.
 	if (fPreview != NULL)
 		SetMode(VIEW_EDITOR);

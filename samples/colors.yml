@@ -1,0 +1,11 @@
+# Comments, keys, values and blocks
+name: Inkwell
+enabled: true
+retries: 3
+platforms:
+  - &first haiku
+  - "x86_64"
+  - *first
+description: |
+  A block of text keeps
+  one color, even with key: value in it.
