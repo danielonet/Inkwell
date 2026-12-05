@@ -316,6 +316,8 @@ MainWindow::~MainWindow()
 {
 	delete fFilePanel;
 	delete fFolderPanel;
+	// Only now: a quitting application closes the panels' windows itself.
+	be_app->PostMessage(B_QUIT_REQUESTED);
 }
 
 
@@ -566,7 +568,6 @@ MainWindow::QuitRequested()
 			return false;
 	}
 
-	be_app->PostMessage(B_QUIT_REQUESTED);
 	return true;
 }
 

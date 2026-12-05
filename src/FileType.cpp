@@ -88,6 +88,7 @@ const Match kNames[] = {
 const Match kExtensions[] = {
 	{"txt", FILE_TEXT}, {"text", FILE_TEXT}, {"log", FILE_TEXT},
 	{"md", FILE_MARKDOWN}, {"markdown", FILE_MARKDOWN},
+	{"mdown", FILE_MARKDOWN}, {"mkd", FILE_MARKDOWN},
 	{"rtf", FILE_RTF}, {"pdf", FILE_PDF},
 	{"png", FILE_PICTURE}, {"jpg", FILE_PICTURE}, {"jpeg", FILE_PICTURE},
 	{"gif", FILE_PICTURE}, {"bmp", FILE_PICTURE}, {"webp", FILE_PICTURE},

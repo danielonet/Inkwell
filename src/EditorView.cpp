@@ -7,7 +7,6 @@
 #include "EditorView.h"
 
 #include <string.h>
-#include <strings.h>
 
 #include <string>
 
@@ -780,37 +779,6 @@ EditorText::MessageReceived(BMessage* message)
 // #pragma mark - EditorView
 
 
-static bool
-HasExtension(const char* name, const char* const* extensions)
-{
-	const char* dot = strrchr(name, '.');
-	if (dot == NULL)
-		return false;
-	for (int32 i = 0; extensions[i] != NULL; i++) {
-		if (strcasecmp(dot, extensions[i]) == 0)
-			return true;
-	}
-	return false;
-}
-
-
-static bool
-IsMarkdownName(const char* name)
-{
-	static const char* const kExtensions[]
-		= {".md", ".markdown", ".mdown", ".mkd", NULL};
-	return HasExtension(name, kExtensions);
-}
-
-
-static bool
-IsRtfName(const char* name)
-{
-	static const char* const kExtensions[] = {".rtf", NULL};
-	return HasExtension(name, kExtensions);
-}
-
-
 EditorView::EditorView(const entry_ref& ref)
 	:
 	BView(ref.name, B_FRAME_EVENTS),
@@ -825,7 +793,7 @@ EditorView::EditorView(const entry_ref& ref)
 	fReadOnly(false),
 	fPreviewRunner(NULL)
 {
-	if (IsRtfName(ref.name)) {
+	if (fType == FILE_RTF) {
 		fRich = new RichTextView("rich text");
 		BLayoutBuilder::Group<>(this, B_VERTICAL, 0).Add(fRich);
 		return;
@@ -841,7 +809,7 @@ EditorView::EditorView(const entry_ref& ref)
 	fTextScroll = new BScrollView("editor scroll", fText,
 		B_WILL_DRAW | B_FRAME_EVENTS, false, true, B_FANCY_BORDER);
 
-	if (IsMarkdownName(ref.name)) {
+	if (fType == FILE_MARKDOWN) {
 		fPreview = new MarkdownView("preview");
 		BPath folder(&ref);
 		if (folder.GetParent(&folder) == B_OK)
@@ -1048,7 +1016,9 @@ EditorView::Load()
 		ssize_t read = file.Read(&buffer[0], static_cast<size_t>(size));
 		if (read < 0)
 			return static_cast<status_t>(read);
-		buffer.resize(static_cast<size_t>(read));
+		// Saving a file that was read in part would cut it short.
+		if (static_cast<off_t>(read) != size)
+			return B_IO_ERROR;
 	}
 
 	if (fRich != NULL) {
@@ -1137,7 +1107,7 @@ EditorView::Save()
 	if (fReadOnly)
 		return B_READ_ONLY;
 
-	// Get the content first: the file is only emptied once it is at hand.
+	// Get the content first, before the file is touched.
 	std::string rich;
 	int32 version = 0;
 	if (fRich != NULL) {
@@ -1146,18 +1116,33 @@ EditorView::Save()
 			return status;
 	}
 
-	BFile file(&fRef, B_WRITE_ONLY | B_CREATE_FILE | B_ERASE_FILE);
+	const char* data = fRich != NULL ? rich.data() : fText->Text();
+	size_t length = fRich != NULL ? rich.size() : static_cast<size_t>(fText->TextLength());
+
+	BFile file(&fRef, B_WRITE_ONLY | B_CREATE_FILE);
 	status_t status = file.InitCheck();
 	if (status != B_OK)
 		return status;
 
-	const char* data = fRich != NULL ? rich.data() : fText->Text();
-	size_t length = fRich != NULL ? rich.size() : static_cast<size_t>(fText->TextLength());
+	// Room first: a full disk must not cost what the file holds now.
+	off_t oldSize;
+	status = file.GetSize(&oldSize);
+	if (status != B_OK)
+		return status;
+	if (static_cast<off_t>(length) > oldSize) {
+		status = file.SetSize(length);
+		if (status != B_OK)
+			return status;
+	}
+
 	ssize_t written = file.Write(data, length);
 	if (written < 0)
 		return static_cast<status_t>(written);
 	if (static_cast<size_t>(written) != length)
 		return B_IO_ERROR;
+	status = file.SetSize(length);
+	if (status != B_OK)
+		return status;
 
 	if (fRich != NULL)
 		fRich->SetSaved(version);

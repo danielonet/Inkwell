@@ -50,6 +50,44 @@ NewLine(std::string& out, int depth)
 // #pragma mark - JSON
 
 
+// Past the digits at `i`.
+size_t
+DigitsEnd(const std::string& text, size_t i)
+{
+	while (i < text.size() && isdigit(static_cast<unsigned char>(text[i])))
+		i++;
+	return i;
+}
+
+
+bool
+IsJsonNumber(const std::string& word)
+{
+	size_t i = !word.empty() && word[0] == '-' ? 1 : 0;
+	size_t end = DigitsEnd(word, i);
+	// No leading zeros.
+	if (end == i || (word[i] == '0' && end > i + 1))
+		return false;
+	i = end;
+	if (i < word.size() && word[i] == '.') {
+		end = DigitsEnd(word, i + 1);
+		if (end == i + 1)
+			return false;
+		i = end;
+	}
+	if (i < word.size() && (word[i] == 'e' || word[i] == 'E')) {
+		i++;
+		if (i < word.size() && (word[i] == '+' || word[i] == '-'))
+			i++;
+		end = DigitsEnd(word, i);
+		if (end == i)
+			return false;
+		i = end;
+	}
+	return i == word.size();
+}
+
+
 // Copies tokens, replacing the white space between them. Comments (jsonc)
 // are kept.
 struct Json {
@@ -138,10 +176,7 @@ struct Json {
 			at++;
 		}
 		std::string word = text.substr(start, at - start);
-		bool number = !word.empty() && (isdigit(static_cast<unsigned char>(word[0]))
-			|| (word[0] == '-' && word.size() > 1
-				&& isdigit(static_cast<unsigned char>(word[1]))));
-		if (!number && word != "true" && word != "false" && word != "null") {
+		if (!IsJsonNumber(word) && word != "true" && word != "false" && word != "null") {
 			at = start;
 			return false;
 		}

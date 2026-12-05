@@ -133,6 +133,11 @@ main()
 	Broken(FILE_JSON, "{\"a\": tru}", 1);
 	Broken(FILE_JSON, "[1, 2", 1);
 	Broken(FILE_JSON, "{} {}", 1);
+	Pretty(FILE_JSON, "[0,-0.5,1e+10,2E-3]", "[\n\t0,\n\t-0.5,\n\t1e+10,\n\t2E-3\n]\n");
+	const char* const badNumbers[] = {"[01]", "[1.2.3]", "[1.]", "[1e]", "[-]", "[--1]", "[+1]",
+		"[.5]", "[1x]"};
+	for (size_t i = 0; i < sizeof(badNumbers) / sizeof(badNumbers[0]); i++)
+		Broken(FILE_JSON, badNumbers[i], 1);
 
 	Pretty(FILE_XML, "<?xml version=\"1.0\"?><a x=\">\"><!-- c --><b>t <i>x</i></b>"
 		"<c/><d></d></a>",

@@ -59,6 +59,8 @@ main()
 	Name("app.test.ts", FILE_TYPESCRIPT);
 	Name("analysis.R", FILE_R);
 	Name("notes.md", FILE_MARKDOWN);
+	Name("notes.mdown", FILE_MARKDOWN);
+	Name("notes.MKD", FILE_MARKDOWN);
 	Name("letter.rtf", FILE_RTF);
 	Name("source.tar.gz", FILE_ARCHIVE);
 	Name("Inkwell.rdef", FILE_RDEF);
