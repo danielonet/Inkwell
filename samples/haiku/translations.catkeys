@@ -1,0 +1,4 @@
+1	german	application/x-vnd.Example-Hello	1234567890
+Open file…	MainWindow		Datei öffnen…
+Quit	MainWindow		Beenden
+Yes, save	MainWindow	a button	Ja, speichern

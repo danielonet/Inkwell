@@ -196,6 +196,31 @@ main()
 		}
 	}
 
+	Expect(FILE_JAM, "# c\nif $(X) { }", "$(X)", SYNTAX_VARIABLE);
+	Expect(FILE_PACKAGE_INFO, "# c\nsource-urls \"u\"", "source-urls", SYNTAX_KEY);
+	Expect(FILE_PACKAGE_INFO, "name \"two\nlines\"", "lines\"", SYNTAX_STRING);
+	Expect(FILE_CATKEYS, "1\tenglish\nOpen, now\tMenu", "Menu", SYNTAX_TEXT);
+	Expect(FILE_YAB, "REM note\nPRINT \"a\" // b", "REM note", SYNTAX_COMMENT);
+	Expect(FILE_YAB, "REM note\nPRINT \"a\" // b", "PRINT", SYNTAX_KEYWORD);
+	Expect(FILE_REZ, "resource 'STR ' (1)", "resource", SYNTAX_KEYWORD);
+	Expect(FILE_ASSEMBLY, "MOV eax, 1 ; note", "; note", SYNTAX_COMMENT);
+	Expect(FILE_LEX_YACC, "%token A\nreturn A;", "return", SYNTAX_KEYWORD);
+	Expect(FILE_M4, "dnl note\nAC_INIT", "dnl note", SYNTAX_COMMENT);
+	Expect(FILE_AWK, "BEGIN { print $1 }", "$1", SYNTAX_VARIABLE);
+	Expect(FILE_TCL, "set a $b", "set", SYNTAX_KEYWORD);
+	Expect(FILE_PO, "# c\nmsgid \"Open\"", "msgid", SYNTAX_KEYWORD);
+	const char* tex = "\\section{A} 5\\% more % note\n@book{k,";
+	Expect(FILE_TEX, tex, "\\section", SYNTAX_KEYWORD);
+	Expect(FILE_TEX, tex, "more", SYNTAX_TEXT);
+	Expect(FILE_TEX, tex, "% note", SYNTAX_COMMENT);
+	Expect(FILE_TEX, tex, "@book", SYNTAX_DIRECTIVE);
+	Expect(FILE_CALENDAR, "BEGIN:VEVENT\nSUMMARY:x\n y:z", "SUMMARY", SYNTAX_KEY);
+	Expect(FILE_VCARD, "TEL;TYPE=home:1", "TEL", SYNTAX_KEY);
+	const char* mail = "Subject: Hi\n\nNote: body\n> quoted";
+	Expect(FILE_EMAIL, mail, "Subject", SYNTAX_KEY);
+	Expect(FILE_EMAIL, mail, "Note", SYNTAX_TEXT);
+	Expect(FILE_EMAIL, mail, "> quoted", SYNTAX_COMMENT);
+
 	// Long files stay quick, even awkward ones.
 	const char* lines[] = {"int x = foo(\"bar\"); // baz\n", "\"a\"      \n",
 		"a: b\n", "x << y\n", "<a b='c'>\n", "p: v "};

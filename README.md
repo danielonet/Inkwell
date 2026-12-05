@@ -36,7 +36,7 @@
 | | |
 |---|---|
 | 📂 **Files and folders** | Open one file or several, or a whole folder. The sidebar loads folders lazily, follows changes on disk and shows an icon for each kind of file, as the tabs do. Hidden (dot) files appear with View ▸ Show hidden files. |
-| 🗂️ **Tabs** | Every file opens in a tab, closed with its × or a middle click. Unsaved changes are marked and prompted for. |
+| 🗂️ **Tabs** | Every file opens in a tab, closed with its × or a middle click. Unsaved changes are marked and prompted for. A file is only open once: opening it again, also through a link, shows its tab. If another program changes it, Inkwell asks whether to load it again. |
 | 🖍️ **Syntax colors** | Code, scripts and data files such as C++, Python, shell, JSON, YAML and XML are colored to match the theme. |
 | 🧹 **Tidy up** | Right-click a tab to prettify JSON or XML or to indent with tabs or spaces. Indentation that breaks YAML, Makefiles or Python is underlined in red. |
 | 📝 **Markdown** | Live preview with tables, quotes, task lists, syntax-colored code, Mermaid diagrams and simple HTML. Web and mail links open in the preferred app, relative links open in a new tab. |
@@ -61,9 +61,23 @@ make
 
 You can also name files to open: `./objects.*/Inkwell notes.md todo.txt`
 
-To try the features by hand, open the files in [samples/](samples/). A
-packaged install has them in `~/config/data/Inkwell/samples/`; copy them
-elsewhere before editing, because packaged files are read-only.
+To try the features by hand, open the files in [samples/](samples/), sorted into
+`documents`, `code`, `scripts`, `data`, `haiku`, `mail-and-contacts` and
+`beos-type`. A packaged install has them in `~/config/data/Inkwell/samples/`;
+copy them elsewhere before editing, because packaged files are read-only. In the
+copy, run `sh beos-type/set-beos-types.sh` to give the `beos-type-*` samples
+their file type attribute.
+
+From another computer, one command copies the samples to a Haiku machine over
+ssh and sets those attributes:
+
+```sh
+tools/copy-samples-to-vm.sh user@host
+```
+
+It copies to `Inkwell-samples` on the Haiku desktop, or to a folder named as a
+second argument. If the folder exists, it stops unless you add `--replace`
+first.
 
 Installation, usage and troubleshooting are covered in
 [doc/building-on-haiku.md](doc/building-on-haiku.md).
@@ -101,13 +115,19 @@ tells its server your address and that you opened the file.
 
 ### Syntax colors
 
-Source code, scripts and data files are colored according to their type, which
-comes from the name or the `#!` line: C and C++, Python, JavaScript, TypeScript,
-Java, C#, Go, Rust, PHP, Ruby, Swift, Kotlin, Lua, Perl, R, SQL, HTML, CSS,
-shell, PowerShell, batch files, Makefiles, CMake, Dockerfiles, JSON, XML, YAML,
-TOML, INI, CSV, diffs, and Haiku's `.rdef` and recipes. It is a reading aid, not
-a parser, so unusual constructs may be colored wrongly. Files over 512 KiB stay
-plain. Switch it with **View ▸ Syntax colors**.
+Source code, scripts and data files are colored according to their type: C and
+C++, Python, JavaScript, TypeScript, Java, C#, Go, Rust, PHP, Ruby, Swift,
+Kotlin, Lua, Perl, R, SQL, HTML, CSS, shell, PowerShell, batch files, Makefiles,
+CMake, Dockerfiles, JSON, XML, YAML, TOML, INI, CSV and diffs. Of Haiku's own and
+related formats: `.rdef`, recipes, Jamfiles, `.PackageInfo`, `.catkeys`, yab,
+Rez, assembly, lex and yacc, Autotools, awk, Tcl, `.po`, TeX, calendar, contact
+and mail files. It is a reading aid, not a parser, so unusual constructs may be
+colored wrongly. Files over 512 KiB stay plain. Switch it with
+**View ▸ Syntax colors**.
+
+The type comes from the name. If the name says nothing, Inkwell uses the file's
+`BEOS:TYPE` attribute, or the `#!` line of a script without an extension. A `.r`
+file counts as Rez rather than R if its attribute or its contents say so.
 
 ### Layout and indentation
 
@@ -119,7 +139,9 @@ Right-click the tab of a text file:
   is not well formed, nothing changes and the line of the mistake is named.
 - **Indent with tabs** and **Indent with spaces** convert the indentation at the
   start of lines. YAML does not allow tabs, and Makefile recipes need them, so
-  the choice that would break the file is greyed out.
+  the choice that would break the file is greyed out. CSV, diffs, catalogs,
+  calendar, contact and mail files offer neither: there the indentation is part
+  of the contents.
 - **Fix indentation** repairs what is underlined in YAML, Makefiles and Python.
 
 A red squiggle marks a tab used for indentation in YAML, a Makefile recipe line
@@ -205,6 +227,7 @@ make -C tests coverage
 | `doc/` | Installation, build and usage guide |
 | `dictionaries/` | Bundled en_US Hunspell dictionary and its license |
 | `samples/` | Files for checking the app by hand |
+| `tools/` | Helper scripts, such as copying the samples to a Haiku machine |
 | `artwork/` | Painted icon PNGs, the welcome picture `splash.jpg`, and `make_icon.py`, which generates the vector (HVIF) app icon |
 | `packaging/` | Draft HaikuPorts recipe |
 | `locales/` | Translation catalogs (`.catkeys`), added later |

@@ -28,6 +28,7 @@ public:
 	virtual	void				MessageReceived(BMessage* message);
 	virtual	bool				QuitRequested();
 	virtual	void				MenusBeginning();
+	virtual	void				WindowActivated(bool active);
 
 private:
 			BMenuBar*			_BuildMenuBar();
@@ -40,6 +41,7 @@ private:
 			void				_SetSidebarShown(bool show);
 			void				_UpdateViewControls();
 			void				_SaveCurrent();
+			void				_CheckDisk();
 			void				_CloseTab(int32 index);
 			void				_ShowTabMenu(int32 index, BPoint where);
 			void				_Tidy(int32 index, uint32 command,

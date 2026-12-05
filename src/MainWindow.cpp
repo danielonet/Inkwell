@@ -22,6 +22,7 @@
 #include <MenuBar.h>
 #include <MenuItem.h>
 #include <Mime.h>
+#include <Node.h>
 #include <Path.h>
 #include <PopUpMenu.h>
 #include <Roster.h>
@@ -67,7 +68,8 @@ enum {
 	MSG_SET_THEME		= 'sthm',
 	MSG_TOGGLE_SPELL	= 'tgsp',
 	MSG_SET_LANGUAGE	= 'stlg',
-	MSG_REDO			= 'redo'
+	MSG_REDO			= 'redo',
+	MSG_CHECK_DISK		= 'ckdk'
 };
 
 
@@ -467,8 +469,13 @@ MainWindow::MessageReceived(BMessage* message)
 			EditorView* editor = _CurrentEditor();
 			if (editor != NULL)
 				editor->FocusVisiblePane();
+			_CheckDisk();
 			break;
 		}
+
+		case MSG_CHECK_DISK:
+			_CheckDisk();
+			break;
 
 		case MSG_SET_THEME:
 		{
@@ -569,6 +576,16 @@ MainWindow::QuitRequested()
 	}
 
 	return true;
+}
+
+
+// Coming back from another program may mean it changed the file on show.
+void
+MainWindow::WindowActivated(bool active)
+{
+	BWindow::WindowActivated(active);
+	if (active)
+		PostMessage(MSG_CHECK_DISK);
 }
 
 
@@ -765,7 +782,7 @@ static bool
 IsBinaryFile(const entry_ref& ref)
 {
 	BEntry entry(&ref, true);
-	if (!entry.IsFile() || FileTypeForName(ref.name) == FILE_RTF)
+	if (!entry.IsFile() || FileIcons::TypeOf(ref) == FILE_RTF)
 		return false;
 	BFile file(&entry, B_READ_ONLY);
 	if (file.InitCheck() != B_OK)
@@ -776,14 +793,32 @@ IsBinaryFile(const entry_ref& ref)
 }
 
 
+// Whether both name one file, also by way of a link.
+static bool
+IsSameFile(const entry_ref& first, const entry_ref& second)
+{
+	if (first == second)
+		return true;
+	BEntry firstEntry(&first, true);
+	BEntry secondEntry(&second, true);
+	node_ref firstNode;
+	node_ref secondNode;
+	return firstEntry.GetNodeRef(&firstNode) == B_OK
+		&& secondEntry.GetNodeRef(&secondNode) == B_OK
+		&& firstNode == secondNode;
+}
+
+
 void
 MainWindow::_OpenFile(const entry_ref& ref, bool unsupportedAccepted)
 {
 	// Already open? Just switch to it.
 	for (int32 i = 0; i < fTabView->CountTabs(); i++) {
 		const EditorView* editor = dynamic_cast<EditorView*>(fTabView->TabAt(i)->View());
-		if (editor != NULL && editor->Ref() == ref) {
+		if (editor != NULL && IsSameFile(editor->Ref(), ref)) {
 			fTabView->Select(i);
+			fTabView->Invalidate();
+			Activate();
 			return;
 		}
 	}
@@ -949,6 +984,42 @@ MainWindow::_SaveCurrent()
 			B_TRANSLATE("Could not save the file."), B_TRANSLATE("OK"),
 			NULL, NULL, B_WIDTH_AS_USUAL, B_STOP_ALERT);
 		alert->Go();
+	}
+}
+
+
+// Offers to load the current tab's file again if it has changed on disk.
+void
+MainWindow::_CheckDisk()
+{
+	EditorView* editor = _CurrentEditor();
+	if (editor == NULL)
+		return;
+	bool modified = editor->CheckModified();
+	if (!editor->CheckDiskChange())
+		return;
+
+	BString text;
+	text.SetToFormat(B_TRANSLATE("\"%s\" has changed on the disk. Load it "
+		"from the disk?"), editor->Ref().name);
+	if (modified)
+		text << "\n\n" << B_TRANSLATE("Your unsaved changes will be lost.");
+
+	BAlert* alert = new BAlert(B_TRANSLATE("File changed"), text.String(),
+		B_TRANSLATE("No"), B_TRANSLATE("Yes"), NULL, B_WIDTH_AS_USUAL,
+		B_WARNING_ALERT);
+	alert->SetShortcut(0, B_ESCAPE);
+	// Enter alone must not throw away changes.
+	if (modified)
+		alert->SetDefaultButton(alert->ButtonAt(0));
+
+	if (alert->Go() != 1) {
+		editor->MarkModified();
+		return;
+	}
+	if (editor->Reload() != B_OK) {
+		editor->MarkModified();
+		ShowError(B_TRANSLATE("Could not open the file."));
 	}
 }
 

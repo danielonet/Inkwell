@@ -1,0 +1,3 @@
+#!/bin/sh
+# Plain text by attribute; the first line says more.
+echo "hello $USER"

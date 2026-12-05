@@ -30,6 +30,10 @@ enum FileType {
 	FILE_TYPESCRIPT, FILE_JAVA, FILE_HTML, FILE_CSS, FILE_CSHARP, FILE_GO,
 	FILE_RUST, FILE_PHP, FILE_RUBY, FILE_SQL, FILE_KOTLIN, FILE_SWIFT,
 	FILE_LUA, FILE_PERL, FILE_R,
+	// Haiku's own and further text formats
+	FILE_JAM, FILE_PACKAGE_INFO, FILE_CATKEYS, FILE_YAB, FILE_REZ,
+	FILE_ASSEMBLY, FILE_LEX_YACC, FILE_M4, FILE_AWK, FILE_TCL, FILE_PO,
+	FILE_TEX, FILE_CALENDAR, FILE_VCARD, FILE_EMAIL,
 
 	FILE_TYPE_COUNT
 };
@@ -62,8 +66,15 @@ FileType			FileTypeForName(const char* name);
 /*! From a "#!" line; FILE_UNKNOWN if it is not one. */
 FileType			FileTypeForFirstLine(const std::string& line);
 
-/*! Whether the first line is worth reading: no extension and an unknown name. */
-bool				FileTypeNeedsFirstLine(const char* name);
+/*! From a MIME type as kept in BEOS:TYPE; FILE_UNKNOWN if it says nothing. */
+FileType			FileTypeForMime(const std::string& mime);
+
+/*! Whether the name leaves the type open, so that DetectFileType() needs more. */
+bool				FileTypeNeedsContents(const char* name);
+
+/*! By name, then by `mime` and the start of the file; either may be empty. */
+FileType			DetectFileType(const char* name, const std::string& mime,
+						const std::string& start);
 
 const FileTypeInfo&	InfoFor(FileType type);
 

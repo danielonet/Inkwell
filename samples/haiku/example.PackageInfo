@@ -1,0 +1,20 @@
+# Package information, as read by the "package" tool.
+name			hello
+version			1.0-1
+architecture	x86_64
+summary			"Says hello"
+description		"A small example.
+This description runs over two lines."
+packager		"Ada Example <ada@example.com>"
+vendor			"Example"
+licenses		{ "MIT" }
+copyrights		{ "2026 Ada Example" }
+provides {
+	hello = 1.0-1
+	cmd:hello = 1.0
+}
+requires {
+	haiku >= r1~beta6
+}
+urls			{ "https://example.com" }
+source-urls		{ "https://example.com/hello.tar.gz" }

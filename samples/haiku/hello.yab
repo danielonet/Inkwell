@@ -1,0 +1,13 @@
+#!/boot/system/bin/yab
+REM A small yab program.
+// Another kind of comment.
+name$ = "Haiku"
+for i = 1 to 3
+	print "Hello, " + name$, i
+next i
+
+sub greet(who$)
+	if who$ <> "" then
+		print "Hi " + who$
+	endif
+end sub

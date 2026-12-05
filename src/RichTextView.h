@@ -42,6 +42,7 @@ public:
 			bool				IsModified() const { return fModified; }
 	/*! Asks the page, in case a change has not been reported yet. */
 			bool				CheckModified();
+			void				MarkModified() { _SetModified(true); }
 
 	/*! Gets MSG_MODIFIED_CHANGED, MSG_LINK_CLICKED and MSG_SPELLING_CHANGED. */
 			void				SetNotifyTarget(const BMessenger& target);

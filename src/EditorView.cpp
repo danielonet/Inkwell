@@ -8,6 +8,7 @@
 
 #include <string.h>
 
+#include <functional>
 #include <string>
 
 #include <Catalog.h>
@@ -779,6 +780,32 @@ EditorText::MessageReceived(BMessage* message)
 // #pragma mark - EditorView
 
 
+static status_t
+ReadContents(const entry_ref& ref, std::string& contents)
+{
+	BFile file(&ref, B_READ_ONLY);
+	status_t status = file.InitCheck();
+	if (status != B_OK)
+		return status;
+
+	off_t size;
+	status = file.GetSize(&size);
+	if (status != B_OK)
+		return status;
+
+	contents.assign(static_cast<size_t>(size), '\0');
+	if (size > 0) {
+		ssize_t read = file.Read(&contents[0], static_cast<size_t>(size));
+		if (read < 0)
+			return static_cast<status_t>(read);
+		// Saving a file that was read in part would cut it short.
+		if (static_cast<off_t>(read) != size)
+			return B_IO_ERROR;
+	}
+	return B_OK;
+}
+
+
 EditorView::EditorView(const entry_ref& ref)
 	:
 	BView(ref.name, B_FRAME_EVENTS),
@@ -791,7 +818,8 @@ EditorView::EditorView(const entry_ref& ref)
 	fSplit(NULL),
 	fMode(VIEW_EDITOR),
 	fReadOnly(false),
-	fPreviewRunner(NULL)
+	fPreviewRunner(NULL),
+	fDiskHash(0)
 {
 	if (fType == FILE_RTF) {
 		fRich = new RichTextView("rich text");
@@ -933,8 +961,11 @@ void
 EditorView::UpdateSpelling()
 {
 	const SpellService& service = SpellService::Instance();
-	bool active = !fReadOnly && service.IsEnabled()
-		&& SpellService::IsProseFile(fRef.name)
+	// A name that says nothing leaves it to the type found otherwise.
+	bool prose = SpellService::IsProseFile(fRef.name)
+		|| (FileTypeForName(fRef.name) == FILE_UNKNOWN
+			&& (fType == FILE_TEXT || fType == FILE_MARKDOWN || fType == FILE_RTF));
+	bool active = !fReadOnly && service.IsEnabled() && prose
 		&& service.Dictionary() != NULL;
 	if (fRich != NULL)
 		fRich->SetSpellChecking(active);
@@ -1001,25 +1032,10 @@ EditorView::_UpdatePreview()
 status_t
 EditorView::Load()
 {
-	BFile file(&fRef, B_READ_ONLY);
-	status_t status = file.InitCheck();
+	std::string buffer;
+	status_t status = ReadContents(fRef, buffer);
 	if (status != B_OK)
 		return status;
-
-	off_t size;
-	status = file.GetSize(&size);
-	if (status != B_OK)
-		return status;
-
-	std::string buffer(static_cast<size_t>(size), '\0');
-	if (size > 0) {
-		ssize_t read = file.Read(&buffer[0], static_cast<size_t>(size));
-		if (read < 0)
-			return static_cast<status_t>(read);
-		// Saving a file that was read in part would cut it short.
-		if (static_cast<off_t>(read) != size)
-			return B_IO_ERROR;
-	}
 
 	if (fRich != NULL) {
 		status = fRich->Load(buffer);
@@ -1029,6 +1045,7 @@ EditorView::Load()
 		fText->SetText(buffer.c_str(), static_cast<int32>(buffer.size()));
 		fText->SetModified(false);
 	}
+	fDiskHash = std::hash<std::string>()(buffer);
 
 	_UpdatePreview();
 	UpdateSpelling();
@@ -1143,10 +1160,63 @@ EditorView::Save()
 	status = file.SetSize(length);
 	if (status != B_OK)
 		return status;
+	fDiskHash = std::hash<std::string>()(std::string(data, length));
 
 	if (fRich != NULL)
 		fRich->SetSaved(version);
 	else
 		fText->SetModified(false);
 	return B_OK;
+}
+
+
+// Compares contents, not times: rewriting the same text is no change. A file
+// that is gone or unreadable is left alone; saving writes it again.
+bool
+EditorView::CheckDiskChange()
+{
+	std::string contents;
+	if (ReadContents(fRef, contents) != B_OK)
+		return false;
+	size_t hash = std::hash<std::string>()(contents);
+	if (hash == fDiskHash)
+		return false;
+	fDiskHash = hash;
+	return true;
+}
+
+
+status_t
+EditorView::Reload()
+{
+	if (fText == NULL)
+		return Load();
+
+	int32 start;
+	int32 end;
+	fText->GetSelection(&start, &end);
+	int32 line = fText->LineAt(start);
+	BPoint scrolled = fText->Bounds().LeftTop();
+
+	status_t status = Load();
+	if (status != B_OK)
+		return status;
+
+	// Undo steps of the old text do not fit the new one.
+	fText->SetDoesUndo(false);
+	fText->SetDoesUndo(true);
+	fText->GoToLine(line);
+	fText->ScrollTo(scrolled);
+	fText->ScrollToSelection();
+	return B_OK;
+}
+
+
+void
+EditorView::MarkModified()
+{
+	if (fRich != NULL)
+		fRich->MarkModified();
+	else if (!fReadOnly)
+		fText->SetModified(true);
 }

@@ -11,7 +11,9 @@
 #include <Entry.h>
 #include <FindDirectory.h>
 #include <Messenger.h>
+#include <Mime.h>
 #include <Path.h>
+#include <Roster.h>
 #include <String.h>
 #include <WebPage.h>
 
@@ -34,6 +36,7 @@ public:
 	// window's thread runs and can ask for a page.
 	virtual void ReadyToRun()
 	{
+		_RegisterApp();
 		_UseCacheFolder();
 		BWebPage::InitializeOnce();
 		BWebPage::SetCacheModel(B_WEBKIT_CACHE_MODEL_DOCUMENT_VIEWER);
@@ -81,6 +84,21 @@ public:
 	}
 
 private:
+	// Haiku keeps what an application registered first, also after an update.
+	// Registering again brings Tracker's "Open with" up to this version's file
+	// types. It does not wait for the answer.
+	void _RegisterApp()
+	{
+		app_info app;
+		if (GetAppInfo(&app) != B_OK)
+			return;
+		BPath path(&app.ref);
+		if (path.InitCheck() == B_OK) {
+			create_app_meta_mime(path.Path(), false, false,
+				B_UPDATE_MIME_INFO_FORCE_UPDATE_ALL);
+		}
+	}
+
 	// WebKit writes its cookie database into the current folder, which must
 	// not be wherever the user happened to start Inkwell from.
 	void _UseCacheFolder()

@@ -176,6 +176,13 @@ public:
 			status_t			Load();
 			status_t			Save();
 
+	/*! Whether the file on disk now holds something new. Says so once. */
+			bool				CheckDiskChange();
+	/*! Loads the file again, staying near the same place in the text. */
+			status_t			Reload();
+	/*! For a document that differs from its file without having been edited. */
+			void				MarkModified();
+
 private:
 			void				_SchedulePreviewUpdate();
 			void				_UpdatePreview();
@@ -193,6 +200,7 @@ private:
 			ViewMode			fMode;
 			bool				fReadOnly;
 			BMessageRunner*		fPreviewRunner;
+			size_t				fDiskHash;		// of the file as last seen
 };
 
 

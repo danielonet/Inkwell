@@ -18,7 +18,7 @@ class BView;
 // drawing state is left as it was.
 namespace FileIcons {
 
-/*! By name; a script without an extension by its "#!" line. */
+/*! By name, else by the BEOS:TYPE attribute and the contents. */
 FileType	TypeOf(const entry_ref& ref);
 
 /*! Of an icon beside text in the view's font; icons are wider than high. */

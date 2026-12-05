@@ -185,6 +185,11 @@ main()
 		"if a:\n    b\n    c\nif d:\n    e\n", "Python repaired");
 	Same(Problems(FILE_JSON, "{\n\t1}"), "", "tabs are fine elsewhere");
 
+	assert(tidy::CanIndentWithTabs(FILE_JAM) && tidy::CanIndentWithSpaces(FILE_JAM));
+	const FileType exact[] = {FILE_CATKEYS, FILE_CALENDAR, FILE_VCARD, FILE_EMAIL};
+	for (size_t i = 0; i < sizeof(exact) / sizeof(exact[0]); i++)
+		assert(!tidy::CanIndentWithTabs(exact[i]) && !tidy::CanIndentWithSpaces(exact[i]));
+
 	// Random input must neither crash nor lose anything but white space.
 	const char* pieces = "{}[]<>/!?-\"':,= \t\n\r|#\\abtrue12";
 	srand(2);

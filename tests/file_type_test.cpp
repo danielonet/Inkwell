@@ -37,6 +37,20 @@ Line(const char* line, FileType expected)
 }
 
 
+static void
+Mime(const char* mime, FileType expected)
+{
+	Check(FileTypeForMime(mime) == expected, "MIME type", mime);
+}
+
+
+static void
+Detect(const char* name, const char* mime, const char* start, FileType expected)
+{
+	Check(DetectFileType(name, mime, start) == expected, "detection", name);
+}
+
+
 int
 main()
 {
@@ -86,9 +100,58 @@ main()
 	Line("#!/usr/bin/env", FILE_UNKNOWN);
 	Line("# a comment", FILE_UNKNOWN);
 
-	Check(FileTypeNeedsFirstLine("configure"), "needs first line", "configure");
-	Check(!FileTypeNeedsFirstLine("Makefile"), "needs first line", "Makefile");
-	Check(!FileTypeNeedsFirstLine("a.qqq"), "needs first line", "a.qqq");
+	Name("Jamfile", FILE_JAM);
+	Name("rules.jam", FILE_JAM);
+	Name(".PackageInfo", FILE_PACKAGE_INFO);
+	Name("example.PackageInfo", FILE_PACKAGE_INFO);
+	Name("de.catkeys", FILE_CATKEYS);
+	Name("hello.yab", FILE_YAB);
+	Name("boot.S", FILE_ASSEMBLY);
+	Name("scan.l", FILE_LEX_YACC);
+	Name("parse.y", FILE_LEX_YACC);
+	Name("configure.ac", FILE_M4);
+	Name("Makefile.am", FILE_MAKEFILE);
+	Name("Makefile.in", FILE_MAKEFILE);
+	Name("words.awk", FILE_AWK);
+	Name("window.tcl", FILE_TCL);
+	Name("de.po", FILE_PO);
+	Name("letter.tex", FILE_TEX);
+	Name("party.ics", FILE_CALENDAR);
+	Name("ada.vcf", FILE_VCARD);
+	Name("hello.eml", FILE_EMAIL);
+
+	Mime("text/plain", FILE_TEXT);
+	Mime("TEXT/X-vnd.Be.ResourceDef", FILE_RDEF);
+	Mime("text/x-email", FILE_EMAIL);
+	Mime("text/x-jamfile", FILE_JAM);
+	Mime("text/x-source-code", FILE_CPP);
+	Mime("text/x-something-new", FILE_TEXT);
+	Mime("image/png", FILE_PICTURE);
+	Mime("application/octet-stream", FILE_UNKNOWN);
+	Mime("", FILE_UNKNOWN);
+
+	// The name wins over the attribute, which counts when the name says nothing.
+	Detect("main.py", "text/plain", "", FILE_PYTHON);
+	Detect("notes", "text/markdown", "# Title", FILE_MARKDOWN);
+	Detect("notes.qqq", "text/x-patch", "", FILE_DIFF);
+	Detect("Message from Ada", "text/x-email", "", FILE_EMAIL);
+	Detect("letter", "text/rtf", "{\\rtf1 x}", FILE_RTF);
+	Detect("letter", "text/rtf", "not rich", FILE_UNKNOWN);
+	Detect("tool", "text/plain", "#!/bin/sh\necho", FILE_SHELL);
+	Detect("tool", "text/x-source-code", "#!/usr/bin/env yab\n", FILE_YAB);
+	Detect("tool", "text/x-source-code", "// c\n", FILE_CPP);
+	Detect("tool", "", "#!/usr/bin/awk -f\n", FILE_AWK);
+	Detect("tool.qqq", "", "#!/bin/sh\n", FILE_UNKNOWN);
+	Detect("tool", "text/plain", "words", FILE_TEXT);
+	Detect("tool", "", "words", FILE_UNKNOWN);
+	Detect("stats.r", "text/plain", "x <- 1\ntype <- 'a'\n", FILE_R);
+	Detect("types.r", "", "/* c */\nresource 'STR ' (128) {};\n", FILE_REZ);
+	Detect("app.r", "text/x-rez", "", FILE_REZ);
+
+	Check(FileTypeNeedsContents("configure"), "needs contents", "configure");
+	Check(FileTypeNeedsContents("a.qqq"), "needs contents", "a.qqq");
+	Check(FileTypeNeedsContents("a.r"), "needs contents", "a.r");
+	Check(!FileTypeNeedsContents("Makefile"), "needs contents", "Makefile");
 
 	Check(!LooksBinary("", 0), "binary", "empty");
 	Check(!LooksBinary("hello\n\tworld\r\n", 14), "binary", "plain text");

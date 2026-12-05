@@ -712,17 +712,26 @@ CanPrettify(FileType type)
 }
 
 
+// Whether white space at the start of a line is part of what the file says.
+static bool
+IndentationIsContent(FileType type)
+{
+	return type == FILE_CSV || type == FILE_DIFF || type == FILE_CATKEYS
+		|| type == FILE_CALENDAR || type == FILE_VCARD || type == FILE_EMAIL;
+}
+
+
 bool
 CanIndentWithTabs(FileType type)
 {
-	return type != FILE_YAML && type != FILE_CSV && type != FILE_DIFF;
+	return type != FILE_YAML && !IndentationIsContent(type);
 }
 
 
 bool
 CanIndentWithSpaces(FileType type)
 {
-	return type != FILE_MAKEFILE && type != FILE_CSV && type != FILE_DIFF;
+	return type != FILE_MAKEFILE && !IndentationIsContent(type);
 }
 
 

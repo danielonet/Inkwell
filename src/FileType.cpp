@@ -59,7 +59,23 @@ const FileTypeInfo kInfo[] = {
 	{FILE_SWIFT, "SW", ICON_LABEL, 0xF58A42},
 	{FILE_LUA, "LUA", ICON_LABEL, 0x23238E},
 	{FILE_PERL, "PL", ICON_LABEL, 0x39457E},
-	{FILE_R, "R", ICON_LABEL, 0x276DC3}
+	{FILE_R, "R", ICON_LABEL, 0x276DC3},
+
+	{FILE_JAM, "JAM", ICON_LABEL, 0x8C2F39},
+	{FILE_PACKAGE_INFO, "PKG", ICON_LABEL, 0xE8A317},
+	{FILE_CATKEYS, "CAT", ICON_LABEL, 0x2E7D6B},
+	{FILE_YAB, "YAB", ICON_LABEL, 0x4B4F8C},
+	{FILE_REZ, "REZ", ICON_LABEL, 0x44607A},
+	{FILE_ASSEMBLY, "ASM", ICON_LABEL, 0x4E4E4E},
+	{FILE_LEX_YACC, "LY", ICON_LABEL, 0x7A5230},
+	{FILE_M4, "M4", ICON_LABEL, 0x73572B},
+	{FILE_AWK, "AWK", ICON_LABEL, 0x3F5F45},
+	{FILE_TCL, "TCL", ICON_LABEL, 0xC9D65B},
+	{FILE_PO, "PO", ICON_LABEL, 0x7E3F8F},
+	{FILE_TEX, "TeX", ICON_LABEL, 0x1F5C5C},
+	{FILE_CALENDAR, "CAL", ICON_LABEL, 0xB32D2D},
+	{FILE_VCARD, "VC", ICON_LABEL, 0x2D6A9F},
+	{FILE_EMAIL, "@", ICON_LABEL, 0xF3E9C6}
 };
 
 static_assert(sizeof(kInfo) / sizeof(kInfo[0]) == FILE_TYPE_COUNT,
@@ -81,7 +97,10 @@ const Match kNames[] = {
 	{".env", FILE_INI}, {".gitconfig", FILE_INI},
 	{".editorconfig", FILE_INI},
 	{"readme", FILE_TEXT}, {"license", FILE_TEXT}, {"copying", FILE_TEXT},
-	{"authors", FILE_TEXT}, {"changelog", FILE_TEXT}
+	{"authors", FILE_TEXT}, {"changelog", FILE_TEXT},
+	{"jamfile", FILE_JAM}, {"jambase", FILE_JAM}, {"jamrules", FILE_JAM},
+	{".packageinfo", FILE_PACKAGE_INFO}, {"packageinfo", FILE_PACKAGE_INFO},
+	{"makefile.in", FILE_MAKEFILE}, {"configure.in", FILE_M4}
 };
 
 
@@ -107,11 +126,12 @@ const Match kExtensions[] = {
 	{"properties", FILE_INI}, {"env", FILE_INI},
 	{"toml", FILE_TOML},
 	{"csv", FILE_CSV}, {"tsv", FILE_CSV},
-	{"diff", FILE_DIFF}, {"patch", FILE_DIFF},
-	{"rdef", FILE_RDEF}, {"catkeys", FILE_RDEF},
+	{"diff", FILE_DIFF}, {"patch", FILE_DIFF}, {"patchset", FILE_DIFF},
+	{"rdef", FILE_RDEF}, {"config", FILE_INI},
 
 	{"sh", FILE_SHELL}, {"bash", FILE_SHELL}, {"zsh", FILE_SHELL},
-	{"mk", FILE_MAKEFILE}, {"cmake", FILE_CMAKE},
+	{"mk", FILE_MAKEFILE}, {"mak", FILE_MAKEFILE}, {"am", FILE_MAKEFILE},
+	{"cmake", FILE_CMAKE},
 	{"ps1", FILE_POWERSHELL}, {"psm1", FILE_POWERSHELL},
 	{"bat", FILE_BATCH}, {"cmd", FILE_BATCH},
 	{"recipe", FILE_RECIPE},
@@ -130,7 +150,54 @@ const Match kExtensions[] = {
 	{"php", FILE_PHP}, {"rb", FILE_RUBY}, {"sql", FILE_SQL},
 	{"kt", FILE_KOTLIN}, {"kts", FILE_KOTLIN}, {"swift", FILE_SWIFT},
 	{"lua", FILE_LUA}, {"pl", FILE_PERL}, {"pm", FILE_PERL},
-	{"r", FILE_R}
+	{"r", FILE_R},
+
+	{"jam", FILE_JAM}, {"packageinfo", FILE_PACKAGE_INFO},
+	{"catkeys", FILE_CATKEYS}, {"yab", FILE_YAB},
+	{"s", FILE_ASSEMBLY}, {"asm", FILE_ASSEMBLY}, {"nasm", FILE_ASSEMBLY},
+	{"l", FILE_LEX_YACC}, {"ll", FILE_LEX_YACC}, {"y", FILE_LEX_YACC},
+	{"yy", FILE_LEX_YACC}, {"m4", FILE_M4}, {"ac", FILE_M4},
+	{"awk", FILE_AWK}, {"tcl", FILE_TCL}, {"po", FILE_PO}, {"pot", FILE_PO},
+	{"tex", FILE_TEX}, {"sty", FILE_TEX}, {"bib", FILE_TEX},
+	{"ics", FILE_CALENDAR}, {"ifb", FILE_CALENDAR}, {"ical", FILE_CALENDAR},
+	{"icalendar", FILE_CALENDAR}, {"vcf", FILE_VCARD}, {"vcard", FILE_VCARD},
+	{"eml", FILE_EMAIL}
+};
+
+
+// Haiku's generic type for sources in many languages.
+const char* const kSourceMime = "text/x-source-code";
+
+
+const Match kMimes[] = {
+	{"text/plain", FILE_TEXT}, {kSourceMime, FILE_CPP},
+	{"text/markdown", FILE_MARKDOWN}, {"text/x-markdown", FILE_MARKDOWN},
+	{"text/rtf", FILE_RTF}, {"application/rtf", FILE_RTF},
+	{"application/pdf", FILE_PDF},
+	{"application/zip", FILE_ARCHIVE}, {"application/gzip", FILE_ARCHIVE},
+	{"application/x-tar", FILE_ARCHIVE},
+	{"application/x-vnd.haiku-package", FILE_ARCHIVE},
+
+	{"application/json", FILE_JSON}, {"text/json", FILE_JSON},
+	{"text/xml", FILE_XML}, {"application/xml", FILE_XML},
+	{"text/yaml", FILE_YAML}, {"text/x-yaml", FILE_YAML},
+	{"application/yaml", FILE_YAML}, {"application/x-yaml", FILE_YAML},
+	{"application/toml", FILE_TOML}, {"text/csv", FILE_CSV},
+	{"text/x-patch", FILE_DIFF}, {"text/x-diff", FILE_DIFF},
+	{"text/x-vnd.be.resourcedef", FILE_RDEF},
+
+	{"text/x-shellscript", FILE_SHELL}, {"application/x-shellscript", FILE_SHELL},
+	{"text/x-makefile", FILE_MAKEFILE},
+	{"text/x-python", FILE_PYTHON}, {"text/x-script.python", FILE_PYTHON},
+	{"text/javascript", FILE_JAVASCRIPT}, {"application/javascript", FILE_JAVASCRIPT},
+	{"text/html", FILE_HTML}, {"text/css", FILE_CSS},
+
+	{"text/x-jamfile", FILE_JAM}, {"text/x-rez", FILE_REZ},
+	{"text/x-tex", FILE_TEX}, {"application/x-tex", FILE_TEX},
+	{"text/calendar", FILE_CALENDAR},
+	{"text/vcard", FILE_VCARD}, {"text/x-vcard", FILE_VCARD},
+	{"text/x-email", FILE_EMAIL}, {"text/x-partial-email", FILE_EMAIL},
+	{"text/x-vnd.be-maildraft", FILE_EMAIL}, {"message/rfc822", FILE_EMAIL}
 };
 
 
@@ -153,6 +220,24 @@ Find(const Match (&table)[N], const std::string& text)
 			return table[i].type;
 	}
 	return FILE_UNKNOWN;
+}
+
+
+// Whether the start of an ".r" file shows resources rather than the R language.
+bool
+LooksLikeRez(const std::string& start)
+{
+	const char* const kLineStarts[] = {"resource '", "type '", "data '",
+		"#include <Types.r>", "#include \"Types.r\""};
+	for (size_t i = 0; i < sizeof(kLineStarts) / sizeof(kLineStarts[0]); i++) {
+		size_t at = start.find(kLineStarts[i]);
+		while (at != std::string::npos) {
+			if (at == 0 || start[at - 1] == '\n')
+				return true;
+			at = start.find(kLineStarts[i], at + 1);
+		}
+	}
+	return false;
 }
 
 
@@ -233,17 +318,61 @@ FileTypeForFirstLine(const std::string& line)
 		{"python", FILE_PYTHON}, {"node", FILE_JAVASCRIPT},
 		{"perl", FILE_PERL}, {"ruby", FILE_RUBY}, {"php", FILE_PHP},
 		{"lua", FILE_LUA}, {"make", FILE_MAKEFILE}, {"pwsh", FILE_POWERSHELL},
-		{"rscript", FILE_R}
+		{"rscript", FILE_R}, {"awk", FILE_AWK}, {"gawk", FILE_AWK},
+		{"tclsh", FILE_TCL}, {"wish", FILE_TCL}, {"yab", FILE_YAB},
+		{"jam", FILE_JAM}
 	};
 	return Find(programs, Lower(program.c_str()));
 }
 
 
-bool
-FileTypeNeedsFirstLine(const char* name)
+FileType
+FileTypeForMime(const std::string& mime)
 {
-	return name != NULL && FileTypeForName(name) == FILE_UNKNOWN
-		&& strchr(name, '.') == NULL;
+	std::string lower = Lower(mime.c_str());
+	FileType type = Find(kMimes, lower);
+	if (type != FILE_UNKNOWN)
+		return type;
+	if (lower.compare(0, 6, "image/") == 0)
+		return FILE_PICTURE;
+	// Any other kind of text is at least text.
+	return lower.compare(0, 5, "text/") == 0 ? FILE_TEXT : FILE_UNKNOWN;
+}
+
+
+bool
+FileTypeNeedsContents(const char* name)
+{
+	FileType type = FileTypeForName(name);
+	return name != NULL && (type == FILE_UNKNOWN || type == FILE_R);
+}
+
+
+FileType
+DetectFileType(const char* name, const std::string& mime, const std::string& start)
+{
+	FileType type = FileTypeForName(name);
+	if (!FileTypeNeedsContents(name))
+		return type;
+	FileType byMime = FileTypeForMime(mime);
+	if (type == FILE_R)
+		return byMime == FILE_REZ || LooksLikeRez(start) ? FILE_REZ : FILE_R;
+
+	// The rich text editor can only open what really is RTF.
+	if (byMime == FILE_RTF && start.compare(0, 5, "{\\rtf") != 0)
+		byMime = FILE_UNKNOWN;
+	bool vague = byMime == FILE_UNKNOWN || byMime == FILE_TEXT
+		|| Lower(mime.c_str()) == kSourceMime;
+	if (!vague)
+		return byMime;
+
+	// A "#!" line says more than "text" or "source code".
+	if (strchr(name, '.') == NULL) {
+		type = FileTypeForFirstLine(start.substr(0, start.find('\n')));
+		if (type != FILE_UNKNOWN)
+			return type;
+	}
+	return byMime;
 }
 
 
