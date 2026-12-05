@@ -5,6 +5,7 @@
 #ifndef SPELL_H
 #define SPELL_H
 
+
 // Platform independent spell checking with Hunspell-format dictionaries
 // (a .aff affix file plus a .dic word list). No Haiku headers, see tests/.
 //
@@ -20,12 +21,14 @@
 
 namespace spell {
 
+/*! A stretch of the checked text, in bytes; `end` is exclusive. */
 struct Range {
-	size_t	begin;	// byte offsets into the checked text, end is exclusive
+	size_t	begin;
 	size_t	end;
 };
 
 
+/*! A Hunspell-format dictionary and the personal words. */
 class Dictionary {
 public:
 								Dictionary();
@@ -34,15 +37,14 @@ public:
 									const std::string& wordListText);
 			bool				IsLoaded() const { return !fWords.empty(); }
 
-	// `word` is one UTF-8 word without punctuation (apostrophes allowed).
+	/*! `word` is one UTF-8 word without punctuation; apostrophes are allowed. */
 			bool				IsCorrect(const std::string& word) const;
 
-	// Words one edit away from `word` that are correct, best guesses first.
+	/*! Correct words one edit away, best guesses first. */
 			std::vector<std::string> Suggest(const std::string& word,
 									size_t maxCount = 6) const;
 
-	// Personal words: accepted like dictionary words (lowercase entries match
-	// any capitalization, capitalized ones only when capitalized).
+	/*! Lowercase words match any capitalization, capitalized ones only when capitalized. */
 			void				AddWord(const std::string& word);
 
 private:
@@ -74,6 +76,7 @@ private:
 									const std::string& stem) const;
 			std::string			_Convert(const std::string& word) const;
 
+private:
 			std::unordered_map<std::string, std::string> fWords;	// -> flags
 			std::vector<Affix>	fPrefixes;
 			std::vector<Affix>	fSuffixes;
@@ -84,15 +87,14 @@ private:
 };
 
 
-// Finds misspelled words in `text`. Skips what is not prose: words with
-// digits or non-Latin letters, ALL CAPS and MixedCase words, URLs, e-mail
-// addresses and paths. With `markdown`, code and link targets are skipped too.
+/*! Skips what is not prose; with `markdown`, also code and link targets. */
 std::vector<Range> FindMisspellings(const Dictionary& dictionary,
 	const std::string& text, bool markdown);
 
-// Replaces fenced/inline code and link targets with spaces (same length).
+/*! Replaces code and link targets with spaces, keeping the length. */
 std::string MaskMarkdownCode(const std::string& text);
 
 }	// namespace spell
+
 
 #endif	// SPELL_H

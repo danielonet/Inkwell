@@ -3,6 +3,7 @@
  * Distributed under the terms of the MIT License.
  */
 
+
 #include "MarkdownHtml.h"
 
 #include <ctype.h>
@@ -51,11 +52,11 @@ std::string
 Name(const std::string& html, size_t& at)
 {
 	std::string name;
-	if (at >= html.size() || !isalpha((unsigned char)html[at]))
+	if (at >= html.size() || !isalpha(static_cast<unsigned char>(html[at])))
 		return name;
-	while (at < html.size() && (isalnum((unsigned char)html[at])
+	while (at < html.size() && (isalnum(static_cast<unsigned char>(html[at]))
 			|| strchr("-_:.", html[at]) != NULL) && html[at] != '\0') {
-		name += (char)tolower((unsigned char)html[at++]);
+		name += static_cast<char>(tolower(static_cast<unsigned char>(html[at++])));
 	}
 	return name;
 }
@@ -210,6 +211,7 @@ Filter(const std::string& html)
 	return out;
 }
 
+
 }	// namespace
 
 static void
@@ -223,12 +225,13 @@ std::string
 ToHtml(const char* source, size_t length)
 {
 	std::string html;
-	if (md_html(source, (MD_SIZE)length, &Append, &html,
+	if (md_html(source, static_cast<MD_SIZE>(length), &Append, &html,
 			MD_DIALECT_GITHUB,
 			MD_HTML_FLAG_SKIP_UTF8_BOM) != 0) {
 		return "<p>The preview could not be created.</p>";
 	}
 	return Filter(html);
 }
+
 
 }	// namespace markdown

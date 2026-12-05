@@ -3,6 +3,7 @@
  * Distributed under the terms of the MIT License.
  */
 
+
 #include "Spell.h"
 
 #include <ctype.h>
@@ -24,112 +25,112 @@ typedef std::vector<unsigned> CodePoints;
 
 
 CodePoints
-Decode(const std::string& s)
+Decode(const std::string& text)
 {
 	CodePoints out;
 	size_t i = 0;
-	while (i < s.size()) {
-		unsigned char c = (unsigned char)s[i];
-		unsigned cp = c;
-		size_t len = 1;
+	while (i < text.size()) {
+		unsigned char c = static_cast<unsigned char>(text[i]);
+		unsigned codePoint = c;
+		size_t length = 1;
 		if (c >= 0xF0 && c < 0xF8) {
-			cp = c & 0x07;
-			len = 4;
+			codePoint = c & 0x07;
+			length = 4;
 		} else if (c >= 0xE0) {
-			cp = c & 0x0F;
-			len = 3;
+			codePoint = c & 0x0F;
+			length = 3;
 		} else if (c >= 0xC0) {
-			cp = c & 0x1F;
-			len = 2;
+			codePoint = c & 0x1F;
+			length = 2;
 		}
-		if (i + len > s.size())
-			len = 1, cp = c;
-		for (size_t k = 1; k < len; k++)
-			cp = (cp << 6) | ((unsigned char)s[i + k] & 0x3F);
-		out.push_back(cp);
-		i += len;
+		if (i + length > text.size())
+			length = 1, codePoint = c;
+		for (size_t k = 1; k < length; k++)
+			codePoint = (codePoint << 6) | (static_cast<unsigned char>(text[i + k]) & 0x3F);
+		out.push_back(codePoint);
+		i += length;
 	}
 	return out;
 }
 
 
 void
-AppendUtf8(std::string& out, unsigned cp)
+AppendUtf8(std::string& out, unsigned codePoint)
 {
-	if (cp < 0x80) {
-		out += (char)cp;
-	} else if (cp < 0x800) {
-		out += (char)(0xC0 | (cp >> 6));
-		out += (char)(0x80 | (cp & 0x3F));
-	} else if (cp < 0x10000) {
-		out += (char)(0xE0 | (cp >> 12));
-		out += (char)(0x80 | ((cp >> 6) & 0x3F));
-		out += (char)(0x80 | (cp & 0x3F));
+	if (codePoint < 0x80) {
+		out += static_cast<char>(codePoint);
+	} else if (codePoint < 0x800) {
+		out += static_cast<char>(0xC0 | (codePoint >> 6));
+		out += static_cast<char>(0x80 | (codePoint & 0x3F));
+	} else if (codePoint < 0x10000) {
+		out += static_cast<char>(0xE0 | (codePoint >> 12));
+		out += static_cast<char>(0x80 | ((codePoint >> 6) & 0x3F));
+		out += static_cast<char>(0x80 | (codePoint & 0x3F));
 	} else {
-		out += (char)(0xF0 | (cp >> 18));
-		out += (char)(0x80 | ((cp >> 12) & 0x3F));
-		out += (char)(0x80 | ((cp >> 6) & 0x3F));
-		out += (char)(0x80 | (cp & 0x3F));
+		out += static_cast<char>(0xF0 | (codePoint >> 18));
+		out += static_cast<char>(0x80 | ((codePoint >> 12) & 0x3F));
+		out += static_cast<char>(0x80 | ((codePoint >> 6) & 0x3F));
+		out += static_cast<char>(0x80 | (codePoint & 0x3F));
 	}
 }
 
 
 std::string
-Encode(const CodePoints& cps)
+Encode(const CodePoints& points)
 {
 	std::string out;
-	for (size_t i = 0; i < cps.size(); i++)
-		AppendUtf8(out, cps[i]);
+	for (size_t i = 0; i < points.size(); i++)
+		AppendUtf8(out, points[i]);
 	return out;
 }
 
 
 // Case mapping for ASCII, Latin-1 and (approximately) Latin Extended-A.
 unsigned
-ToLowerCp(unsigned cp)
+ToLowerPoint(unsigned codePoint)
 {
-	if (cp >= 'A' && cp <= 'Z')
-		return cp + 32;
-	if (cp >= 0xC0 && cp <= 0xDE && cp != 0xD7)
-		return cp + 32;
-	if (((cp >= 0x100 && cp <= 0x137) || (cp >= 0x14A && cp <= 0x177))
-		&& cp % 2 == 0) {
-		return cp + 1;
+	if (codePoint >= 'A' && codePoint <= 'Z')
+		return codePoint + 32;
+	if (codePoint >= 0xC0 && codePoint <= 0xDE && codePoint != 0xD7)
+		return codePoint + 32;
+	if (((codePoint >= 0x100 && codePoint <= 0x137) || (codePoint >= 0x14A && codePoint <= 0x177))
+		&& codePoint % 2 == 0) {
+		return codePoint + 1;
 	}
-	if (cp >= 0x139 && cp <= 0x148 && cp % 2 == 1)
-		return cp + 1;
-	return cp;
+	if (codePoint >= 0x139 && codePoint <= 0x148 && codePoint % 2 == 1)
+		return codePoint + 1;
+	return codePoint;
 }
 
 
 unsigned
-ToUpperCp(unsigned cp)
+ToUpperPoint(unsigned codePoint)
 {
-	if (cp >= 'a' && cp <= 'z')
-		return cp - 32;
-	if (cp >= 0xE0 && cp <= 0xFE && cp != 0xF7)
-		return cp - 32;
-	if (((cp >= 0x100 && cp <= 0x137) || (cp >= 0x14A && cp <= 0x177))
-		&& cp % 2 == 1) {
-		return cp - 1;
+	if (codePoint >= 'a' && codePoint <= 'z')
+		return codePoint - 32;
+	if (codePoint >= 0xE0 && codePoint <= 0xFE && codePoint != 0xF7)
+		return codePoint - 32;
+	if (((codePoint >= 0x100 && codePoint <= 0x137) || (codePoint >= 0x14A && codePoint <= 0x177))
+		&& codePoint % 2 == 1) {
+		return codePoint - 1;
 	}
-	if (cp >= 0x139 && cp <= 0x148 && cp % 2 == 0)
-		return cp - 1;
-	return cp;
+	if (codePoint >= 0x139 && codePoint <= 0x148 && codePoint % 2 == 0)
+		return codePoint - 1;
+	return codePoint;
 }
 
 
 bool
-IsUpperCp(unsigned cp)
+IsUpperPoint(unsigned codePoint)
 {
-	return ToLowerCp(cp) != cp;
+	return ToLowerPoint(codePoint) != codePoint;
 }
 
 
 bool
-IsLowerCp(unsigned cp)
+IsLowerPoint(unsigned codePoint)
 {
-	return ToUpperCp(cp) != cp || cp == 0xDF;
+	return ToUpperPoint(codePoint) != codePoint || codePoint == 0xDF;
 }
 
 
@@ -142,53 +143,53 @@ enum CaseClass {
 
 
 CaseClass
-Classify(const CodePoints& cps)
+Classify(const CodePoints& points)
 {
 	size_t upper = 0;
 	size_t lower = 0;
-	for (size_t i = 0; i < cps.size(); i++) {
-		if (IsUpperCp(cps[i]))
+	for (size_t i = 0; i < points.size(); i++) {
+		if (IsUpperPoint(points[i]))
 			upper++;
-		else if (IsLowerCp(cps[i]))
+		else if (IsLowerPoint(points[i]))
 			lower++;
 	}
 	if (upper == 0)
 		return kLower;
 	if (lower == 0)
-		return cps.size() > 1 ? kAllCaps : kCapitalized;
-	if (upper == 1 && IsUpperCp(cps[0]))
+		return points.size() > 1 ? kAllCaps : kCapitalized;
+	if (upper == 1 && IsUpperPoint(points[0]))
 		return kCapitalized;
 	return kMixed;
 }
 
 
 std::string
-Lower(const std::string& s)
+Lower(const std::string& text)
 {
-	CodePoints cps = Decode(s);
-	for (size_t i = 0; i < cps.size(); i++)
-		cps[i] = ToLowerCp(cps[i]);
-	return Encode(cps);
+	CodePoints points = Decode(text);
+	for (size_t i = 0; i < points.size(); i++)
+		points[i] = ToLowerPoint(points[i]);
+	return Encode(points);
 }
 
 
 std::string
-Upper(const std::string& s)
+Upper(const std::string& text)
 {
-	CodePoints cps = Decode(s);
-	for (size_t i = 0; i < cps.size(); i++)
-		cps[i] = ToUpperCp(cps[i]);
-	return Encode(cps);
+	CodePoints points = Decode(text);
+	for (size_t i = 0; i < points.size(); i++)
+		points[i] = ToUpperPoint(points[i]);
+	return Encode(points);
 }
 
 
 std::string
-Capitalize(const std::string& s)
+Capitalize(const std::string& text)
 {
-	CodePoints cps = Decode(s);
-	if (!cps.empty())
-		cps[0] = ToUpperCp(cps[0]);
-	return Encode(cps);
+	CodePoints points = Decode(text);
+	if (!points.empty())
+		points[0] = ToUpperPoint(points[0]);
+	return Encode(points);
 }
 
 
@@ -204,10 +205,10 @@ std::vector<std::string>
 Words(const std::string& line)
 {
 	std::vector<std::string> out;
-	std::istringstream in(line);
-	std::string w;
-	while (in >> w)
-		out.push_back(w);
+	std::istringstream stream(line);
+	std::string word;
+	while (stream >> word)
+		out.push_back(word);
 	return out;
 }
 
@@ -229,6 +230,7 @@ Lines(const std::string& text)
 	}
 	return out;
 }
+
 
 }	// namespace
 
@@ -257,72 +259,72 @@ Dictionary::Load(const std::string& affixText, const std::string& wordListText)
 
 	std::vector<std::string> affLines = Lines(affixText);
 	for (size_t i = 0; i < affLines.size(); i++) {
-		std::vector<std::string> t = Words(affLines[i]);
-		if (t.empty() || t[0][0] == '#')
+		std::vector<std::string> tokens = Words(affLines[i]);
+		if (tokens.empty() || tokens[0][0] == '#')
 			continue;
 
-		if (t[0] == "TRY" && t.size() >= 2) {
-			fTry = t[1];
-		} else if (t[0] == "ONLYINCOMPOUND" && t.size() >= 2) {
-			fOnlyInCompound = t[1][0];
-		} else if (t[0] == "NOSUGGEST" && t.size() >= 2) {
-			fNoSuggest = t[1][0];
-		} else if (t[0] == "ICONV" && t.size() >= 3) {
-			fIconv.push_back(std::make_pair(t[1], t[2]));
-		} else if ((t[0] == "PFX" || t[0] == "SFX") && t.size() >= 5) {
+		if (tokens[0] == "TRY" && tokens.size() >= 2) {
+			fTry = tokens[1];
+		} else if (tokens[0] == "ONLYINCOMPOUND" && tokens.size() >= 2) {
+			fOnlyInCompound = tokens[1][0];
+		} else if (tokens[0] == "NOSUGGEST" && tokens.size() >= 2) {
+			fNoSuggest = tokens[1][0];
+		} else if (tokens[0] == "ICONV" && tokens.size() >= 3) {
+			fIconv.push_back(std::make_pair(tokens[1], tokens[2]));
+		} else if ((tokens[0] == "PFX" || tokens[0] == "SFX") && tokens.size() >= 5) {
 			// "PFX A Y 1" is a header (4 tokens); rules have 5 or more:
 			// "SFX G e ing e" = flag, strip, add, condition.
 			Affix rule;
-			rule.flag = t[1][0];
+			rule.flag = tokens[1][0];
 			rule.cross = false;
-			rule.strip = t[2] == "0" ? "" : t[2];
-			std::string add = t[3];
+			rule.strip = tokens[2] == "0" ? "" : tokens[2];
+			std::string add = tokens[3];
 			size_t slash = add.find('/');
 			if (slash != std::string::npos)
-				add = add.substr(0, slash);
+				add.resize(slash);
 			rule.add = add == "0" ? "" : add;
 
-			const std::string& cond = t[4];
-			for (size_t k = 0; k < cond.size(); k++) {
-				Condition c;
-				c.any = false;
-				c.negate = false;
-				if (cond[k] == '.') {
-					c.any = true;
-				} else if (cond[k] == '[') {
-					size_t close = cond.find(']', k);
+			const std::string& pattern = tokens[4];
+			for (size_t k = 0; k < pattern.size(); k++) {
+				Condition part;
+				part.any = false;
+				part.negate = false;
+				if (pattern[k] == '.') {
+					part.any = true;
+				} else if (pattern[k] == '[') {
+					size_t close = pattern.find(']', k);
 					if (close == std::string::npos)
-						close = cond.size();
+						close = pattern.size();
 					size_t from = k + 1;
-					if (from < close && cond[from] == '^') {
-						c.negate = true;
+					if (from < close && pattern[from] == '^') {
+						part.negate = true;
 						from++;
 					}
-					c.chars = cond.substr(from, close - from);
+					part.chars = pattern.substr(from, close - from);
 					k = close;
 				} else
-					c.chars = std::string(1, cond[k]);
-				rule.condition.push_back(c);
+					part.chars = std::string(1, pattern[k]);
+				rule.condition.push_back(part);
 			}
 
 			// The cross-product setting comes from the header line, which
 			// precedes the rules; look it up by scanning back.
 			for (size_t b = i; b > 0; b--) {
-				std::vector<std::string> h = Words(affLines[b - 1]);
-				if (h.size() == 4 && h[0] == t[0] && h[1] == t[1]) {
-					rule.cross = h[2] == "Y";
+				std::vector<std::string> header = Words(affLines[b - 1]);
+				if (header.size() == 4 && header[0] == tokens[0] && header[1] == tokens[1]) {
+					rule.cross = header[2] == "Y";
 					break;
 				}
 			}
 
-			(t[0] == "PFX" ? fPrefixes : fSuffixes).push_back(rule);
+			(tokens[0] == "PFX" ? fPrefixes : fSuffixes).push_back(rule);
 		}
 	}
 
 	std::vector<std::string> dicLines = Lines(wordListText);
 	for (size_t i = 0; i < dicLines.size(); i++) {
 		const std::string& line = dicLines[i];
-		if (line.empty() || (i == 0 && isdigit((unsigned char)line[0])
+		if (line.empty() || (i == 0 && isdigit(static_cast<unsigned char>(line[0]))
 				&& line.find_first_not_of("0123456789") == std::string::npos)) {
 			continue;	// empty line or the leading word count
 		}
@@ -361,10 +363,10 @@ Dictionary::_Convert(const std::string& word) const
 		const std::string& from = fIconv[i].first;
 		if (from.empty())
 			continue;
-		size_t pos = 0;
-		while ((pos = out.find(from, pos)) != std::string::npos) {
-			out.replace(pos, from.size(), fIconv[i].second);
-			pos += fIconv[i].second.size();
+		for (size_t at = out.find(from); at != std::string::npos;
+				at = out.find(from, at)) {
+			out.replace(at, from.size(), fIconv[i].second);
+			at += fIconv[i].second.size();
 		}
 	}
 	return out;
@@ -374,15 +376,15 @@ Dictionary::_Convert(const std::string& word) const
 bool
 Dictionary::_MatchesEnd(const Affix& rule, const std::string& stem) const
 {
-	size_t n = rule.condition.size();
-	if (stem.size() < n)
+	size_t length = rule.condition.size();
+	if (stem.size() < length)
 		return false;
-	for (size_t i = 0; i < n; i++) {
-		const Condition& c = rule.condition[i];
-		if (c.any)
+	for (size_t i = 0; i < length; i++) {
+		const Condition& part = rule.condition[i];
+		if (part.any)
 			continue;
-		bool in = c.chars.find(stem[stem.size() - n + i]) != std::string::npos;
-		if (in == c.negate)
+		bool in = part.chars.find(stem[stem.size() - length + i]) != std::string::npos;
+		if (in == part.negate)
 			return false;
 	}
 	return true;
@@ -392,15 +394,15 @@ Dictionary::_MatchesEnd(const Affix& rule, const std::string& stem) const
 bool
 Dictionary::_MatchesStart(const Affix& rule, const std::string& stem) const
 {
-	size_t n = rule.condition.size();
-	if (stem.size() < n)
+	size_t length = rule.condition.size();
+	if (stem.size() < length)
 		return false;
-	for (size_t i = 0; i < n; i++) {
-		const Condition& c = rule.condition[i];
-		if (c.any)
+	for (size_t i = 0; i < length; i++) {
+		const Condition& part = rule.condition[i];
+		if (part.any)
 			continue;
-		bool in = c.chars.find(stem[i]) != std::string::npos;
-		if (in == c.negate)
+		bool in = part.chars.find(stem[i]) != std::string::npos;
+		if (in == part.negate)
 			return false;
 	}
 	return true;
@@ -412,12 +414,12 @@ bool
 Dictionary::_HasEntry(const std::string& stem, char flag1, char flag2,
 	bool forSuggestion) const
 {
-	std::unordered_map<std::string, std::string>::const_iterator it
+	std::unordered_map<std::string, std::string>::const_iterator found
 		= fWords.find(stem);
-	if (it == fWords.end())
+	if (found == fWords.end())
 		return false;
 
-	const std::string& flags = it->second;
+	const std::string& flags = found->second;
 	if (HasFlag(flags, fOnlyInCompound))
 		return false;
 	if (forSuggestion && HasFlag(flags, fNoSuggest))
@@ -512,8 +514,8 @@ Dictionary::Suggest(const std::string& rawWord, size_t maxCount) const
 	std::vector<std::string> result;
 	std::set<std::string> seen;
 	std::string word = _Convert(rawWord);
-	CodePoints cps = Decode(word);
-	CaseClass cls = Classify(cps);
+	CodePoints points = Decode(word);
+	CaseClass caseClass = Classify(points);
 	seen.insert(word);
 
 	// Letters to insert/replace with: the dictionary's TRY string, else a-z.
@@ -524,7 +526,7 @@ Dictionary::Suggest(const std::string& rawWord, size_t maxCount) const
 	// (proper nouns) apply, but that are never "suggest-hidden" words.
 	struct Collector {
 		const Dictionary* self;
-		CaseClass cls;
+		CaseClass caseClass;
 		std::vector<std::string>* result;
 		std::set<std::string>* seen;
 		size_t max;
@@ -533,47 +535,47 @@ Dictionary::Suggest(const std::string& rawWord, size_t maxCount) const
 		{
 			if (result->size() >= max || candidate.empty())
 				return;
-			std::string c = Encode(candidate);
-			if (!seen->insert(c).second)
+			std::string text = Encode(candidate);
+			if (!seen->insert(text).second)
 				return;
-			if (!self->IsCorrect(c))
+			if (!self->IsCorrect(text))
 				return;
 			// Hidden words (NOSUGGEST) are valid but never offered.
-			std::string lower = Lower(c);
-			if (!self->_Lookup(c, true) && !self->_Lookup(lower, true)
+			std::string lower = Lower(text);
+			if (!self->_Lookup(text, true) && !self->_Lookup(lower, true)
 				&& !self->_Lookup(Capitalize(lower), true)) {
 				return;
 			}
-			if (cls == kAllCaps)
-				c = Upper(c);
-			result->push_back(c);
+			if (caseClass == kAllCaps)
+				text = Upper(text);
+			result->push_back(text);
 		}
-	} collect = {this, cls, &result, &seen, maxCount};
+	} collect = {this, caseClass, &result, &seen, maxCount};
 
 	// Most likely typos first: swapped letters, a missing letter, an extra
 	// letter, then a wrong letter.
-	for (size_t i = 0; i + 1 < cps.size(); i++) {
-		CodePoints c = cps;
+	for (size_t i = 0; i + 1 < points.size(); i++) {
+		CodePoints c = points;
 		std::swap(c[i], c[i + 1]);
 		collect.Try(c);
 	}
-	for (size_t i = 0; i <= cps.size(); i++) {
+	for (size_t i = 0; i <= points.size(); i++) {
 		for (size_t a = 0; a < alphabet.size(); a++) {
-			CodePoints c = cps;
+			CodePoints c = points;
 			c.insert(c.begin() + i, alphabet[a]);
 			collect.Try(c);
 		}
 	}
-	for (size_t i = 0; i < cps.size(); i++) {
-		CodePoints c = cps;
+	for (size_t i = 0; i < points.size(); i++) {
+		CodePoints c = points;
 		c.erase(c.begin() + i);
 		collect.Try(c);
 	}
-	for (size_t i = 0; i < cps.size(); i++) {
+	for (size_t i = 0; i < points.size(); i++) {
 		for (size_t a = 0; a < alphabet.size(); a++) {
-			if (alphabet[a] == cps[i])
+			if (alphabet[a] == points[i])
 				continue;
-			CodePoints c = cps;
+			CodePoints c = points;
 			c[i] = alphabet[a];
 			collect.Try(c);
 		}
@@ -581,9 +583,9 @@ Dictionary::Suggest(const std::string& rawWord, size_t maxCount) const
 
 	// Two words run together: "alot" -> "a lot". Offered in addition to the
 	// edits above, as the last entries.
-	for (size_t i = 1; i + 1 < cps.size(); i++) {
-		std::string left = Encode(CodePoints(cps.begin(), cps.begin() + i));
-		std::string right = Encode(CodePoints(cps.begin() + i, cps.end()));
+	for (size_t i = 1; i + 1 < points.size(); i++) {
+		std::string left = Encode(CodePoints(points.begin(), points.begin() + i));
+		std::string right = Encode(CodePoints(points.begin() + i, points.end()));
 		if ((left.size() > 1 || left == "a" || left == "I")
 			&& right.size() > 1 && IsCorrect(left) && IsCorrect(right)) {
 			result.push_back(left + " " + right);
@@ -610,24 +612,25 @@ enum CharKind {
 
 
 CharKind
-KindOf(unsigned cp)
+KindOf(unsigned codePoint)
 {
-	if ((cp >= 'a' && cp <= 'z') || (cp >= 'A' && cp <= 'Z'))
+	if ((codePoint >= 'a' && codePoint <= 'z') || (codePoint >= 'A' && codePoint <= 'Z'))
 		return kLetter;
-	if (cp >= '0' && cp <= '9')
+	if (codePoint >= '0' && codePoint <= '9')
 		return kDigit;
-	if (cp == '\'' || cp == 0x2019)
+	if (codePoint == '\'' || codePoint == 0x2019)
 		return kApostrophe;
-	if (cp < 0xC0)
+	if (codePoint < 0xC0)
 		return kOther;
-	if (cp == 0xD7 || cp == 0xF7)
+	if (codePoint == 0xD7 || codePoint == 0xF7)
 		return kOther;
-	if (cp <= 0x24F)
+	if (codePoint <= 0x24F)
 		return kLetter;
 	// Punctuation, symbols, arrows, CJK punctuation, emoji, ...
-	if ((cp >= 0x2000 && cp <= 0x2BFF) || (cp >= 0x3000 && cp <= 0x303F)
-		|| (cp >= 0xFE00 && cp <= 0xFE0F) || (cp >= 0xFF00 && cp <= 0xFF0F)
-		|| cp >= 0x1F000) {
+	if ((codePoint >= 0x2000 && codePoint <= 0x2BFF)
+		|| (codePoint >= 0x3000 && codePoint <= 0x303F)
+		|| (codePoint >= 0xFE00 && codePoint <= 0xFE0F)
+		|| (codePoint >= 0xFF00 && codePoint <= 0xFF0F) || codePoint >= 0x1F000) {
 		return kOther;
 	}
 	return kForeign;
@@ -663,7 +666,7 @@ CheckChunk(const Dictionary& dictionary, const std::string& text, size_t begin,
 
 	// Decode with byte offsets.
 	struct Item {
-		unsigned	cp;
+		unsigned	codePoint;
 		size_t		offset;
 		size_t		length;
 		CharKind	kind;
@@ -671,17 +674,17 @@ CheckChunk(const Dictionary& dictionary, const std::string& text, size_t begin,
 	std::vector<Item> items;
 	size_t i = begin;
 	while (i < end) {
-		unsigned char c = (unsigned char)text[i];
-		size_t len = c >= 0xF0 ? 4 : (c >= 0xE0 ? 3 : (c >= 0xC0 ? 2 : 1));
-		if (i + len > end)
-			len = 1;
+		unsigned char c = static_cast<unsigned char>(text[i]);
+		size_t length = c >= 0xF0 ? 4 : (c >= 0xE0 ? 3 : (c >= 0xC0 ? 2 : 1));
+		if (i + length > end)
+			length = 1;
 		Item item;
 		item.offset = i;
-		item.length = len;
-		item.cp = Decode(text.substr(i, len))[0];
-		item.kind = KindOf(item.cp);
+		item.length = length;
+		item.codePoint = Decode(text.substr(i, length))[0];
+		item.kind = KindOf(item.codePoint);
 		items.push_back(item);
-		i += len;
+		i += length;
 	}
 
 	size_t k = 0;
@@ -717,8 +720,8 @@ CheckChunk(const Dictionary& dictionary, const std::string& text, size_t begin,
 		size_t wordEnd = items[last].offset + items[last].length;
 		std::string word = text.substr(wordBegin, wordEnd - wordBegin);
 
-		CaseClass cls = Classify(Decode(word));
-		if (cls == kAllCaps || cls == kMixed)
+		CaseClass caseClass = Classify(Decode(word));
+		if (caseClass == kAllCaps || caseClass == kMixed)
 			continue;
 
 		if (!dictionary.IsCorrect(word)) {
@@ -729,6 +732,7 @@ CheckChunk(const Dictionary& dictionary, const std::string& text, size_t begin,
 		}
 	}
 }
+
 
 }	// namespace
 
@@ -762,34 +766,34 @@ std::string
 MaskMarkdownCode(const std::string& text)
 {
 	std::string out = text;
-	size_t n = text.size();
+	size_t size = text.size();
 	size_t lineStart = 0;
 	bool inFence = false;
 	char fenceChar = 0;
 
-	while (lineStart <= n) {
+	while (lineStart <= size) {
 		size_t lineEnd = text.find('\n', lineStart);
 		if (lineEnd == std::string::npos)
-			lineEnd = n;
+			lineEnd = size;
 
-		size_t p = lineStart;
+		size_t first = lineStart;
 		size_t indent = 0;
-		while (p < lineEnd && text[p] == ' ' && indent < 4) {
-			p++;
+		while (first < lineEnd && text[first] == ' ' && indent < 4) {
+			first++;
 			indent++;
 		}
-		bool isFence = p + 2 < lineEnd && (text[p] == '`' || text[p] == '~')
-			&& text[p + 1] == text[p] && text[p + 2] == text[p]
+		bool isFence = first + 2 < lineEnd && (text[first] == '`' || text[first] == '~')
+			&& text[first + 1] == text[first] && text[first + 2] == text[first]
 			&& indent < 4;
 
 		if (inFence) {
 			for (size_t k = lineStart; k < lineEnd; k++)
 				out[k] = ' ';
-			if (isFence && text[p] == fenceChar)
+			if (isFence && text[first] == fenceChar)
 				inFence = false;
 		} else if (isFence) {
 			inFence = true;
-			fenceChar = text[p];
+			fenceChar = text[first];
 			for (size_t k = lineStart; k < lineEnd; k++)
 				out[k] = ' ';
 		} else {
@@ -807,18 +811,18 @@ MaskMarkdownCode(const std::string& text)
 							j++;
 							continue;
 						}
-						size_t m = 1;
-						while (j + m < lineEnd && text[j + m] == '`')
-							m++;
-						if (m == run) {
+						size_t closing = 1;
+						while (j + closing < lineEnd && text[j + closing] == '`')
+							closing++;
+						if (closing == run) {
 							close = j;
 							break;
 						}
-						j += m;
+						j += closing;
 					}
 					if (close != std::string::npos) {
-						for (size_t q = k; q < close + run; q++)
-							out[q] = ' ';
+						for (size_t i = k; i < close + run; i++)
+							out[i] = ' ';
 						k = close + run;
 					} else
 						k += run;
@@ -826,8 +830,8 @@ MaskMarkdownCode(const std::string& text)
 					&& text[k + 1] == '(') {
 					size_t close = text.find(')', k + 2);
 					if (close != std::string::npos && close < lineEnd) {
-						for (size_t q = k + 1; q <= close; q++)
-							out[q] = ' ';
+						for (size_t i = k + 1; i <= close; i++)
+							out[i] = ' ';
 						k = close + 1;
 					} else
 						k++;
@@ -840,5 +844,6 @@ MaskMarkdownCode(const std::string& text)
 	}
 	return out;
 }
+
 
 }	// namespace spell

@@ -5,12 +5,13 @@
 #ifndef SIDEBAR_VIEW_H
 #define SIDEBAR_VIEW_H
 
-#include <Entry.h>
-#include <ListItem.h>
-#include <OutlineListView.h>
 
 #include <set>
 #include <string>
+
+#include <Entry.h>
+#include <ListItem.h>
+#include <OutlineListView.h>
 
 #include "FileType.h"
 #include "Theme.h"
@@ -18,10 +19,10 @@
 class BMessageRunner;
 
 
-// A row drawn in the colors of the sidebar's theme.
+/*! A row drawn in the colors of the sidebar's theme. */
 class SidebarItem : public BStringItem {
 public:
-								SidebarItem(const char* text,
+	explicit					SidebarItem(const char* text,
 									uint32 outlineLevel = 0,
 									bool expanded = true);
 
@@ -29,25 +30,25 @@ public:
 									bool complete = false);
 
 protected:
-			// Background and text, starting `indent` into the row.
 			void				DrawRow(BView* owner, BRect frame,
 									bool complete, float indent);
 };
 
 
+/*! A file or folder of the tree. */
 class FileItem : public SidebarItem {
 public:
 								FileItem(const entry_ref& ref, bool isDirectory,
 									bool expanded = false);
 
 	virtual	void				DrawItem(BView* owner, BRect frame,
-									bool complete = false);
+									bool complete = false) override;
 	virtual	void				Update(BView* owner, const BFont* font);
 
 			const entry_ref&	Ref() const { return fRef; }
 			bool				IsDirectory() const { return fIsDirectory; }
 
-			// Children are read from disk only when first expanded.
+	/*! Whether a folder's contents have been read. */
 			bool				IsLoaded() const { return fLoaded; }
 			void				SetLoaded(bool loaded) { fLoaded = loaded; }
 
@@ -59,13 +60,10 @@ private:
 };
 
 
-// Folder tree shown on the left of the window. Folders are read lazily when
-// first expanded (until then they hold a placeholder child so they show an
-// expander). Every loaded folder is watched with the node monitor; changes
-// rebuild the tree (debounced) while keeping expanded folders and selection.
+/*! The folder tree; folders are read when first expanded and follow the disk. */
 class SidebarView : public BOutlineListView {
 public:
-								SidebarView(const char* name);
+	explicit					SidebarView(const char* name);
 	virtual						~SidebarView();
 
 	virtual	void				AttachedToWindow();
@@ -74,6 +72,7 @@ public:
 	virtual	void				KeyDown(const char* bytes, int32 numBytes);
 
 			void				SetFolder(const entry_ref& folder);
+	/*! Files and folders whose names start with a dot. */
 			void				SetShowHidden(bool show);
 			FileItem*			SelectedItem() const;
 
@@ -94,11 +93,13 @@ private:
 			void				_LoadExpanded();
 			void				_AddDirectory(FileItem* parent);
 
+private:
 			entry_ref			fRoot;
 			bool				fShowHidden;
 			std::set<std::string> fExpandedPaths;
 			BMessageRunner*		fRefreshRunner;
 			Theme				fTheme;
 };
+
 
 #endif	// SIDEBAR_VIEW_H

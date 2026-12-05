@@ -3,7 +3,12 @@
  * Distributed under the terms of the MIT License.
  */
 
+
 #include "MainWindow.h"
+
+#include <ctype.h>
+#include <math.h>
+#include <stdlib.h>
 
 #include <Alert.h>
 #include <Application.h>
@@ -23,10 +28,6 @@
 #include <ScrollView.h>
 #include <String.h>
 #include <TabView.h>
-
-#include <ctype.h>
-#include <math.h>
-#include <stdlib.h>
 
 #include "EditorView.h"
 #include "FileIcons.h"
@@ -70,16 +71,16 @@ enum {
 };
 
 
-static const char* kViewModeIds[3] = {"editor", "split", "preview"};
+static const char* const kViewModeIds[3] = {"editor", "split", "preview"};
 
 
 static ViewMode
 LoadViewMode()
 {
 	BString id = Settings::GetString("markdown_view");
-	for (int i = 0; i < 3; i++) {
+	for (int32 i = 0; i < 3; i++) {
 		if (id == kViewModeIds[i])
-			return (ViewMode)i;
+			return static_cast<ViewMode>(i);
 	}
 	return VIEW_SPLIT;
 }
@@ -94,7 +95,7 @@ namespace {
 // after it.
 class DocumentTab : public BTab {
 public:
-	DocumentTab(FileType type)
+	explicit DocumentTab(FileType type)
 		:
 		BTab(),
 		fType(type)
@@ -315,6 +316,8 @@ MainWindow::~MainWindow()
 {
 	delete fFilePanel;
 	delete fFolderPanel;
+	// Only now: a quitting application closes the panels' windows itself.
+	be_app->PostMessage(B_QUIT_REQUESTED);
 }
 
 
@@ -336,7 +339,7 @@ MainWindow::MessageReceived(BMessage* message)
 
 		case MSG_OPEN_ITEM:
 		{
-			FileItem* item = fSidebar->SelectedItem();
+			const FileItem* item = fSidebar->SelectedItem();
 			if (item != NULL && !item->IsDirectory())
 				_OpenFile(item->Ref());
 			break;
@@ -471,13 +474,13 @@ MainWindow::MessageReceived(BMessage* message)
 		{
 			int32 index;
 			if (message->FindInt32("index", &index) == B_OK)
-				_SetTheme((int)index);
+				_SetTheme(static_cast<int32>(index));
 			break;
 		}
 
 		case MSG_FORMAT:
 		{
-			EditorView* editor = _CurrentEditor();
+			const EditorView* editor = _CurrentEditor();
 			const char* command;
 			const char* argument;
 			if (editor != NULL && editor->IsRtf()
@@ -499,8 +502,9 @@ MainWindow::MessageReceived(BMessage* message)
 		case B_PASTE:
 		case B_SELECT_ALL:
 		{
-			uint32 what = message->what == MSG_REDO ? B_REDO : message->what;
-			EditorView* editor = _CurrentEditor();
+			uint32 what = message->what == MSG_REDO
+				? static_cast<uint32>(B_REDO) : message->what;
+			const EditorView* editor = _CurrentEditor();
 			if (editor != NULL && editor->IsRtf()) {
 				editor->RichText()->Edit(what);
 			} else if (CurrentFocus() != NULL && message->what != MSG_REDO) {
@@ -564,7 +568,6 @@ MainWindow::QuitRequested()
 			return false;
 	}
 
-	be_app->PostMessage(B_QUIT_REQUESTED);
 	return true;
 }
 
@@ -580,7 +583,7 @@ MainWindow::MenusBeginning()
 	for (int32 i = 0; i < fThemeMenu->CountItems(); i++)
 		fThemeMenu->ItemAt(i)->SetMarked(i == fThemeIndex);
 
-	SpellService& spelling = SpellService::Instance();
+	const SpellService& spelling = SpellService::Instance();
 	fSpellItem->SetMarked(spelling.IsEnabled());
 	for (int32 i = 0; i < fLanguageMenu->CountItems(); i++) {
 		BMenuItem* item = fLanguageMenu->ItemAt(i);
@@ -594,7 +597,7 @@ MainWindow::MenusBeginning()
 
 
 static const char*
-_ThemeLabel(int index)
+ThemeLabel(int32 index)
 {
 	switch (index) {
 		case THEME_LIGHT:
@@ -680,10 +683,10 @@ MainWindow::_BuildMenuBar()
 	viewMenu->AddItem(fSyntaxItem);
 
 	fThemeMenu = new BMenu(B_TRANSLATE("Theme"));
-	for (int i = 0; i < ThemeCount(); i++) {
+	for (int32 i = 0; i < ThemeCount(); i++) {
 		BMessage* message = new BMessage(MSG_SET_THEME);
 		message->AddInt32("index", i);
-		fThemeMenu->AddItem(new BMenuItem(_ThemeLabel(i), message));
+		fThemeMenu->AddItem(new BMenuItem(ThemeLabel(i), message));
 	}
 	viewMenu->AddItem(fThemeMenu);
 	bar->AddItem(viewMenu);
@@ -769,7 +772,7 @@ IsBinaryFile(const entry_ref& ref)
 		return false;
 	char buffer[16384];
 	ssize_t length = file.Read(buffer, sizeof(buffer));
-	return length > 0 && LooksBinary(buffer, (size_t)length);
+	return length > 0 && LooksBinary(buffer, static_cast<size_t>(length));
 }
 
 
@@ -778,7 +781,7 @@ MainWindow::_OpenFile(const entry_ref& ref, bool unsupportedAccepted)
 {
 	// Already open? Just switch to it.
 	for (int32 i = 0; i < fTabView->CountTabs(); i++) {
-		EditorView* editor = dynamic_cast<EditorView*>(fTabView->TabAt(i)->View());
+		const EditorView* editor = dynamic_cast<EditorView*>(fTabView->TabAt(i)->View());
 		if (editor != NULL && editor->Ref() == ref) {
 			fTabView->Select(i);
 			return;
@@ -863,7 +866,7 @@ MainWindow::_SetViewMode(ViewMode mode)
 void
 MainWindow::_TogglePane(bool editorPane)
 {
-	EditorView* editor = _CurrentEditor();
+	const EditorView* editor = _CurrentEditor();
 	if (editor == NULL || !editor->IsMarkdown())
 		return;
 
@@ -905,7 +908,7 @@ MainWindow::_UpdateViewControls()
 	fWebImagesItem->SetMarked(fWebImages);
 
 	// Other files have no preview: they always show just the editor.
-	EditorView* editor = _CurrentEditor();
+	const EditorView* editor = _CurrentEditor();
 	bool markdown = editor != NULL && editor->IsMarkdown();
 	bool showEditor = editor != NULL
 		&& (!markdown || editor->Mode() != VIEW_PREVIEW);
@@ -1007,7 +1010,7 @@ JsonLayoutMenu(BHandler* target, int32 tab)
 		tidy::LAYOUT_FOUR_SPACES, tidy::LAYOUT_TABS, tidy::LAYOUT_COMPACT};
 
 	BMenu* menu = new BMenu(B_TRANSLATE("Prettify"));
-	for (int i = 0; i < 4; i++) {
+	for (int32 i = 0; i < 4; i++) {
 		BMessage* message = new BMessage(MSG_PRETTIFY);
 		message->AddInt32("tab", tab);
 		message->AddInt32("layout", layouts[i]);
@@ -1023,7 +1026,7 @@ void
 MainWindow::_ShowTabMenu(int32 index, BPoint where)
 {
 	BTab* tab = fTabView->TabAt(index);
-	EditorView* editor = tab != NULL
+	const EditorView* editor = tab != NULL
 		? dynamic_cast<EditorView*>(tab->View()) : NULL;
 	if (editor == NULL)
 		return;
@@ -1069,11 +1072,11 @@ MainWindow::_Tidy(int32 index, uint32 command, int32 layout)
 		case MSG_PRETTIFY:
 		{
 			size_t line = 0;
-			if (!editor->Prettify((tidy::Layout)layout, line)) {
+			if (!editor->Prettify(static_cast<tidy::Layout>(layout), line)) {
 				BString text;
 				text.SetToFormat(B_TRANSLATE("The file could not be "
 					"prettified: there is a mistake near line %d. Nothing "
-					"was changed."), (int)line);
+					"was changed."), static_cast<int32>(line));
 				ShowError(text.String());
 			}
 			break;
@@ -1142,7 +1145,7 @@ MainWindow::_UpdateTabLabels()
 {
 	for (int32 i = 0; i < fTabView->CountTabs(); i++) {
 		BTab* tab = fTabView->TabAt(i);
-		EditorView* editor = dynamic_cast<EditorView*>(tab->View());
+		const EditorView* editor = dynamic_cast<EditorView*>(tab->View());
 		if (editor == NULL)
 			continue;
 
@@ -1157,7 +1160,7 @@ MainWindow::_UpdateTabLabels()
 
 
 void
-MainWindow::_SetTheme(int index)
+MainWindow::_SetTheme(int32 index)
 {
 	if (index < 0 || index >= ThemeCount())
 		return;
@@ -1176,19 +1179,20 @@ MainWindow::_SetTheme(int index)
 
 
 static BString
-DecodePercent(const BString& in)
+DecodePercent(const BString& text)
 {
-	BString out;
-	for (int32 i = 0; i < in.Length(); i++) {
-		if (in[i] == '%' && i + 2 < in.Length() && isxdigit(in[i + 1])
-			&& isxdigit(in[i + 2])) {
-			char hex[3] = {in[i + 1], in[i + 2], 0};
-			out << (char)strtol(hex, NULL, 16);
+	BString result;
+	for (int32 i = 0; i < text.Length(); i++) {
+		if (text[i] == '%' && i + 2 < text.Length()
+			&& isxdigit(static_cast<unsigned char>(text[i + 1]))
+			&& isxdigit(static_cast<unsigned char>(text[i + 2]))) {
+			const char hex[3] = {text[i + 1], text[i + 2], 0};
+			result << static_cast<char>(strtol(hex, NULL, 16));
 			i += 2;
 		} else
-			out << in[i];
+			result << text[i];
 	}
-	return out;
+	return result;
 }
 
 
@@ -1211,7 +1215,7 @@ MainWindow::_OpenLink(const char* url)
 	int32 colon = link.FindFirst(':');
 	bool hasScheme = colon > 1;
 	for (int32 i = 0; hasScheme && i < colon; i++) {
-		if (!isalnum((unsigned char)link[i]) && link[i] != '+'
+		if (!isalnum(static_cast<unsigned char>(link[i])) && link[i] != '+'
 			&& link[i] != '.' && link[i] != '-') {
 			hasScheme = false;
 		}
@@ -1246,7 +1250,7 @@ MainWindow::_OpenLink(const char* url)
 	if (link[0] == '/') {
 		target.SetTo(link.String());
 	} else {
-		EditorView* editor = _CurrentEditor();
+		const EditorView* editor = _CurrentEditor();
 		if (editor == NULL)
 			return;
 		BPath document(&editor->Ref());

@@ -3,6 +3,7 @@
  * Distributed under the terms of the MIT License.
  */
 
+
 #include "SplashWindow.h"
 
 #include <AppFileInfo.h>
@@ -26,7 +27,7 @@
 #define B_TRANSLATION_CONTEXT "SplashWindow"
 
 
-static const char* kSettingKey = "splash";
+static const char* const kSettingKey = "splash";
 static const uint32 MSG_TOGGLE_SPLASH = 'tgsl';
 static const float kPictureSize = 320;
 
@@ -36,7 +37,7 @@ namespace {
 // The picture stored in the application's resources.
 class PictureView : public BView {
 public:
-	PictureView(BBitmap* bitmap)
+	explicit PictureView(BBitmap* bitmap)
 		:
 		BView("picture", B_WILL_DRAW),
 		fBitmap(bitmap)

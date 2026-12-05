@@ -5,6 +5,7 @@
 #ifndef UNSUPPORTED_WINDOW_H
 #define UNSUPPORTED_WINDOW_H
 
+
 #include <Entry.h>
 #include <Messenger.h>
 #include <Window.h>
@@ -12,9 +13,10 @@
 class BCheckBox;
 
 
-// Warns that a binary file is not supported. "Open anyway" sends
-// MSG_OPEN_UNSUPPORTED to the target, with the file as "refs" and whether to
-// stop warning as "never".
+/*!
+	Warns about a binary file. "Open anyway" sends MSG_OPEN_UNSUPPORTED with "refs" and the bool
+	"never".
+*/
 class UnsupportedWindow : public BWindow {
 public:
 	static	const uint32		MSG_OPEN_UNSUPPORTED = 'opun';
@@ -32,5 +34,6 @@ private:
 			BMessenger			fTarget;
 			BCheckBox*			fNever;
 };
+
 
 #endif	// UNSUPPORTED_WINDOW_H

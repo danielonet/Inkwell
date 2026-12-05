@@ -1,7 +1,7 @@
+#include <stdio.h>
+
 // Unit tests for the Markdown to HTML conversion. Run: make -C tests test
 #include "../src/MarkdownHtml.h"
-
-#include <stdio.h>
 
 static int sFailures = 0;
 
@@ -10,6 +10,7 @@ Html(const std::string& source)
 {
 	return markdown::ToHtml(source.data(), source.size());
 }
+
 
 #define CHECK_HAS(source, part) \
 	do { \

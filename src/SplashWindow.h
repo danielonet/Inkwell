@@ -5,13 +5,13 @@
 #ifndef SPLASH_WINDOW_H
 #define SPLASH_WINDOW_H
 
+
 #include <Window.h>
 
 class BCheckBox;
 
 
-// The welcome window: picture, name, version and credits. It is shown at
-// startup until switched off, and again from File > About Inkwell.
+/*! The welcome window, also shown by File > About Inkwell. */
 class SplashWindow : public BWindow {
 public:
 								SplashWindow();
@@ -23,5 +23,6 @@ public:
 private:
 			BCheckBox*			fDontShow;
 };
+
 
 #endif	// SPLASH_WINDOW_H

@@ -3,6 +3,7 @@
  * Distributed under the terms of the MIT License.
  */
 
+
 #include "Tidy.h"
 
 #include <ctype.h>
@@ -42,11 +43,49 @@ void
 NewLine(std::string& out, int depth)
 {
 	out += '\n';
-	out.append((size_t)depth, '\t');
+	out.append(static_cast<size_t>(depth), '\t');
 }
 
 
 // #pragma mark - JSON
+
+
+// Past the digits at `i`.
+size_t
+DigitsEnd(const std::string& text, size_t i)
+{
+	while (i < text.size() && isdigit(static_cast<unsigned char>(text[i])))
+		i++;
+	return i;
+}
+
+
+bool
+IsJsonNumber(const std::string& word)
+{
+	size_t i = !word.empty() && word[0] == '-' ? 1 : 0;
+	size_t end = DigitsEnd(word, i);
+	// No leading zeros.
+	if (end == i || (word[i] == '0' && end > i + 1))
+		return false;
+	i = end;
+	if (i < word.size() && word[i] == '.') {
+		end = DigitsEnd(word, i + 1);
+		if (end == i + 1)
+			return false;
+		i = end;
+	}
+	if (i < word.size() && (word[i] == 'e' || word[i] == 'E')) {
+		i++;
+		if (i < word.size() && (word[i] == '+' || word[i] == '-'))
+			i++;
+		end = DigitsEnd(word, i);
+		if (end == i)
+			return false;
+		i = end;
+	}
+	return i == word.size();
+}
 
 
 // Copies tokens, replacing the white space between them. Comments (jsonc)
@@ -65,9 +104,9 @@ struct Json {
 			return;
 		out += '\n';
 		if (layout == LAYOUT_TABS)
-			out.append((size_t)depth, '\t');
+			out.append(static_cast<size_t>(depth), '\t');
 		else
-			out.append((size_t)depth * (layout == LAYOUT_TWO_SPACES ? 2 : 4), ' ');
+			out.append(static_cast<size_t>(depth) * (layout == LAYOUT_TWO_SPACES ? 2 : 4), ' ');
 	}
 
 	void Skip()
@@ -117,12 +156,13 @@ struct Json {
 		for (at++; at < text.size(); at++) {
 			if (text[at] == '\\')
 				at++;
+			else if (text[at] == '\n')
+				break;
 			else if (text[at] == '"') {
 				at++;
 				out.append(text, start, at - start);
 				return true;
-			} else if (text[at] == '\n')
-				break;
+			}
 		}
 		at = start;
 		return false;
@@ -131,15 +171,12 @@ struct Json {
 	bool Word()
 	{
 		size_t start = at;
-		while (at < text.size() && (isalnum((unsigned char)text[at])
+		while (at < text.size() && (isalnum(static_cast<unsigned char>(text[at]))
 				|| strchr("+-.", text[at]) != NULL) && text[at] != '\0') {
 			at++;
 		}
 		std::string word = text.substr(start, at - start);
-		bool number = !word.empty() && (isdigit((unsigned char)word[0])
-			|| (word[0] == '-' && word.size() > 1
-				&& isdigit((unsigned char)word[1])));
-		if (!number && word != "true" && word != "false" && word != "null") {
+		if (!IsJsonNumber(word) && word != "true" && word != "false" && word != "null") {
 			at = start;
 			return false;
 		}
@@ -262,10 +299,10 @@ TagEnd(const std::string& text, size_t i)
 			brackets++;
 		else if (c == ']')
 			brackets--;
-		else if (c == '>' && brackets <= 0)
-			return i + 1;
 		else if (c == '<' && brackets <= 0)
 			break;
+		else if (c == '>' && brackets <= 0)
+			return i + 1;
 	}
 	return std::string::npos;
 }
@@ -303,6 +340,17 @@ ReadNodes(const std::string& text, size_t& at, Node& parent,
 		else if (text.compare(at, 2, "<?") == 0)
 			closer = "?>";
 
+		if (text.compare(at, 2, "</") == 0) {
+			if (name.empty() || TagName(text, at + 2) != name)
+				return false;
+			parent.closeBegin = at;
+			at = TagEnd(text, at);
+			if (at == std::string::npos)
+				return false;
+			parent.end = at;
+			return true;
+		}
+
 		if (closer != NULL) {
 			size_t end = text.find(closer, at + 2);
 			if (end == std::string::npos)
@@ -315,15 +363,6 @@ ReadNodes(const std::string& text, size_t& at, Node& parent,
 			if (at == std::string::npos)
 				return false;
 			node.kind = Node::OTHER;
-		} else if (text.compare(at, 2, "</") == 0) {
-			if (name.empty() || TagName(text, at + 2) != name)
-				return false;
-			parent.closeBegin = at;
-			at = TagEnd(text, at);
-			if (at == std::string::npos)
-				return false;
-			parent.end = at;
-			return true;
 		} else if (text[at] == '<') {
 			size_t end = TagEnd(text, at);
 			std::string child = TagName(text, at + 1);
@@ -548,7 +587,7 @@ CheckYaml(const std::string& text, std::vector<Problem>& problems)
 		}
 		if (blockIndent >= 0) {
 			// Past the block's spaces, tabs are part of its text.
-			if ((long)spaces > blockIndent)
+			if (static_cast<long>(spaces) > blockIndent)
 				continue;
 			blockIndent = -1;
 		}
@@ -565,12 +604,12 @@ CheckYaml(const std::string& text, std::vector<Problem>& problems)
 		while (end > line.text && IsSpace(text[end - 1]))
 			end--;
 		while (end > line.text && (text[end - 1] == '-' || text[end - 1] == '+'
-				|| isdigit((unsigned char)text[end - 1]))) {
+				|| isdigit(static_cast<unsigned char>(text[end - 1])))) {
 			end--;
 		}
 		if (end > line.text + 1 && (text[end - 1] == '|' || text[end - 1] == '>')
 			&& text[end - 2] == ' ') {
-			blockIndent = (long)spaces;
+			blockIndent = static_cast<long>(spaces);
 		}
 	}
 }
@@ -661,6 +700,7 @@ CheckPython(const std::string& text, std::vector<Problem>& problems)
 		}
 	}
 }
+
 
 }	// namespace
 
@@ -806,5 +846,6 @@ FixProblems(FileType type, const std::string& text)
 	}
 	return current;
 }
+
 
 }	// namespace tidy

@@ -3,10 +3,11 @@
  * Distributed under the terms of the MIT License.
  */
 
-#include "../src/FileType.h"
 
 #include <stdio.h>
 #include <string.h>
+
+#include "../src/FileType.h"
 
 
 static int sFailures = 0;
@@ -58,6 +59,8 @@ main()
 	Name("app.test.ts", FILE_TYPESCRIPT);
 	Name("analysis.R", FILE_R);
 	Name("notes.md", FILE_MARKDOWN);
+	Name("notes.mdown", FILE_MARKDOWN);
+	Name("notes.MKD", FILE_MARKDOWN);
 	Name("letter.rtf", FILE_RTF);
 	Name("source.tar.gz", FILE_ARCHIVE);
 	Name("Inkwell.rdef", FILE_RDEF);
@@ -99,7 +102,7 @@ main()
 
 	// Every type has its own row, and its label can be read on its color.
 	for (int i = 0; i < FILE_TYPE_COUNT; i++) {
-		const FileTypeInfo& info = InfoFor((FileType)i);
+		const FileTypeInfo& info = InfoFor(static_cast<FileType>(i));
 		Check(info.type == i, "table order", info.label);
 		Check((info.shape == ICON_LABEL) == (info.label[0] != '\0'),
 			"label matches shape", info.label);

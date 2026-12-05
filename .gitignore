@@ -10,3 +10,4 @@ tests/file_type_test
 tests/highlight_test
 tests/tidy_test
 tests/*.o
+tests/coverage/

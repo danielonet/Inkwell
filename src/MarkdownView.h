@@ -5,10 +5,11 @@
 #ifndef MARKDOWN_VIEW_H
 #define MARKDOWN_VIEW_H
 
-#include <Messenger.h>
-#include <String.h>
 
 #include <string>
+
+#include <Messenger.h>
+#include <String.h>
 
 #include "Theme.h"
 #include "WebHost.h"
@@ -20,22 +21,21 @@ enum {
 };
 
 
-// Read-only view showing rendered Markdown, with highlighted code and Mermaid
-// diagrams.
+/*! Read-only view of rendered Markdown, with code colors and diagrams. */
 class MarkdownView : public WebHost {
 public:
-								MarkdownView(const char* name);
+	explicit					MarkdownView(const char* name);
 
 			void				SetMarkdown(const char* text, size_t length);
 			void				SetTheme(const Theme& theme);
 			void				SetLinkTarget(const BMessenger& target);
-			// Folder that relative picture paths start from.
+	/*! Where relative picture paths start. */
 			void				SetFolder(const char* path);
-			// Whether pictures may be fetched with https. Off at first.
+	/*! Whether pictures may be fetched with https. Off at first. */
 			void				SetWebImages(bool allowed);
 
 protected:
-	virtual	void				PageTitle(const BString& title);
+	virtual	void				PageTitle(const BString& title) override;
 
 private:
 			void				_Send();
@@ -45,5 +45,6 @@ private:
 			BString				fBase;		// file: URL of the folder
 			BString				fColors;
 };
+
 
 #endif	// MARKDOWN_VIEW_H

@@ -3,12 +3,14 @@
  * Distributed under the terms of the MIT License.
  */
 
+
 #include "MarkdownView.h"
 
-#include <Message.h>
-
 #include <string.h>
+
 #include <vector>
+
+#include <Message.h>
 
 #include "MarkdownHtml.h"
 
@@ -17,7 +19,7 @@ MarkdownView::MarkdownView(const char* name)
 	:
 	WebHost(name, "preview.html")
 {
-	SetTheme(ThemeAt(0));
+	SetTheme(ThemeAt(THEME_SYSTEM));
 }
 
 

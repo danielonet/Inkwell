@@ -5,6 +5,7 @@
 #ifndef RTF_H
 #define RTF_H
 
+
 // Platform independent RTF document model, reader and writer (no Haiku
 // headers, see tests/).
 //
@@ -54,6 +55,7 @@ enum {
 static const int kDefaultSize = 24;	// half points
 
 
+/*! Formatting of a run of text. */
 struct CharFormat {
 	CharFormat();
 	bool operator==(const CharFormat& other) const;
@@ -73,8 +75,7 @@ struct CharFormat {
 };
 
 
-// A run of text with one format, or a picture. In the text, '\t' is a tab and
-// '\n' a line break within the paragraph.
+/*! A run of text with one format, or a picture. '\t' is a tab, '\n' a line break. */
 struct Span {
 	Span()
 		:
@@ -88,6 +89,7 @@ struct Span {
 };
 
 
+/*! Formatting of a paragraph. */
 struct ParaFormat {
 	ParaFormat();
 
@@ -103,6 +105,7 @@ struct ParaFormat {
 };
 
 
+/*! A paragraph and its text. */
 struct Paragraph {
 	ParaFormat			format;
 	CharFormat			mark;	// font and size of the paragraph end
@@ -110,10 +113,13 @@ struct Paragraph {
 };
 
 
+/*! A table cell. */
 struct Cell {
 	Cell()
 		:
-		right(0), borders(0), shading(-1)
+		right(0),
+		borders(0),
+		shading(-1)
 	{
 	}
 
@@ -124,6 +130,7 @@ struct Cell {
 };
 
 
+/*! A table row. */
 struct Row {
 	Row()
 		:
@@ -136,7 +143,7 @@ struct Row {
 };
 
 
-// A paragraph, or a table if it has rows.
+/*! A paragraph, or a table if it has rows. */
 struct Block {
 	Paragraph			paragraph;
 	std::vector<Row>	rows;
@@ -145,6 +152,7 @@ struct Block {
 };
 
 
+/*! An entry of the font table. */
 struct Font {
 	Font()
 		:
@@ -157,10 +165,12 @@ struct Font {
 };
 
 
+/*! An embedded picture. */
 struct Picture {
 	Picture()
 		:
-		width(0), height(0)
+		width(0),
+		height(0)
 	{
 	}
 
@@ -171,10 +181,15 @@ struct Picture {
 };
 
 
+/*! Page size and margins. */
 struct Page {
 	Page()
 		:
-		width(12240), height(15840), left(1440), right(1440), top(1440),
+		width(12240),
+		height(15840),
+		left(1440),
+		right(1440),
+		top(1440),
 		bottom(1440)
 	{
 	}
@@ -183,6 +198,7 @@ struct Page {
 };
 
 
+/*! A whole rich text document. */
 struct Document {
 	Document()
 		:
@@ -204,12 +220,12 @@ struct Document {
 Document Parse(const std::string& source);
 std::string Write(const Document& document);
 
-// The text without any formatting: one line per paragraph, tabs between table
-// cells.
+/*! One line per paragraph, tabs between table cells. */
 std::string PlainText(const Document& document);
 
 void AppendUtf8(std::string& out, unsigned codePoint);
 
 }	// namespace rtf
+
 
 #endif	// RTF_H

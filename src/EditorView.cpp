@@ -3,23 +3,24 @@
  * Distributed under the terms of the MIT License.
  */
 
+
 #include "EditorView.h"
+
+#include <string.h>
+
+#include <string>
 
 #include <Catalog.h>
 #include <File.h>
 #include <LayoutBuilder.h>
-#include <Message.h>
 #include <MenuItem.h>
+#include <Message.h>
 #include <MessageRunner.h>
 #include <Path.h>
 #include <PopUpMenu.h>
 #include <ScrollView.h>
 #include <SplitView.h>
 #include <Window.h>
-
-#include <string.h>
-#include <strings.h>
-#include <string>
 
 #include "FileIcons.h"
 #include "MarkdownView.h"
@@ -68,7 +69,7 @@ EditorText::EditorText(const char* name)
 	fRewriting(false)
 {
 	Theme theme = ThemeAt(THEME_SYSTEM);
-	for (int i = 0; i < SYNTAX_COUNT; i++)
+	for (int32 i = 0; i < SYNTAX_COUNT; i++)
 		fSyntaxColors[i] = theme.syntax[i];
 }
 
@@ -111,7 +112,7 @@ EditorText::ApplyTheme(const Theme& theme)
 	fTextColor = theme.text;
 	fSquiggleColor = theme.squiggle;
 
-	for (int i = 0; i < SYNTAX_COUNT; i++)
+	for (int32 i = 0; i < SYNTAX_COUNT; i++)
 		fSyntaxColors[i] = theme.syntax[i];
 
 	SetViewColor(theme.background);
@@ -132,7 +133,7 @@ EditorText::InsertText(const char* text, int32 length, int32 offset,
 	BTextView::InsertText(text, length, offset,
 		fSyntax != FILE_UNKNOWN ? NULL : runs);
 	if (fSyntax != FILE_UNKNOWN) {
-		size_t at = (size_t)offset < fKinds.size() ? offset : fKinds.size();
+		size_t at = static_cast<size_t>(offset) < fKinds.size() ? offset : fKinds.size();
 		fKinds.insert(fKinds.begin() + at, length, kUnknownKind);
 		fWanted.clear();
 	}
@@ -155,7 +156,7 @@ EditorText::DeleteText(int32 fromOffset, int32 toOffset)
 	BTextView::DeleteText(fromOffset, toOffset);
 	if (fSyntax != FILE_UNKNOWN) {
 		if (fromOffset >= 0 && toOffset > fromOffset
-			&& (size_t)toOffset <= fKinds.size()) {
+			&& static_cast<size_t>(toOffset) <= fKinds.size()) {
 			fKinds.erase(fKinds.begin() + fromOffset,
 				fKinds.begin() + toOffset);
 		}
@@ -172,13 +173,13 @@ EditorText::DeleteText(int32 fromOffset, int32 toOffset)
 		int32 removed = toOffset - fromOffset;
 		std::vector<spell::Range> kept;
 		for (size_t i = 0; i < fMisspelled.size(); i++) {
-			const spell::Range& r = fMisspelled[i];
-			if ((int32)r.end <= fromOffset) {
-				kept.push_back(r);
-			} else if ((int32)r.begin >= toOffset) {
+			const spell::Range& range = fMisspelled[i];
+			if (static_cast<int32>(range.end) <= fromOffset) {
+				kept.push_back(range);
+			} else if (static_cast<int32>(range.begin) >= toOffset) {
 				spell::Range moved;
-				moved.begin = r.begin - removed;
-				moved.end = r.end - removed;
+				moved.begin = range.begin - removed;
+				moved.end = range.end - removed;
 				kept.push_back(moved);
 			}
 		}
@@ -278,7 +279,7 @@ EditorText::_SchedulePaint()
 void
 EditorText::_Recolor()
 {
-	fKinds.assign((size_t)TextLength(), kUnknownKind);
+	fKinds.assign(static_cast<size_t>(TextLength()), kUnknownKind);
 	_ScheduleHighlight();
 }
 
@@ -287,8 +288,8 @@ EditorText::_Recolor()
 void
 EditorText::_Analyze()
 {
-	size_t length = (size_t)TextLength();
-	bool small = length <= (size_t)kMaxHighlightBytes;
+	size_t length = static_cast<size_t>(TextLength());
+	bool small = length <= static_cast<size_t>(kMaxHighlightBytes);
 
 	if (fSyntax != FILE_UNKNOWN) {
 		if (fColoring && small)
@@ -320,8 +321,8 @@ void
 EditorText::_Paint()
 {
 	int32 length = TextLength();
-	if (length == 0 || fWanted.size() != (size_t)length
-		|| fKinds.size() != (size_t)length) {
+	if (length == 0 || fWanted.size() != static_cast<size_t>(length)
+		|| fKinds.size() != static_cast<size_t>(length)) {
 		return;		// the text changed; it is analyzed again first
 	}
 
@@ -373,8 +374,8 @@ const tidy::Problem*
 EditorText::_ProblemAt(int32 offset) const
 {
 	for (size_t i = 0; i < fProblems.size(); i++) {
-		if ((int32)fProblems[i].begin <= offset
-			&& offset <= (int32)fProblems[i].end) {
+		if (static_cast<int32>(fProblems[i].begin) <= offset
+			&& offset <= static_cast<int32>(fProblems[i].end)) {
 			return &fProblems[i];
 		}
 	}
@@ -419,7 +420,7 @@ EditorText::Rewrite(const std::string& result)
 {
 	if (!IsEditable())
 		return;
-	std::string before(Text(), (size_t)TextLength());
+	std::string before(Text(), static_cast<size_t>(TextLength()));
 	if (result == before)
 		return;
 
@@ -445,7 +446,7 @@ void
 EditorText::_Replace(const std::string& result)
 {
 	const char* old = Text();
-	size_t oldLength = (size_t)TextLength();
+	size_t oldLength = static_cast<size_t>(TextLength());
 	size_t newLength = result.size();
 
 	size_t head = 0;
@@ -478,10 +479,10 @@ EditorText::_Replace(const std::string& result)
 	// By offset: after Delete() of a selection, Insert() cannot be relied on
 	// to continue at the same place.
 	if (oldLength - tail > head)
-		Delete((int32)head, (int32)(oldLength - tail));
+		Delete(static_cast<int32>(head), static_cast<int32>(oldLength - tail));
 	if (newLength - tail > head) {
-		Insert((int32)head, result.data() + head,
-			(int32)(newLength - tail - head));
+		Insert(static_cast<int32>(head), result.data() + head,
+			static_cast<int32>(newLength - tail - head));
 	}
 	SetDoesUndo(true);
 	fRewriting = false;
@@ -493,7 +494,7 @@ EditorText::_Replace(const std::string& result)
 			break;
 		cursor = next + 1;
 	}
-	Select((int32)cursor, (int32)cursor);
+	Select(static_cast<int32>(cursor), static_cast<int32>(cursor));
 	ScrollTo(scrolled);
 }
 
@@ -541,9 +542,9 @@ EditorText::_RunSpellCheck()
 
 	const spell::Dictionary* dictionary
 		= SpellService::Instance().Dictionary();
-	if (dictionary != NULL && (size_t)TextLength() <= kMaxSpellCheckBytes) {
+	if (dictionary != NULL && static_cast<size_t>(TextLength()) <= kMaxSpellCheckBytes) {
 		fMisspelled = spell::FindMisspellings(*dictionary,
-			std::string(Text(), (size_t)TextLength()), fMarkdown);
+			std::string(Text(), static_cast<size_t>(TextLength())), fMarkdown);
 	}
 	Invalidate();
 }
@@ -556,13 +557,13 @@ EditorText::_ShiftMisspellings(int32 offset, int32 delta)
 {
 	std::vector<spell::Range> kept;
 	for (size_t i = 0; i < fMisspelled.size(); i++) {
-		spell::Range r = fMisspelled[i];
-		if ((int32)r.end <= offset) {
-			kept.push_back(r);
-		} else if ((int32)r.begin >= offset) {
-			r.begin += delta;
-			r.end += delta;
-			kept.push_back(r);
+		spell::Range range = fMisspelled[i];
+		if (static_cast<int32>(range.end) <= offset) {
+			kept.push_back(range);
+		} else if (static_cast<int32>(range.begin) >= offset) {
+			range.begin += delta;
+			range.end += delta;
+			kept.push_back(range);
 		}
 	}
 	fMisspelled.swap(kept);
@@ -573,8 +574,8 @@ const spell::Range*
 EditorText::_MisspellingAt(int32 offset) const
 {
 	for (size_t i = 0; i < fMisspelled.size(); i++) {
-		if ((int32)fMisspelled[i].begin <= offset
-			&& offset <= (int32)fMisspelled[i].end) {
+		if (static_cast<int32>(fMisspelled[i].begin) <= offset
+			&& offset <= static_cast<int32>(fMisspelled[i].end)) {
 			return &fMisspelled[i];
 		}
 	}
@@ -588,12 +589,12 @@ EditorText::Draw(BRect updateRect)
 	BTextView::Draw(updateRect);
 	if (fSpellActive) {
 		for (size_t i = 0; i < fMisspelled.size(); i++) {
-			_DrawSquiggle((int32)fMisspelled[i].begin,
-				(int32)fMisspelled[i].end, updateRect);
+			_DrawSquiggle(static_cast<int32>(fMisspelled[i].begin),
+				static_cast<int32>(fMisspelled[i].end), updateRect);
 		}
 	}
 	for (size_t i = 0; i < fProblems.size(); i++) {
-		_DrawSquiggle((int32)fProblems[i].begin, (int32)fProblems[i].end,
+		_DrawSquiggle(static_cast<int32>(fProblems[i].begin), static_cast<int32>(fProblems[i].end),
 			updateRect);
 	}
 }
@@ -632,10 +633,10 @@ EditorText::_DrawSquiggle(int32 begin, int32 end, BRect updateRect)
 void
 EditorText::MouseDown(BPoint where)
 {
-	uint32 buttons = 0;
+	int32 buttons = 0;
 	BMessage* current = Window() != NULL ? Window()->CurrentMessage() : NULL;
 	if (current != NULL)
-		current->FindInt32("buttons", (int32*)&buttons);
+		current->FindInt32("buttons", &buttons);
 
 	if ((buttons & B_SECONDARY_MOUSE_BUTTON) != 0) {
 		const tidy::Problem* problem = _ProblemAt(OffsetAt(where));
@@ -670,8 +671,8 @@ EditorText::_ShowSuggestions(BPoint where, const spell::Range& range)
 	BPopUpMenu* menu = new BPopUpMenu("spelling", false, false);
 	for (size_t i = 0; i < suggestions.size(); i++) {
 		BMessage* message = new BMessage(MSG_SPELL_REPLACE);
-		message->AddInt32("begin", (int32)range.begin);
-		message->AddInt32("end", (int32)range.end);
+		message->AddInt32("begin", static_cast<int32>(range.begin));
+		message->AddInt32("end", static_cast<int32>(range.end));
 		message->AddString("word", word.c_str());
 		message->AddString("replacement", suggestions[i].c_str());
 		menu->AddItem(new BMenuItem(suggestions[i].c_str(), message));
@@ -709,13 +710,13 @@ EditorText::MessageReceived(BMessage* message)
 
 		case MSG_FIX_INDENTATION:
 			Rewrite(tidy::FixProblems(fType,
-				std::string(Text(), (size_t)TextLength())));
+				std::string(Text(), static_cast<size_t>(TextLength()))));
 			break;
 
 		case B_UNDO:
 			if (fCanSwap) {
 				// Like BTextView, a second Undo brings the change back.
-				std::string current(Text(), (size_t)TextLength());
+				std::string current(Text(), static_cast<size_t>(TextLength()));
 				_Replace(fOtherText);
 				fOtherText.swap(current);
 			} else
@@ -747,10 +748,10 @@ EditorText::MessageReceived(BMessage* message)
 				|| std::string(Text() + begin, end - begin) != word) {
 				break;
 			}
-			std::string result(Text(), (size_t)TextLength());
+			std::string result(Text(), static_cast<size_t>(TextLength()));
 			result.replace(begin, end - begin, replacement);
 			Rewrite(result);
-			int32 cursor = begin + (int32)strlen(replacement);
+			int32 cursor = begin + static_cast<int32>(strlen(replacement));
 			Select(cursor, cursor);
 			break;
 		}
@@ -778,37 +779,6 @@ EditorText::MessageReceived(BMessage* message)
 // #pragma mark - EditorView
 
 
-static bool
-HasExtension(const char* name, const char* const* extensions)
-{
-	const char* dot = strrchr(name, '.');
-	if (dot == NULL)
-		return false;
-	for (int i = 0; extensions[i] != NULL; i++) {
-		if (strcasecmp(dot, extensions[i]) == 0)
-			return true;
-	}
-	return false;
-}
-
-
-static bool
-IsMarkdownName(const char* name)
-{
-	static const char* const kExtensions[]
-		= {".md", ".markdown", ".mdown", ".mkd", NULL};
-	return HasExtension(name, kExtensions);
-}
-
-
-static bool
-IsRtfName(const char* name)
-{
-	static const char* const kExtensions[] = {".rtf", NULL};
-	return HasExtension(name, kExtensions);
-}
-
-
 EditorView::EditorView(const entry_ref& ref)
 	:
 	BView(ref.name, B_FRAME_EVENTS),
@@ -823,7 +793,7 @@ EditorView::EditorView(const entry_ref& ref)
 	fReadOnly(false),
 	fPreviewRunner(NULL)
 {
-	if (IsRtfName(ref.name)) {
+	if (fType == FILE_RTF) {
 		fRich = new RichTextView("rich text");
 		BLayoutBuilder::Group<>(this, B_VERTICAL, 0).Add(fRich);
 		return;
@@ -839,7 +809,7 @@ EditorView::EditorView(const entry_ref& ref)
 	fTextScroll = new BScrollView("editor scroll", fText,
 		B_WILL_DRAW | B_FRAME_EVENTS, false, true, B_FANCY_BORDER);
 
-	if (IsMarkdownName(ref.name)) {
+	if (fType == FILE_MARKDOWN) {
 		fPreview = new MarkdownView("preview");
 		BPath folder(&ref);
 		if (folder.GetParent(&folder) == B_OK)
@@ -962,7 +932,7 @@ EditorView::FocusVisiblePane()
 void
 EditorView::UpdateSpelling()
 {
-	SpellService& service = SpellService::Instance();
+	const SpellService& service = SpellService::Instance();
 	bool active = !fReadOnly && service.IsEnabled()
 		&& SpellService::IsProseFile(fRef.name)
 		&& service.Dictionary() != NULL;
@@ -1024,7 +994,7 @@ EditorView::_UpdatePreview()
 {
 	if (fPreview == NULL || fMode == VIEW_EDITOR)
 		return;
-	fPreview->SetMarkdown(fText->Text(), (size_t)fText->TextLength());
+	fPreview->SetMarkdown(fText->Text(), static_cast<size_t>(fText->TextLength()));
 }
 
 
@@ -1041,12 +1011,14 @@ EditorView::Load()
 	if (status != B_OK)
 		return status;
 
-	std::string buffer((size_t)size, '\0');
+	std::string buffer(static_cast<size_t>(size), '\0');
 	if (size > 0) {
-		ssize_t read = file.Read(&buffer[0], (size_t)size);
+		ssize_t read = file.Read(&buffer[0], static_cast<size_t>(size));
 		if (read < 0)
-			return (status_t)read;
-		buffer.resize((size_t)read);
+			return static_cast<status_t>(read);
+		// Saving a file that was read in part would cut it short.
+		if (static_cast<off_t>(read) != size)
+			return B_IO_ERROR;
 	}
 
 	if (fRich != NULL) {
@@ -1054,7 +1026,7 @@ EditorView::Load()
 		if (status != B_OK)
 			return status;
 	} else {
-		fText->SetText(buffer.c_str(), (int32)buffer.size());
+		fText->SetText(buffer.c_str(), static_cast<int32>(buffer.size()));
 		fText->SetModified(false);
 	}
 
@@ -1074,7 +1046,7 @@ EditorView::HasProblems() const
 std::string
 EditorView::_Text() const
 {
-	return std::string(fText->Text(), (size_t)fText->TextLength());
+	return std::string(fText->Text(), static_cast<size_t>(fText->TextLength()));
 }
 
 
@@ -1135,27 +1107,42 @@ EditorView::Save()
 	if (fReadOnly)
 		return B_READ_ONLY;
 
-	// Get the content first: the file is only emptied once it is at hand.
+	// Get the content first, before the file is touched.
 	std::string rich;
-	long version = 0;
+	int32 version = 0;
 	if (fRich != NULL) {
 		status_t status = fRich->Serialize(rich, version);
 		if (status != B_OK)
 			return status;
 	}
 
-	BFile file(&fRef, B_WRITE_ONLY | B_CREATE_FILE | B_ERASE_FILE);
+	const char* data = fRich != NULL ? rich.data() : fText->Text();
+	size_t length = fRich != NULL ? rich.size() : static_cast<size_t>(fText->TextLength());
+
+	BFile file(&fRef, B_WRITE_ONLY | B_CREATE_FILE);
 	status_t status = file.InitCheck();
 	if (status != B_OK)
 		return status;
 
-	const char* data = fRich != NULL ? rich.data() : fText->Text();
-	size_t length = fRich != NULL ? rich.size() : (size_t)fText->TextLength();
+	// Room first: a full disk must not cost what the file holds now.
+	off_t oldSize;
+	status = file.GetSize(&oldSize);
+	if (status != B_OK)
+		return status;
+	if (static_cast<off_t>(length) > oldSize) {
+		status = file.SetSize(length);
+		if (status != B_OK)
+			return status;
+	}
+
 	ssize_t written = file.Write(data, length);
 	if (written < 0)
-		return (status_t)written;
-	if ((size_t)written != length)
+		return static_cast<status_t>(written);
+	if (static_cast<size_t>(written) != length)
 		return B_IO_ERROR;
+	status = file.SetSize(length);
+	if (status != B_OK)
+		return status;
 
 	if (fRich != NULL)
 		fRich->SetSaved(version);

@@ -3,6 +3,7 @@
  * Distributed under the terms of the MIT License.
  */
 
+
 #include "FileType.h"
 
 #include <ctype.h>
@@ -87,6 +88,7 @@ const Match kNames[] = {
 const Match kExtensions[] = {
 	{"txt", FILE_TEXT}, {"text", FILE_TEXT}, {"log", FILE_TEXT},
 	{"md", FILE_MARKDOWN}, {"markdown", FILE_MARKDOWN},
+	{"mdown", FILE_MARKDOWN}, {"mkd", FILE_MARKDOWN},
 	{"rtf", FILE_RTF}, {"pdf", FILE_PDF},
 	{"png", FILE_PICTURE}, {"jpg", FILE_PICTURE}, {"jpeg", FILE_PICTURE},
 	{"gif", FILE_PICTURE}, {"bmp", FILE_PICTURE}, {"webp", FILE_PICTURE},
@@ -137,7 +139,7 @@ Lower(const char* text)
 {
 	std::string lower(text);
 	for (size_t i = 0; i < lower.size(); i++)
-		lower[i] = (char)tolower((unsigned char)lower[i]);
+		lower[i] = static_cast<char>(tolower(static_cast<unsigned char>(lower[i])));
 	return lower;
 }
 
@@ -167,6 +169,7 @@ Luminance(uint32_t color)
 	}
 	return sum;
 }
+
 
 }	// namespace
 
@@ -262,7 +265,7 @@ LooksBinary(const char* data, size_t length)
 
 	size_t controls = 0;
 	for (size_t i = 0; i < length; i++) {
-		unsigned char c = (unsigned char)data[i];
+		unsigned char c = static_cast<unsigned char>(data[i]);
 		if (c == 0)
 			return true;
 		// Backspace to carriage return, and escape, turn up in text files.

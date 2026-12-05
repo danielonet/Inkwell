@@ -184,10 +184,14 @@ Ispell and WordNet notices) is in
 ### Tests
 
 The Markdown conversion, the RTF reader/writer, the spell checker, file type
-detection, syntax colors and the layout commands have no Haiku dependencies and can be tested anywhere:
+detection, syntax colors and the layout commands have no Haiku dependencies and can be tested
+anywhere. The first command also checks the [coding standards](doc/coding-standards.md)
+and needs Python 3. The second measures how much of that code the tests run, with
+`gcov`. GitHub Actions runs both on every pull request.
 
 ```sh
 make -C tests test
+make -C tests coverage
 ```
 
 ### Project layout

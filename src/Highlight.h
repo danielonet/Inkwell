@@ -5,6 +5,7 @@
 #ifndef HIGHLIGHT_H
 #define HIGHLIGHT_H
 
+
 #include <stddef.h>
 #include <stdint.h>
 
@@ -38,14 +39,15 @@ enum SyntaxKind {
 
 bool		CanHighlight(FileType type);
 
-// Gives every byte of `text` its kind. All bytes of one UTF-8 character get
-// the same kind.
+/*! Gives every byte its kind; the bytes of one UTF-8 character share it. */
 void		Highlight(FileType type, const char* text, size_t length,
 				std::vector<uint8_t>& kinds);
 
-// The color (0xRRGGBB) of a kind other than SYNTAX_TEXT in a palette:
-// "light", "dark", "sepia", "sepia-dark" or "dracula". Unknown names get the
-// light one.
+/*!
+	0xRRGGBB in the palette "light", "dark", "sepia", "sepia-dark" or "dracula"; unknown names
+	get "light".
+*/
 uint32_t	SyntaxColor(const char* palette, SyntaxKind kind);
+
 
 #endif	// HIGHLIGHT_H

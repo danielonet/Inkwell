@@ -3,6 +3,7 @@
  * Distributed under the terms of the MIT License.
  */
 
+
 #include "UnsupportedWindow.h"
 
 #include <Button.h>
@@ -18,7 +19,7 @@
 #define B_TRANSLATION_CONTEXT "UnsupportedWindow"
 
 
-static const char* kSettingKey = "warn_binary";
+static const char* const kSettingKey = "warn_binary";
 static const uint32 MSG_OPEN_PRESSED = 'oppr';
 
 

@@ -5,29 +5,26 @@
 #ifndef WEB_HOST_H
 #define WEB_HOST_H
 
-#include <Messenger.h>
-#include <String.h>
-#include <View.h>
 
 #include <string>
 #include <vector>
+
+#include <Messenger.h>
+#include <String.h>
+#include <View.h>
 
 class BWebView;
 class WebBridge;
 
 
-// "file:///..." for an absolute path.
+/*! "file:///..." for an absolute path. */
 BString FileUrl(const char* path);
 
 
-// A view showing one of the pages in the preview folder in a web view. The
-// application calls functions of the page's script; the page reports back
-// through its title. BWebPage::InitializeOnce() must have been called.
-//
-// WebKit only works on the application thread, so a handler living there owns
-// the web view; this view reaches it with messages.
+/*! A view showing a page of the preview folder in a web view. */
 class WebHost : public BView {
 public:
+	/*! BWebPage::InitializeOnce() must have been called. */
 								WebHost(const char* name, const char* page);
 	virtual						~WebHost();
 
@@ -36,19 +33,13 @@ public:
 	virtual	void				MakeFocus(bool focus = true);
 
 protected:
-	// Changes to another page of the preview folder. Calls with a slot made
-	// from now on are kept for it.
 			void				SetPage(const char* page);
 
-	// A title the page set, "inkwell-...".
 	virtual	void				PageTitle(const BString& title);
 
-	// Calls a function of the page. A call with a `slot` made before the page
-	// has loaded is kept (the latest per slot) and made when it has.
 			void				Call(const char* function,
 									const std::vector<std::string>& arguments,
-									int slot = -1);
-	// Calls and waits for the result. Fails if the page has not loaded.
+									int32 slot = -1);
 			status_t			CallForResult(const char* function,
 									std::string& result);
 
@@ -60,5 +51,6 @@ private:
 			BMessenger			fBridgeMessenger;
 			bool				fWantsFocus;
 };
+
 
 #endif	// WEB_HOST_H

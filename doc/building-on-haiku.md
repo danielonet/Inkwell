@@ -154,6 +154,15 @@ spell tests passed.", "All file type tests passed.", "All highlight tests
 passed." and "All tidy tests passed.". The user-interface code has no automated
 tests; try it by hand using the table in section 6.
 
+The command also checks the [coding standards](coding-standards.md), which needs
+`python3`, and should end with "Style check passed.".
+
+To see how many lines of that code the tests run:
+
+    make -C tests coverage
+
+It should end with "Coverage check passed.", with each file at 90% or more.
+
 ## Troubleshooting
 
 **`makefile-engine: No such file` or `findpaths: not found`**

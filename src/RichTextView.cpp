@@ -3,7 +3,15 @@
  * Distributed under the terms of the MIT License.
  */
 
+
 #include "RichTextView.h"
+
+#include <ctype.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include <set>
+#include <vector>
 
 #include <Application.h>
 #include <Catalog.h>
@@ -15,12 +23,6 @@
 #include <MessageRunner.h>
 #include <PopUpMenu.h>
 #include <WebView.h>
-
-#include <ctype.h>
-#include <stdlib.h>
-#include <string.h>
-#include <set>
-#include <vector>
 
 #include "EditorView.h"
 #include "FormatBar.h"
@@ -55,8 +57,8 @@ Arguments(const std::string& first)
 }
 
 
-static int
-Value(const rgb_color& color)
+static int32
+ColorValue(const rgb_color& color)
 {
 	return (color.red << 16) | (color.green << 8) | color.blue;
 }
@@ -83,7 +85,7 @@ InstalledFonts()
 			continue;
 		std::string name(family);
 		for (size_t k = 0; k < name.size(); k++)
-			name[k] = (char)tolower((unsigned char)name[k]);
+			name[k] = static_cast<char>(tolower(static_cast<unsigned char>(name[k])));
 		names.insert(name);
 	}
 	return names;
@@ -103,7 +105,7 @@ RichTextView::RichTextView(const char* name)
 {
 	// The web view is added below the toolbar when it arrives.
 	GetLayout()->AddView(fBar);
-	ApplyTheme(ThemeAt(0));
+	ApplyTheme(ThemeAt(THEME_SYSTEM));
 }
 
 
@@ -150,7 +152,7 @@ RichTextView::Load(const std::string& data)
 }
 
 
-long
+int32
 RichTextView::_Version()
 {
 	std::string version;
@@ -161,7 +163,7 @@ RichTextView::_Version()
 
 
 status_t
-RichTextView::Serialize(std::string& data, long& version)
+RichTextView::Serialize(std::string& data, int32& version)
 {
 	version = _Version();
 	std::string html;
@@ -176,7 +178,7 @@ RichTextView::Serialize(std::string& data, long& version)
 
 
 void
-RichTextView::SetSaved(long version)
+RichTextView::SetSaved(int32 version)
 {
 	fSavedVersion = version;
 	_SetModified(false);
@@ -213,8 +215,8 @@ RichTextView::SetNotifyTarget(const BMessenger& target)
 void
 RichTextView::ApplyTheme(const Theme& theme)
 {
-	fTextColor = Value(theme.text);
-	fPaperColor = Value(theme.background);
+	fTextColor = ColorValue(theme.text);
+	fPaperColor = ColorValue(theme.background);
 
 	// The area around the page.
 	rgb_color black = {0, 0, 0, 255};
@@ -308,8 +310,8 @@ RichTextView::Edit(uint32 what)
 			ssize_t length;
 			std::string pasted;
 			if (be_clipboard->Data()->FindData("text/plain", B_MIME_TYPE,
-					(const void**)&text, &length) == B_OK) {
-				pasted.assign(text, (size_t)length);
+					reinterpret_cast<const void**>(&text), &length) == B_OK) {
+				pasted.assign(text, static_cast<size_t>(length));
 			}
 			be_clipboard->Unlock();
 			if (!pasted.empty())
@@ -387,7 +389,7 @@ Units(const std::string& text, size_t bytes)
 {
 	size_t units = 0;
 	for (size_t i = 0; i < bytes && i < text.size(); i++) {
-		unsigned char c = (unsigned char)text[i];
+		unsigned char c = static_cast<unsigned char>(text[i]);
 		if ((c & 0xC0) != 0x80)
 			units += c >= 0xF0 ? 2 : 1;
 	}
@@ -409,7 +411,7 @@ RichTextView::_RunSpellCheck()
 
 	BString list;
 	size_t begin = 0;
-	for (int line = 0; begin <= text.size(); line++) {
+	for (int32 line = 0; begin <= text.size(); line++) {
 		size_t end = text.find('\n', begin);
 		if (end == std::string::npos)
 			end = text.size();
@@ -419,9 +421,9 @@ RichTextView::_RunSpellCheck()
 		for (size_t i = 0; i < found.size(); i++) {
 			if (list.Length() > 0)
 				list << ';';
-			list << (int32)line << ','
-				<< (int32)Units(paragraph, found[i].begin) << ','
-				<< (int32)Units(paragraph, found[i].end);
+			list << static_cast<int32>(line) << ','
+				<< static_cast<int32>(Units(paragraph, found[i].begin)) << ','
+				<< static_cast<int32>(Units(paragraph, found[i].end));
 		}
 		begin = end + 1;
 	}

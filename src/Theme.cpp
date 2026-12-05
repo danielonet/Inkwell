@@ -3,17 +3,18 @@
  * Distributed under the terms of the MIT License.
  */
 
-#include "Theme.h"
 
-#include <InterfaceDefs.h>
+#include "Theme.h"
 
 #include <string.h>
 
+#include <InterfaceDefs.h>
+
 
 static rgb_color
-Rgb(uint8 r, uint8 g, uint8 b)
+Rgb(uint8 red, uint8 green, uint8 blue)
 {
-	rgb_color color = {r, g, b, 255};
+	rgb_color color = {red, green, blue, 255};
 	return color;
 }
 
@@ -31,17 +32,16 @@ IsDark(const rgb_color& color)
 }
 
 
-// `amount` of `b` mixed into `a` (0..1).
 rgb_color
 Blend(const rgb_color& a, const rgb_color& b, float amount)
 {
-	return Rgb((uint8)(a.red + (b.red - a.red) * amount),
-		(uint8)(a.green + (b.green - a.green) * amount),
-		(uint8)(a.blue + (b.blue - a.blue) * amount));
+	return Rgb(static_cast<uint8>(a.red + (b.red - a.red) * amount),
+		static_cast<uint8>(a.green + (b.green - a.green) * amount),
+		static_cast<uint8>(a.blue + (b.blue - a.blue) * amount));
 }
 
 
-int
+int32
 ThemeCount()
 {
 	return THEME_COUNT;
@@ -49,7 +49,7 @@ ThemeCount()
 
 
 Theme
-ThemeAt(int index)
+ThemeAt(int32 index)
 {
 	Theme theme;
 	bool fixed = true;
@@ -121,8 +121,8 @@ ThemeAt(int index)
 	const char* palette = fixed ? theme.id
 		: IsDark(theme.background) ? "dark" : "light";
 	theme.syntax[SYNTAX_TEXT] = theme.text;
-	for (int i = SYNTAX_TEXT + 1; i < SYNTAX_COUNT; i++) {
-		uint32 color = SyntaxColor(palette, (SyntaxKind)i);
+	for (int32 i = SYNTAX_TEXT + 1; i < SYNTAX_COUNT; i++) {
+		uint32 color = SyntaxColor(palette, static_cast<SyntaxKind>(i));
 		theme.syntax[i] = Rgb(color >> 16, (color >> 8) & 0xFF, color & 0xFF);
 	}
 
@@ -138,12 +138,12 @@ ThemeAt(int index)
 }
 
 
-int
+int32
 ThemeIndexForId(const char* id)
 {
 	if (id == NULL)
 		return THEME_SYSTEM;
-	for (int i = 0; i < THEME_COUNT; i++) {
+	for (int32 i = 0; i < THEME_COUNT; i++) {
 		if (strcmp(ThemeAt(i).id, id) == 0)
 			return i;
 	}

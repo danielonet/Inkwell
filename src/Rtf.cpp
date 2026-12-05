@@ -3,6 +3,7 @@
  * Distributed under the terms of the MIT License.
  */
 
+
 #include "Rtf.h"
 
 #include <ctype.h>
@@ -17,48 +18,62 @@ namespace rtf {
 
 CharFormat::CharFormat()
 	:
-	bold(false), italic(false), underline(false), strike(false), caps(false),
-	smallCaps(false), script(kBaseline), size(kDefaultSize), font(-1),
-	color(-1), highlight(-1)
+	bold(false),
+	italic(false),
+	underline(false),
+	strike(false),
+	caps(false),
+	smallCaps(false),
+	script(kBaseline),
+	size(kDefaultSize),
+	font(-1),
+	color(-1),
+	highlight(-1)
 {
 }
 
 
 bool
-CharFormat::operator==(const CharFormat& o) const
+CharFormat::operator==(const CharFormat& other) const
 {
-	return bold == o.bold && italic == o.italic && underline == o.underline
-		&& strike == o.strike && caps == o.caps && smallCaps == o.smallCaps
-		&& script == o.script && size == o.size && font == o.font
-		&& color == o.color && highlight == o.highlight && link == o.link;
+	return bold == other.bold && italic == other.italic && underline == other.underline
+		&& strike == other.strike && caps == other.caps && smallCaps == other.smallCaps
+		&& script == other.script && size == other.size && font == other.font
+		&& color == other.color && highlight == other.highlight && link == other.link;
 }
 
 
 ParaFormat::ParaFormat()
 	:
-	align(kLeft), left(0), right(0), first(0), before(0), after(0),
-	lineSpacing(0), pageBreakBefore(false)
+	align(kLeft),
+	left(0),
+	right(0),
+	first(0),
+	before(0),
+	after(0),
+	lineSpacing(0),
+	pageBreakBefore(false)
 {
 }
 
 
 void
-AppendUtf8(std::string& out, unsigned cp)
+AppendUtf8(std::string& out, unsigned codePoint)
 {
-	if (cp < 0x80) {
-		out += (char)cp;
-	} else if (cp < 0x800) {
-		out += (char)(0xC0 | (cp >> 6));
-		out += (char)(0x80 | (cp & 0x3F));
-	} else if (cp < 0x10000) {
-		out += (char)(0xE0 | (cp >> 12));
-		out += (char)(0x80 | ((cp >> 6) & 0x3F));
-		out += (char)(0x80 | (cp & 0x3F));
+	if (codePoint < 0x80) {
+		out += static_cast<char>(codePoint);
+	} else if (codePoint < 0x800) {
+		out += static_cast<char>(0xC0 | (codePoint >> 6));
+		out += static_cast<char>(0x80 | (codePoint & 0x3F));
+	} else if (codePoint < 0x10000) {
+		out += static_cast<char>(0xE0 | (codePoint >> 12));
+		out += static_cast<char>(0x80 | ((codePoint >> 6) & 0x3F));
+		out += static_cast<char>(0x80 | (codePoint & 0x3F));
 	} else {
-		out += (char)(0xF0 | (cp >> 18));
-		out += (char)(0x80 | ((cp >> 12) & 0x3F));
-		out += (char)(0x80 | ((cp >> 6) & 0x3F));
-		out += (char)(0x80 | (cp & 0x3F));
+		out += static_cast<char>(0xF0 | (codePoint >> 18));
+		out += static_cast<char>(0x80 | ((codePoint >> 12) & 0x3F));
+		out += static_cast<char>(0x80 | ((codePoint >> 6) & 0x3F));
+		out += static_cast<char>(0x80 | (codePoint & 0x3F));
 	}
 }
 
@@ -78,8 +93,14 @@ enum Destination {
 struct State {
 	State()
 		:
-		fontNumber(-1), colorIndex(0), highlightIndex(0), hidden(false),
-		inTable(false), uc(1), destination(kNormal), starred(false)
+		fontNumber(-1),
+		colorIndex(0),
+		highlightIndex(0),
+		hidden(false),
+		inTable(false),
+		uc(1),
+		destination(kNormal),
+		starred(false)
 	{
 	}
 
@@ -118,18 +139,18 @@ IsOneOf(const std::string& word, const char* const* names)
 
 // Groups that are written back as they are.
 bool
-IsPreserved(const std::string& w)
+IsPreserved(const std::string& word)
 {
 	static const char* const kNames[] = {
 		"info", "header", "headerl", "headerr", "headerf", "footer",
 		"footerl", "footerr", "footerf", NULL
 	};
-	return IsOneOf(w, kNames);
+	return IsOneOf(word, kNames);
 }
 
 
 bool
-IsSkippedDestination(const std::string& w)
+IsSkippedDestination(const std::string& word)
 {
 	static const char* const kNames[] = {
 		"stylesheet", "generator", "listtable", "listoverridetable",
@@ -138,7 +159,7 @@ IsSkippedDestination(const std::string& w)
 		"template", "operator", "title", "author", "company", "comment",
 		"footnote", "annotation", "nonshppict", "bkmkstart", "bkmkend", NULL
 	};
-	return IsOneOf(w, kNames);
+	return IsOneOf(word, kNames);
 }
 
 
@@ -157,39 +178,44 @@ HexValue(char c)
 
 // The position after the brace that closes the group starting at `open`.
 size_t
-GroupEnd(const std::string& s, size_t open)
+GroupEnd(const std::string& source, size_t open)
 {
 	int depth = 0;
-	for (size_t i = open; i < s.size(); i++) {
-		if (s[i] == '\\') {
+	for (size_t i = open; i < source.size(); i++) {
+		if (source[i] == '\\') {
 			i++;
-		} else if (s[i] == '{') {
+		} else if (source[i] == '{') {
 			depth++;
-		} else if (s[i] == '}') {
+		} else if (source[i] == '}') {
 			if (--depth == 0)
 				return i + 1;
 		}
 	}
-	return s.size();
+	return source.size();
 }
 
 
 class Parser {
 public:
-	Parser(const std::string& source)
+	explicit Parser(const std::string& source)
 		:
 		fSource(source),
 		fStack(1),
 		fGroupStart(false),
 		fPendingHigh(0),
 		fSkipChars(0),
-		fRed(-1), fGreen(-1), fBlue(-1),
+		fRed(-1),
+		fGreen(-1),
+		fBlue(-1),
 		fDefaultFontNumber(-1),
 		fFontNumber(-1),
 		fPictureDepth(0),
 		fPictureStart(0),
 		fHighNibble(-1),
-		fScaleX(100), fScaleY(100), fPixelWidth(0), fPixelHeight(0),
+		fScaleX(100),
+		fScaleY(100),
+		fPixelWidth(0),
+		fPixelHeight(0),
 		fFieldDepth(0),
 		fPageBreak(false),
 		fBorderSide(0),
@@ -223,6 +249,7 @@ private:
 	void _FinishPicture(size_t end);
 	std::string _LinkTarget() const;
 
+private:
 	const std::string&	fSource;
 	std::vector<State>	fStack;
 	std::vector<size_t>	fGroupStarts;
@@ -262,11 +289,11 @@ private:
 Document
 Parser::Process()
 {
-	const std::string& s = fSource;
+	const std::string& source = fSource;
 	size_t i = 0;
 
-	while (i < s.size()) {
-		char c = s[i];
+	while (i < source.size()) {
+		char c = source[i];
 
 		if (c == '{') {
 			_OpenGroup(i);
@@ -278,7 +305,7 @@ Parser::Process()
 			i++;
 		} else if (c == '\\') {
 			i++;
-			if (i < s.size())
+			if (i < source.size())
 				_Control(i);
 		} else {
 			fGroupStart = false;
@@ -365,7 +392,7 @@ Parser::_Text(char c)
 			if (fHighNibble < 0) {
 				fHighNibble = value;
 			} else {
-				fPicture.data += (char)(fHighNibble * 16 + value);
+				fPicture.data += static_cast<char>(fHighNibble * 16 + value);
 				fHighNibble = -1;
 			}
 			break;
@@ -392,38 +419,38 @@ Parser::_Text(char c)
 void
 Parser::_Control(size_t& i)
 {
-	const std::string& s = fSource;
-	size_t n = s.size();
+	const std::string& source = fSource;
+	size_t size = source.size();
 
-	if (!isalpha((unsigned char)s[i])) {
+	if (!isalpha(static_cast<unsigned char>(source[i]))) {
 		_Symbol(i);
 		return;
 	}
 
 	size_t j = i;
-	while (j < n && isalpha((unsigned char)s[j]))
+	while (j < size && isalpha(static_cast<unsigned char>(source[j])))
 		j++;
-	std::string word = s.substr(i, j - i);
+	std::string word = source.substr(i, j - i);
 
 	bool hasParam = false;
 	int param = 0;
 	size_t k = j;
 	bool negative = false;
-	if (k < n && s[k] == '-') {
+	if (k < size && source[k] == '-') {
 		negative = true;
 		k++;
 	}
 	size_t digits = k;
-	while (k < n && isdigit((unsigned char)s[k]))
+	while (k < size && isdigit(static_cast<unsigned char>(source[k])))
 		k++;
 	if (k > digits) {
 		hasParam = true;
-		param = atoi(s.substr(digits, k - digits).c_str());
+		param = atoi(source.substr(digits, k - digits).c_str());
 		if (negative)
 			param = -param;
 		j = k;
 	}
-	if (j < n && s[j] == ' ')
+	if (j < size && source[j] == ' ')
 		j++;	// the single space delimiter belongs to the control word
 	i = j;
 
@@ -434,13 +461,13 @@ Parser::_Control(size_t& i)
 void
 Parser::_Symbol(size_t& i)
 {
-	const std::string& s = fSource;
-	char d = s[i];
+	const std::string& source = fSource;
+	char symbol = source[i];
 	fGroupStart = false;
 	i++;
 
 	State& state = fStack.back();
-	switch (d) {
+	switch (symbol) {
 		case '*':
 			state.starred = true;
 			break;
@@ -448,22 +475,22 @@ Parser::_Symbol(size_t& i)
 		case '{':
 		case '}':
 			if (state.destination == kFieldInstruction)
-				fInstruction += d;
+				fInstruction += symbol;
 			else
-				_Emit(std::string(1, d));
+				_Emit(std::string(1, symbol));
 			break;
 		case '\'':
 		{
-			if (i + 1 >= s.size())
+			if (i + 1 >= source.size())
 				break;
-			int high = HexValue(s[i]);
-			int low = HexValue(s[i + 1]);
+			int high = HexValue(source[i]);
+			int low = HexValue(source[i + 1]);
 			if (high < 0 || low < 0)
 				break;
-			unsigned v = (unsigned)(high * 16 + low);
-			if (v >= 0x80 && v <= 0x9F && kCp1252[v - 0x80] != 0)
-				v = kCp1252[v - 0x80];
-			_EmitChar(v);
+			unsigned value = static_cast<unsigned>(high * 16 + low);
+			if (value >= 0x80 && value <= 0x9F && kCp1252[value - 0x80] != 0)
+				value = kCp1252[value - 0x80];
+			_EmitChar(value);
 			i += 2;
 			break;
 		}
@@ -494,7 +521,7 @@ Parser::_Word(const std::string& word, bool hasParam, int param, size_t& i)
 	state.starred = false;
 
 	if (word == "bin") {
-		size_t count = param > 0 ? (size_t)param : 0;
+		size_t count = param > 0 ? static_cast<size_t>(param) : 0;
 		if (count > fSource.size() - i)
 			count = fSource.size() - i;
 		if (state.destination == kPictureData)
@@ -565,10 +592,9 @@ Parser::_Word(const std::string& word, bool hasParam, int param, size_t& i)
 			if (word == "f") {
 				fFontNumber = param;
 				fFontName.clear();
-				if (fFontNumbers.find(param) == fFontNumbers.end()) {
-					fFontNumbers[param] = (int)fDocument.fonts.size();
+				int number = static_cast<int>(fDocument.fonts.size());
+				if (fFontNumbers.insert(std::make_pair(param, number)).second)
 					fDocument.fonts.push_back(Font());
-				}
 			} else if (fFontNumber >= 0) {
 				int index = _FontIndex(fFontNumber);
 				if (index < 0)
@@ -618,16 +644,16 @@ Parser::_Word(const std::string& word, bool hasParam, int param, size_t& i)
 	} else if (word == "uc") {
 		state.uc = hasParam ? param : 1;
 	} else if (word == "u" && hasParam) {
-		unsigned v = (unsigned)(param < 0 ? param + 65536 : param) & 0xFFFF;
+		unsigned value = static_cast<unsigned>(param < 0 ? param + 65536 : param) & 0xFFFF;
 		fSkipChars = 0;
-		if (v >= 0xD800 && v <= 0xDBFF) {
-			fPendingHigh = v;
-		} else if (v >= 0xDC00 && v <= 0xDFFF && fPendingHigh != 0) {
+		if (value >= 0xD800 && value <= 0xDBFF) {
+			fPendingHigh = value;
+		} else if (value >= 0xDC00 && value <= 0xDFFF && fPendingHigh != 0) {
 			_EmitChar(0x10000 + ((fPendingHigh - 0xD800) << 10)
-				+ (v - 0xDC00));
+				+ (value - 0xDC00));
 			fPendingHigh = 0;
 		} else
-			_EmitChar(v);
+			_EmitChar(value);
 		fSkipChars = state.uc;
 	} else if (word == "emdash") {
 		_EmitChar(0x2014);
@@ -833,9 +859,9 @@ Parser::_FinishPicture(size_t end)
 	if (fPicture.height <= 0)
 		fPicture.height = fPixelHeight * 15;
 	if (fScaleX > 0)
-		fPicture.width = (int)((long)fPicture.width * fScaleX / 100);
+		fPicture.width = static_cast<int>(static_cast<long>(fPicture.width) * fScaleX / 100);
 	if (fScaleY > 0)
-		fPicture.height = (int)((long)fPicture.height * fScaleY / 100);
+		fPicture.height = static_cast<int>(static_cast<long>(fPicture.height) * fScaleY / 100);
 
 	if (fPicture.mime.empty() || fPicture.data.empty()) {
 		// A kind that cannot be shown: keep it as it was.
@@ -846,7 +872,7 @@ Parser::_FinishPicture(size_t end)
 	// The enclosing group decides the format.
 	Span span;
 	span.format = _CurrentFormat();
-	span.picture = (int)fDocument.pictures.size();
+	span.picture = static_cast<int>(fDocument.pictures.size());
 	fDocument.pictures.push_back(fPicture);
 	fSpans.push_back(span);
 	fPicture = Picture();
@@ -877,7 +903,7 @@ Parser::_LinkTarget() const
 int
 Parser::_ColorAt(int index) const
 {
-	if (index < 0 || (size_t)index >= fDocument.colors.size())
+	if (index < 0 || static_cast<size_t>(index) >= fDocument.colors.size())
 		return -1;
 	return fDocument.colors[index];
 }
@@ -908,10 +934,10 @@ Parser::_CurrentFormat() const
 
 
 void
-Parser::_EmitChar(unsigned cp)
+Parser::_EmitChar(unsigned codePoint)
 {
 	std::string out;
-	AppendUtf8(out, cp);
+	AppendUtf8(out, codePoint);
 	_Emit(out);
 }
 
@@ -1022,21 +1048,21 @@ Parser::_EndRow()
 
 
 std::string
-Num(long v)
+Number(long value)
 {
 	char buffer[32];
-	snprintf(buffer, sizeof(buffer), "%ld", v);
+	snprintf(buffer, sizeof(buffer), "%ld", value);
 	return buffer;
 }
 
 
 void
-AppendEscaped(std::string& out, const std::string& t)
+AppendEscaped(std::string& out, const std::string& text)
 {
-	size_t end = t.size();
+	size_t end = text.size();
 	size_t i = 0;
 	while (i < end) {
-		unsigned char c = (unsigned char)t[i];
+		unsigned char c = static_cast<unsigned char>(text[i]);
 		if (c == '\n') {
 			out += "\\line ";
 			i++;
@@ -1045,34 +1071,34 @@ AppendEscaped(std::string& out, const std::string& t)
 			i++;
 		} else if (c == '\\' || c == '{' || c == '}') {
 			out += '\\';
-			out += (char)c;
+			out += static_cast<char>(c);
 			i++;
 		} else if (c < 32) {
 			i++;
 		} else if (c < 128) {
-			out += (char)c;
+			out += static_cast<char>(c);
 			i++;
 		} else {
-			unsigned cp = 0;
-			size_t len = 0;
+			unsigned codePoint = 0;
+			size_t length = 0;
 			if ((c & 0xE0) == 0xC0) {
-				len = 2;
-				cp = c & 0x1F;
+				length = 2;
+				codePoint = c & 0x1F;
 			} else if ((c & 0xF0) == 0xE0) {
-				len = 3;
-				cp = c & 0x0F;
+				length = 3;
+				codePoint = c & 0x0F;
 			} else if ((c & 0xF8) == 0xF0) {
-				len = 4;
-				cp = c & 0x07;
+				length = 4;
+				codePoint = c & 0x07;
 			}
 
-			bool valid = len > 0 && i + len <= end;
-			for (size_t k = 1; valid && k < len; k++) {
-				unsigned char cc = (unsigned char)t[i + k];
-				if ((cc & 0xC0) != 0x80)
+			bool valid = length > 0 && i + length <= end;
+			for (size_t k = 1; valid && k < length; k++) {
+				unsigned char next = static_cast<unsigned char>(text[i + k]);
+				if ((next & 0xC0) != 0x80)
 					valid = false;
 				else
-					cp = (cp << 6) | (cc & 0x3F);
+					codePoint = (codePoint << 6) | (next & 0x3F);
 			}
 
 			if (!valid) {
@@ -1080,19 +1106,21 @@ AppendEscaped(std::string& out, const std::string& t)
 				i++;
 				continue;
 			}
-			i += len;
+			i += length;
 
-			if (cp == 0xA0) {
+			if (codePoint == 0xA0) {
 				out += "\\~";
-			} else if (cp > 0xFFFF) {
-				cp -= 0x10000;
-				unsigned high = 0xD800 + (cp >> 10);
-				unsigned low = 0xDC00 + (cp & 0x3FF);
-				out += "\\u" + Num((long)high - 65536) + "?\\u"
-					+ Num((long)low - 65536) + "?";
+			} else if (codePoint > 0xFFFF) {
+				codePoint -= 0x10000;
+				unsigned high = 0xD800 + (codePoint >> 10);
+				unsigned low = 0xDC00 + (codePoint & 0x3FF);
+				out += "\\u" + Number(static_cast<long>(high) - 65536) + "?\\u"
+					+ Number(static_cast<long>(low) - 65536) + "?";
 			} else {
-				out += "\\u" + Num(cp > 32767 ? (long)cp - 65536 : (long)cp)
-					+ "?";
+				long value = static_cast<long>(codePoint);
+				if (value > 32767)
+					value -= 65536;
+				out += "\\u" + Number(value) + "?";
 			}
 		}
 	}
@@ -1101,7 +1129,7 @@ AppendEscaped(std::string& out, const std::string& t)
 
 class Writer {
 public:
-	Writer(const Document& document)
+	explicit Writer(const Document& document)
 		:
 		fDocument(document),
 		fColors(document.colors)
@@ -1121,6 +1149,7 @@ private:
 	void _Picture(std::string& out, const Picture& picture);
 	void _Row(std::string& out, const Row& row);
 
+private:
 	const Document&		fDocument;
 	std::vector<int>	fColors;
 };
@@ -1131,41 +1160,41 @@ Writer::_Color(int color)
 {
 	for (size_t i = 1; i < fColors.size(); i++) {
 		if (fColors[i] == color)
-			return (int)i;
+			return static_cast<int>(i);
 	}
 	fColors.push_back(color);
-	return (int)fColors.size() - 1;
+	return static_cast<int>(fColors.size()) - 1;
 }
 
 
 std::string
-Writer::_Controls(const CharFormat& f)
+Writer::_Controls(const CharFormat& format)
 {
 	std::string out = "\\plain";
-	int font = f.font >= 0 ? f.font : fDocument.defaultFont;
-	out += "\\f" + Num(font >= 0 ? font : 0);
-	out += "\\fs" + Num(f.size);
-	if (f.bold)
+	int font = format.font >= 0 ? format.font : fDocument.defaultFont;
+	out += "\\f" + Number(font >= 0 ? font : 0);
+	out += "\\fs" + Number(format.size);
+	if (format.bold)
 		out += "\\b";
-	if (f.italic)
+	if (format.italic)
 		out += "\\i";
-	if (f.underline)
+	if (format.underline)
 		out += "\\ul";
-	if (f.strike)
+	if (format.strike)
 		out += "\\strike";
-	if (f.caps)
+	if (format.caps)
 		out += "\\caps";
-	if (f.smallCaps)
+	if (format.smallCaps)
 		out += "\\scaps";
-	if (f.script == kSuperscript)
+	if (format.script == kSuperscript)
 		out += "\\super";
-	else if (f.script == kSubscript)
+	else if (format.script == kSubscript)
 		out += "\\sub";
-	if (f.color >= 0)
-		out += "\\cf" + Num(_Color(f.color));
-	if (f.highlight >= 0) {
-		int index = _Color(f.highlight);
-		out += "\\highlight" + Num(index) + "\\chcbpat" + Num(index);
+	if (format.color >= 0)
+		out += "\\cf" + Number(_Color(format.color));
+	if (format.highlight >= 0) {
+		int index = _Color(format.highlight);
+		out += "\\highlight" + Number(index) + "\\chcbpat" + Number(index);
 	}
 	return out;
 }
@@ -1180,12 +1209,12 @@ Writer::_Picture(std::string& out, const Picture& picture)
 	}
 	out += "{\\pict";
 	out += picture.mime == "image/jpeg" ? "\\jpegblip" : "\\pngblip";
-	out += "\\picw" + Num(picture.width / 15) + "\\pich"
-		+ Num(picture.height / 15) + "\\picwgoal" + Num(picture.width)
-		+ "\\pichgoal" + Num(picture.height) + "\n";
+	out += "\\picw" + Number(picture.width / 15) + "\\pich"
+		+ Number(picture.height / 15) + "\\picwgoal" + Number(picture.width)
+		+ "\\pichgoal" + Number(picture.height) + "\n";
 	static const char* const kHex = "0123456789abcdef";
 	for (size_t i = 0; i < picture.data.size(); i++) {
-		unsigned char c = (unsigned char)picture.data[i];
+		unsigned char c = static_cast<unsigned char>(picture.data[i]);
 		out += kHex[c >> 4];
 		out += kHex[c & 15];
 		if (i % 64 == 63)
@@ -1217,7 +1246,7 @@ Writer::_Spans(std::string& out, const std::vector<Span>& spans)
 			const Span& span = spans[i];
 			out += "{" + _Controls(span.format);
 			if (span.picture >= 0
-				&& (size_t)span.picture < fDocument.pictures.size()) {
+				&& static_cast<size_t>(span.picture) < fDocument.pictures.size()) {
 				_Picture(out, fDocument.pictures[span.picture]);
 			} else {
 				out += ' ';
@@ -1235,33 +1264,33 @@ Writer::_Spans(std::string& out, const std::vector<Span>& spans)
 void
 Writer::_Paragraph(std::string& out, const Paragraph& paragraph, bool inTable)
 {
-	const ParaFormat& f = paragraph.format;
+	const ParaFormat& format = paragraph.format;
 	out += "\\pard";
 	if (inTable)
 		out += "\\intbl";
 	out += "\\plain";
-	if (f.align == kCenter)
+	if (format.align == kCenter)
 		out += "\\qc";
-	else if (f.align == kRight)
+	else if (format.align == kRight)
 		out += "\\qr";
-	else if (f.align == kJustify)
+	else if (format.align == kJustify)
 		out += "\\qj";
-	if (f.pageBreakBefore)
+	if (format.pageBreakBefore)
 		out += "\\pagebb";
-	if (f.first != 0)
-		out += "\\fi" + Num(f.first);
-	if (f.left != 0)
-		out += "\\li" + Num(f.left);
-	if (f.right != 0)
-		out += "\\ri" + Num(f.right);
-	if (f.before != 0)
-		out += "\\sb" + Num(f.before);
-	if (f.after != 0)
-		out += "\\sa" + Num(f.after);
-	if (f.lineSpacing != 0)
-		out += "\\sl" + Num(f.lineSpacing) + "\\slmult1";
-	for (size_t i = 0; i < f.tabs.size(); i++)
-		out += "\\tx" + Num(f.tabs[i]);
+	if (format.first != 0)
+		out += "\\fi" + Number(format.first);
+	if (format.left != 0)
+		out += "\\li" + Number(format.left);
+	if (format.right != 0)
+		out += "\\ri" + Number(format.right);
+	if (format.before != 0)
+		out += "\\sb" + Number(format.before);
+	if (format.after != 0)
+		out += "\\sa" + Number(format.after);
+	if (format.lineSpacing != 0)
+		out += "\\sl" + Number(format.lineSpacing) + "\\slmult1";
+	for (size_t i = 0; i < format.tabs.size(); i++)
+		out += "\\tx" + Number(format.tabs[i]);
 	out += ' ';
 	_Spans(out, paragraph.spans);
 	out += _Controls(paragraph.mark);
@@ -1273,20 +1302,20 @@ Writer::_Row(std::string& out, const Row& row)
 {
 	out += "\\trowd\\trgaph40";
 	if (row.left != 0)
-		out += "\\trleft" + Num(row.left);
+		out += "\\trleft" + Number(row.left);
 	for (size_t i = 0; i < row.cells.size(); i++) {
 		const Cell& cell = row.cells[i];
 		static const struct { int side; const char* word; } kSides[] = {
 			{kTop, "\\clbrdrt"}, {kLeftSide, "\\clbrdrl"},
 			{kBottom, "\\clbrdrb"}, {kRightSide, "\\clbrdrr"}
 		};
-		for (int s = 0; s < 4; s++) {
-			if ((cell.borders & kSides[s].side) != 0)
-				out += std::string(kSides[s].word) + "\\brdrs\\brdrw10";
+		for (int k = 0; k < 4; k++) {
+			if ((cell.borders & kSides[k].side) != 0)
+				out += std::string(kSides[k].word) + "\\brdrs\\brdrw10";
 		}
 		if (cell.shading >= 0)
-			out += "\\clcbpat" + Num(_Color(cell.shading));
-		out += "\\cellx" + Num(cell.right);
+			out += "\\clcbpat" + Number(_Color(cell.shading));
+		out += "\\cellx" + Number(cell.right);
 	}
 	out += "\n";
 	for (size_t i = 0; i < row.cells.size(); i++) {
@@ -1312,8 +1341,8 @@ Writer::Run()
 	for (size_t i = 0; i < fDocument.blocks.size(); i++) {
 		const Block& block = fDocument.blocks[i];
 		if (block.IsTable()) {
-			for (size_t r = 0; r < block.rows.size(); r++)
-				_Row(body, block.rows[r]);
+			for (size_t row = 0; row < block.rows.size(); row++)
+				_Row(body, block.rows[row]);
 		} else {
 			_Paragraph(body, block.paragraph, false);
 			body += "\\par\n";
@@ -1321,7 +1350,7 @@ Writer::Run()
 	}
 
 	std::string out = "{\\rtf1\\ansi\\ansicpg1252\\deff"
-		+ Num(fDocument.defaultFont >= 0 ? fDocument.defaultFont : 0)
+		+ Number(fDocument.defaultFont >= 0 ? fDocument.defaultFont : 0)
 		+ "\\uc1\n{\\fonttbl";
 	if (fDocument.fonts.empty())
 		out += "{\\f0\\fnil Arial;}";
@@ -1330,7 +1359,7 @@ Writer::Run()
 		const char* family = font.family == kRoman ? "\\froman"
 			: font.family == kSwiss ? "\\fswiss"
 			: font.family == kModern ? "\\fmodern" : "\\fnil";
-		out += "{\\f" + Num((long)i) + family + " ";
+		out += "{\\f" + Number(static_cast<long>(i)) + family + " ";
 		AppendEscaped(out, font.name);
 		out += ";}";
 	}
@@ -1340,9 +1369,9 @@ Writer::Run()
 		out += "{\\colortbl ";
 		for (size_t i = 0; i < fColors.size(); i++) {
 			if (fColors[i] >= 0) {
-				out += "\\red" + Num((fColors[i] >> 16) & 255) + "\\green"
-					+ Num((fColors[i] >> 8) & 255) + "\\blue"
-					+ Num(fColors[i] & 255);
+				out += "\\red" + Number((fColors[i] >> 16) & 255) + "\\green"
+					+ Number((fColors[i] >> 8) & 255) + "\\blue"
+					+ Number(fColors[i] & 255);
 			}
 			out += ";";
 		}
@@ -1350,9 +1379,9 @@ Writer::Run()
 	}
 
 	const Page& page = fDocument.page;
-	out += "\\paperw" + Num(page.width) + "\\paperh" + Num(page.height)
-		+ "\\margl" + Num(page.left) + "\\margr" + Num(page.right)
-		+ "\\margt" + Num(page.top) + "\\margb" + Num(page.bottom) + "\n";
+	out += "\\paperw" + Number(page.width) + "\\paperh" + Number(page.height)
+		+ "\\margl" + Number(page.left) + "\\margr" + Number(page.right)
+		+ "\\margt" + Number(page.top) + "\\margb" + Number(page.bottom) + "\n";
 	for (size_t i = 0; i < fDocument.extras.size(); i++)
 		out += fDocument.extras[i] + "\n";
 
@@ -1368,6 +1397,7 @@ AppendPlainText(std::string& out, const Paragraph& paragraph)
 	for (size_t i = 0; i < paragraph.spans.size(); i++)
 		out += paragraph.spans[i].text;
 }
+
 
 }	// namespace
 
@@ -1399,17 +1429,17 @@ PlainText(const Document& document)
 			out += '\n';
 			continue;
 		}
-		for (size_t r = 0; r < block.rows.size(); r++) {
-			const Row& row = block.rows[r];
-			for (size_t c = 0; c < row.cells.size(); c++) {
-				if (c > 0)
+		for (size_t k = 0; k < block.rows.size(); k++) {
+			const Row& line = block.rows[k];
+			for (size_t column = 0; column < line.cells.size(); column++) {
+				if (column > 0)
 					out += '\t';
 				const std::vector<Paragraph>& paragraphs
-					= row.cells[c].paragraphs;
-				for (size_t k = 0; k < paragraphs.size(); k++) {
-					if (k > 0)
+					= line.cells[column].paragraphs;
+				for (size_t j = 0; j < paragraphs.size(); j++) {
+					if (j > 0)
 						out += ' ';
-					AppendPlainText(out, paragraphs[k]);
+					AppendPlainText(out, paragraphs[j]);
 				}
 			}
 			out += '\n';
@@ -1417,5 +1447,6 @@ PlainText(const Document& document)
 	}
 	return out;
 }
+
 
 }	// namespace rtf

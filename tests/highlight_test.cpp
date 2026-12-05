@@ -3,14 +3,16 @@
  * Distributed under the terms of the MIT License.
  */
 
-#include "../src/Highlight.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <time.h>
 
 #include <string>
+
+#include <time.h>
+
+#include "../src/Highlight.h"
 
 
 static int sFailures = 0;
@@ -35,7 +37,7 @@ Expect(FileType type, const char* text, const char* piece, SyntaxKind kind,
 		int got = kinds[found - text + i];
 		if (got != kind) {
 			printf("FAILED: type %d, \"%s\" in \"%s\": kind %d at %zu, not %d\n",
-				(int)type, piece, text, got, i, (int)kind);
+				static_cast<int>(type), piece, text, got, i, static_cast<int>(kind));
 			sFailures++;
 			return;
 		}
@@ -166,7 +168,7 @@ main()
 
 	// Every type that has an icon label for code or data can be colored.
 	for (int i = FILE_JSON; i < FILE_TYPE_COUNT; i++) {
-		if (!CanHighlight((FileType)i)) {
+		if (!CanHighlight(static_cast<FileType>(i))) {
 			printf("FAILED: type %d has no coloring\n", i);
 			sFailures++;
 		}
@@ -188,7 +190,7 @@ main()
 		for (int type = 0; type < FILE_TYPE_COUNT; type++) {
 			std::vector<char> exact(text.begin(), text.end());	// no NUL
 			std::vector<uint8_t> kinds;
-			Highlight((FileType)type, exact.data(), exact.size(), kinds);
+			Highlight(static_cast<FileType>(type), exact.data(), exact.size(), kinds);
 			if (kinds.size() != exact.size())
 				sFailures++;
 		}
@@ -199,16 +201,16 @@ main()
 		"a: b\n", "x << y\n", "<a b='c'>\n", "p: v "};
 	const FileType types[] = {FILE_CPP, FILE_JSON, FILE_YAML, FILE_SHELL,
 		FILE_HTML, FILE_CSS};
-	for (int n = 0; n < 6; n++) {
+	for (int i = 0; i < 6; i++) {
 		std::string text;
 		while (text.size() < 400000)
-			text += lines[n];
+			text += lines[i];
 		std::vector<uint8_t> kinds;
 		clock_t start = clock();
-		Highlight(types[n], text.data(), text.size(), kinds);
-		double seconds = (double)(clock() - start) / CLOCKS_PER_SEC;
+		Highlight(types[i], text.data(), text.size(), kinds);
+		double seconds = static_cast<double>(clock() - start) / CLOCKS_PER_SEC;
 		if (seconds > 1.0) {
-			printf("FAILED: type %d took %.1f s\n", (int)types[n], seconds);
+			printf("FAILED: type %d took %.1f s\n", static_cast<int>(types[i]), seconds);
 			sFailures++;
 		}
 	}
@@ -217,12 +219,12 @@ main()
 	const char* names[] = {"light", "dark", "sepia", "sepia-dark", "dracula"};
 	const uint32_t backgrounds[] = {0xFFFFFF, 0x1E1E1E, 0xF4ECD8, 0x2A2219,
 		0x282A36};
-	for (int p = 0; p < 5; p++) {
+	for (int i = 0; i < 5; i++) {
 		for (int k = SYNTAX_TEXT + 1; k < SYNTAX_COUNT; k++) {
-			double ratio = ContrastRatio(SyntaxColor(names[p], (SyntaxKind)k),
-				backgrounds[p]);
+			double ratio = ContrastRatio(SyntaxColor(names[i], static_cast<SyntaxKind>(k)),
+				backgrounds[i]);
 			if (ratio < 4.5) {
-				printf("FAILED: %s color %d has contrast %.2f\n", names[p], k,
+				printf("FAILED: %s color %d has contrast %.2f\n", names[i], k,
 					ratio);
 				sFailures++;
 			}
