@@ -65,6 +65,46 @@ That is where the 0.6.0 spelling bug hid: it was found only by trying the app.
 Seen on R1/beta6 x86_64: `gcc` and `gcov` 13.3.0; packages `lcov`,
 [doxygen](https://www.doxygen.nl/), `cppcheck`, `haiku_format` and `llvm`.
 
+## Results of `cppcheck` and `haiku_format`
+
+Run 2026-12-05.
+
+### cppcheck
+
+Version 2.13.0 on Linux, without the Haiku headers, so it sees little of the
+interface code's types. The package for Haiku (2.21.1-1) does not start:
+`libcli.so` is missing.
+
+    cppcheck --enable=warning,style,performance,portability --std=c++11 \
+        --language=c++ --suppress=missingIncludeSystem -I src \
+        -D'B_PRIu32="u"' src tests/*.cpp
+
+| Finding | Count | Outcome |
+|---|---|---|
+| Constructor with one argument not `explicit` | 11 | Fixed |
+| Override not marked `override` | 5 | Fixed; only these were reported, others are likely unmarked |
+| Loop variable hiding an outer one | 2 | Fixed |
+| Could be `const` | 17 | Open |
+| Condition always true or false | 4 | Open; false alarms where checked (`EditorView.cpp`, UTF-8 reading in `Rtf.cpp`) |
+| Performance hints | 3 | Open; negligible |
+
+Without the `-D` option `SplashWindow.cpp` is not fully checked.
+
+### haiku_format
+
+Version 22.1.0, `--style=Haiku`, on a copy of the code: 40 of the 47 files in
+`src/` and `tests/*.cpp` would change, about 1,300 lines removed and
+1,000 added.
+
+- Useful: joins lines that fit in 100 columns; adds braces to some `else`
+  branches.
+- Harmful: removes column alignment in enums and header declarations; packs
+  tables such as the one in `FileType.cpp`; puts one space instead of a tab
+  before trailing comments, which fails `tests/check_style.py` on `#endif`.
+
+Not adopted. Making it a rule would need a tuned `.haiku-format` file, which
+has not been tried.
+
 ## Recommendation
 
 1. Write `doc/coding-standards.md`: Haiku's rules plus Inkwell's exceptions.
@@ -112,6 +152,7 @@ Native Haiku text editor in C++11.
 - [x] `CLAUDE.md`
 - [ ] Coverage target in `tests/Makefile`
 - [ ] GitHub Actions for tests
-- [ ] `cppcheck` and `haiku_format` review
+- [x] `cppcheck` and `haiku_format` review
+- [ ] Remaining `cppcheck` findings (`const`, performance hints)
 - [x] Header documentation
 - [ ] Hand-test checklist

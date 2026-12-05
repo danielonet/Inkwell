@@ -37,7 +37,7 @@ namespace {
 // The picture stored in the application's resources.
 class PictureView : public BView {
 public:
-	PictureView(BBitmap* bitmap)
+	explicit PictureView(BBitmap* bitmap)
 		:
 		BView("picture", B_WILL_DRAW),
 		fBitmap(bitmap)

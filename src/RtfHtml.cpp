@@ -384,8 +384,8 @@ AppendTable(std::string& out, const Document& document, const Block& block,
 			out += " style=\"" + style + "\">";
 			if (cell.paragraphs.empty())
 				AppendParagraph(out, document, Paragraph(), installed);
-			for (size_t k = 0; k < cell.paragraphs.size(); k++)
-				AppendParagraph(out, document, cell.paragraphs[k], installed);
+			for (size_t j = 0; j < cell.paragraphs.size(); j++)
+				AppendParagraph(out, document, cell.paragraphs[j], installed);
 			out += "</td>";
 		}
 		out += "</tr>";

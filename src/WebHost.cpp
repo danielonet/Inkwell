@@ -121,7 +121,7 @@ FindPage(const char* name, BPath* page)
 // there, owns the web view; WebHost reaches it with messages.
 class WebBridge : public BHandler {
 public:
-	WebBridge(const char* page)
+	explicit WebBridge(const char* page)
 		:
 		BHandler("web bridge"),
 		fPage(page),

@@ -197,7 +197,7 @@ GroupEnd(const std::string& source, size_t open)
 
 class Parser {
 public:
-	Parser(const std::string& source)
+	explicit Parser(const std::string& source)
 		:
 		fSource(source),
 		fStack(1),
@@ -1130,7 +1130,7 @@ AppendEscaped(std::string& out, const std::string& text)
 
 class Writer {
 public:
-	Writer(const Document& document)
+	explicit Writer(const Document& document)
 		:
 		fDocument(document),
 		fColors(document.colors)

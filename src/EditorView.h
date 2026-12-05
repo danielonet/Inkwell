@@ -38,7 +38,7 @@ enum {
 /*! A document's text: tracks changes, colors code and underlines mistakes. */
 class EditorText : public BTextView {
 public:
-								EditorText(const char* name);
+	explicit					EditorText(const char* name);
 	virtual						~EditorText();
 
 	virtual	void				AttachedToWindow();
@@ -135,7 +135,7 @@ enum ViewMode {
 /*! One open file: an editor, with a preview for Markdown, or a RichTextView. */
 class EditorView : public BView {
 public:
-								EditorView(const entry_ref& ref);
+	explicit					EditorView(const entry_ref& ref);
 	virtual						~EditorView();
 
 	virtual	void				AttachedToWindow();

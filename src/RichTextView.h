@@ -27,11 +27,11 @@ enum {
 /*! Rich text editing on a web page; RTF is made from the page when saving. */
 class RichTextView : public WebHost {
 public:
-								RichTextView(const char* name);
+	explicit					RichTextView(const char* name);
 	virtual						~RichTextView();
 
-	virtual	void				AttachedToWindow();
-	virtual	void				MessageReceived(BMessage* message);
+	virtual	void				AttachedToWindow() override;
+	virtual	void				MessageReceived(BMessage* message) override;
 
 	/*! B_BAD_DATA if the data is not RTF. */
 			status_t			Load(const std::string& data);
@@ -58,7 +58,7 @@ public:
 			void				Edit(uint32 what);
 
 protected:
-	virtual	void				PageTitle(const BString& title);
+	virtual	void				PageTitle(const BString& title) override;
 
 private:
 			void				_Command(const char* name,

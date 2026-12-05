@@ -95,7 +95,7 @@ namespace {
 // after it.
 class DocumentTab : public BTab {
 public:
-	DocumentTab(FileType type)
+	explicit DocumentTab(FileType type)
 		:
 		BTab(),
 		fType(type)

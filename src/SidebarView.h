@@ -22,7 +22,7 @@ class BMessageRunner;
 /*! A row drawn in the colors of the sidebar's theme. */
 class SidebarItem : public BStringItem {
 public:
-								SidebarItem(const char* text,
+	explicit					SidebarItem(const char* text,
 									uint32 outlineLevel = 0,
 									bool expanded = true);
 
@@ -42,7 +42,7 @@ public:
 									bool expanded = false);
 
 	virtual	void				DrawItem(BView* owner, BRect frame,
-									bool complete = false);
+									bool complete = false) override;
 	virtual	void				Update(BView* owner, const BFont* font);
 
 			const entry_ref&	Ref() const { return fRef; }
@@ -63,7 +63,7 @@ private:
 /*! The folder tree; folders are read when first expanded and follow the disk. */
 class SidebarView : public BOutlineListView {
 public:
-								SidebarView(const char* name);
+	explicit					SidebarView(const char* name);
 	virtual						~SidebarView();
 
 	virtual	void				AttachedToWindow();

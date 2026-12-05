@@ -1180,8 +1180,8 @@ HighlightMarkup(Source& source, bool html)
 				Language language;
 				LanguageFor(FILE_JAVASCRIPT, language);
 				HighlightCode(inner, language, false);
-				for (size_t k = 0; k < kinds.size(); k++)
-					source.kinds[i + k] = kinds[k];
+				for (size_t j = 0; j < kinds.size(); j++)
+					source.kinds[i + j] = kinds[j];
 			}
 			i = stop;
 		} else if (c == '&') {

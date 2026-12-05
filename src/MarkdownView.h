@@ -24,7 +24,7 @@ enum {
 /*! Read-only view of rendered Markdown, with code colors and diagrams. */
 class MarkdownView : public WebHost {
 public:
-								MarkdownView(const char* name);
+	explicit					MarkdownView(const char* name);
 
 			void				SetMarkdown(const char* text, size_t length);
 			void				SetTheme(const Theme& theme);
@@ -35,7 +35,7 @@ public:
 			void				SetWebImages(bool allowed);
 
 protected:
-	virtual	void				PageTitle(const BString& title);
+	virtual	void				PageTitle(const BString& title) override;
 
 private:
 			void				_Send();
