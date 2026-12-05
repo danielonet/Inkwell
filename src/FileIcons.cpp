@@ -3,15 +3,16 @@
  * Distributed under the terms of the MIT License.
  */
 
-#include "FileIcons.h"
 
-#include <File.h>
-#include <Font.h>
-#include <View.h>
+#include "FileIcons.h"
 
 #include <math.h>
 
 #include <string>
+
+#include <File.h>
+#include <Font.h>
+#include <View.h>
 
 
 namespace {
@@ -19,8 +20,8 @@ namespace {
 rgb_color
 Color(uint32 value)
 {
-	rgb_color color = {(uint8)(value >> 16), (uint8)(value >> 8),
-		(uint8)value, 255};
+	rgb_color color = {static_cast<uint8>(value >> 16), static_cast<uint8>(value >> 8),
+		static_cast<uint8>(value), 255};
 	return color;
 }
 
@@ -67,7 +68,7 @@ DrawGear(BView* view, const BRect& rect)
 	BPoint center = At(rect, 0.5f, 0.5f);
 	float radius = rect.Height() * 0.34f;
 	view->SetPenSize(2);
-	for (int i = 0; i < 8; i++) {
+	for (int32 i = 0; i < 8; i++) {
 		float angle = i * M_PI / 4;
 		BPoint direction(cosf(angle), sinf(angle));
 		view->StrokeLine(
@@ -85,7 +86,7 @@ DrawGrid(BView* view, const BRect& rect)
 {
 	BRect table = Part(rect, 0.18f, 0.2f, 0.82f, 0.8f);
 	view->StrokeRect(table);
-	for (int i = 1; i < 3; i++) {
+	for (int32 i = 1; i < 3; i++) {
 		float y = floorf(table.top + table.Height() * i / 3);
 		view->StrokeLine(BPoint(table.left, y), BPoint(table.right, y));
 	}
@@ -100,7 +101,7 @@ DrawDatabase(BView* view, const BRect& rect)
 	BRect top = Part(rect, 0.25f, 0.14f, 0.75f, 0.38f);
 	view->StrokeEllipse(top);
 	float step = rect.Height() * 0.22f;
-	for (int i = 1; i <= 2; i++) {
+	for (int32 i = 1; i <= 2; i++) {
 		BRect ring = top.OffsetByCopy(0, step * i);
 		view->StrokeArc(ring, 180, 180);
 	}
@@ -166,10 +167,10 @@ DrawPage(BView* view, const BRect& rect, uint32 color, bool lines)
 	}
 }
 
+
 }	// namespace
 
 
-// By name; a script without an extension is told apart by its "#!" line.
 FileType
 FileIcons::TypeOf(const entry_ref& ref)
 {

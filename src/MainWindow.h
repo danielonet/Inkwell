@@ -5,6 +5,7 @@
 #ifndef MAIN_WINDOW_H
 #define MAIN_WINDOW_H
 
+
 #include <Window.h>
 
 #include "EditorView.h"
@@ -18,6 +19,7 @@ class BTabView;
 class SidebarView;
 
 
+/*! The main window: menus, the file sidebar and the tabs. */
 class MainWindow : public BWindow {
 public:
 								MainWindow();
@@ -45,10 +47,11 @@ private:
 			EditorView*			_CurrentEditor() const;
 			bool				_ConfirmClose(EditorView* editor);
 			void				_OpenLink(const char* url);
-			void				_SetTheme(int index);
+			void				_SetTheme(int32 index);
 			void				_RefreshSpelling();
 			void				_UpdateTabLabels();
 
+private:
 			BMenuBar*			fMenuBar;
 			SidebarView*		fSidebar;
 			BTabView*			fTabView;
@@ -68,9 +71,10 @@ private:
 			BMenuItem*			fRedoItem;
 			BMenuItem*			fSpellItem;
 			BMenu*				fLanguageMenu;
-			int					fThemeIndex;
+			int32					fThemeIndex;
 			BFilePanel*			fFilePanel;
 			BFilePanel*			fFolderPanel;
 };
+
 
 #endif	// MAIN_WINDOW_H

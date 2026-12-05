@@ -3,6 +3,9 @@
  * Distributed under the terms of the MIT License.
  */
 
+
+#include <unistd.h>
+
 #include <Application.h>
 #include <Directory.h>
 #include <Entry.h>
@@ -12,12 +15,10 @@
 #include <String.h>
 #include <WebPage.h>
 
-#include <unistd.h>
-
 #include "MainWindow.h"
 #include "SplashWindow.h"
 
-static const char* kAppSignature = "application/x-vnd.Inkwell";
+static const char* const kAppSignature = "application/x-vnd.Inkwell";
 
 class InkwellApp : public BApplication {
 public:
@@ -60,15 +61,15 @@ public:
 	// Files named on the command line, relative to the caller's folder.
 	virtual void ArgvReceived(int32 argc, char** argv)
 	{
-		const char* cwd = NULL;
+		const char* folder = NULL;
 		if (CurrentMessage() != NULL)
-			CurrentMessage()->FindString("cwd", &cwd);
+			CurrentMessage()->FindString("cwd", &folder);
 
 		BMessage refs(B_REFS_RECEIVED);
 		for (int32 i = 1; i < argc; i++) {
 			BString path(argv[i]);
-			if (argv[i][0] != '/' && cwd != NULL)
-				path.SetToFormat("%s/%s", cwd, argv[i]);
+			if (argv[i][0] != '/' && folder != NULL)
+				path.SetToFormat("%s/%s", folder, argv[i]);
 
 			entry_ref ref;
 			BEntry entry(path.String());

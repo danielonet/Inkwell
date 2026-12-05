@@ -3,6 +3,7 @@
  * Distributed under the terms of the MIT License.
  */
 
+
 #include "SplashWindow.h"
 
 #include <AppFileInfo.h>
@@ -26,7 +27,7 @@
 #define B_TRANSLATION_CONTEXT "SplashWindow"
 
 
-static const char* kSettingKey = "splash";
+static const char* const kSettingKey = "splash";
 static const uint32 MSG_TOGGLE_SPLASH = 'tgsl';
 static const float kPictureSize = 320;
 

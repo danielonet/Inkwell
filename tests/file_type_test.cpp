@@ -3,10 +3,11 @@
  * Distributed under the terms of the MIT License.
  */
 
-#include "../src/FileType.h"
 
 #include <stdio.h>
 #include <string.h>
+
+#include "../src/FileType.h"
 
 
 static int sFailures = 0;
@@ -99,7 +100,7 @@ main()
 
 	// Every type has its own row, and its label can be read on its color.
 	for (int i = 0; i < FILE_TYPE_COUNT; i++) {
-		const FileTypeInfo& info = InfoFor((FileType)i);
+		const FileTypeInfo& info = InfoFor(static_cast<FileType>(i));
 		Check(info.type == i, "table order", info.label);
 		Check((info.shape == ICON_LABEL) == (info.label[0] != '\0'),
 			"label matches shape", info.label);

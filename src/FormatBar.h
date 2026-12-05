@@ -5,13 +5,14 @@
 #ifndef FORMAT_BAR_H
 #define FORMAT_BAR_H
 
-#include <Messenger.h>
-#include <String.h>
-#include <View.h>
 
 #include <map>
 #include <string>
 #include <vector>
+
+#include <Messenger.h>
+#include <String.h>
+#include <View.h>
 
 class BMenu;
 class BPopUpMenu;
@@ -24,15 +25,14 @@ enum {
 };
 
 
-// The toolbar above a rich text document: icon buttons in groups, drawn by the
-// view itself. In a narrow window the less used buttons move into a menu
-// behind a button at the right end.
+/*! The rich text toolbar; buttons that don't fit move into a menu. */
 class FormatBar : public BView {
 public:
 								FormatBar();
 
+	/*! Receives MSG_FORMAT. */
 			void				SetTarget(const BMessenger& target);
-			// "name=value;..." describing the text at the caret.
+	/*! "name=value;..." describing the text at the caret. */
 			void				SetState(const BString& state);
 
 	virtual	void				GetPreferredSize(float* width, float* height);
@@ -46,31 +46,33 @@ public:
 
 private:
 			void				_Layout();
-			float				_Width(int item) const;
+			float				_Width(int32 item) const;
 			float				_TotalWidth(const std::vector<bool>& shown)
 									const;
-			int					_ItemAt(BPoint where) const;
-			bool				_IsActive(int item) const;
-			bool				_IsEnabled(int item) const;
+			int32					_ItemAt(BPoint where) const;
+			bool				_IsActive(int32 item) const;
+			bool				_IsEnabled(int32 item) const;
 			std::string			_Value(const char* name) const;
 			BMessage*			_Message(const char* command,
 									const char* argument) const;
-			void				_FillMenu(BMenu* menu, int item) const;
+			void				_FillMenu(BMenu* menu, int32 item) const;
 			void				_ShowMenu(BPopUpMenu* menu, BRect below);
-			void				_ShowItemMenu(int item);
+			void				_ShowItemMenu(int32 item);
 			void				_ShowOverflow();
-			void				_DrawItem(int item, BRect frame);
-			void				_DrawIcon(int item, BRect box,
+			void				_DrawItem(int32 item, BRect frame);
+			void				_DrawIcon(int32 item, BRect box,
 									rgb_color ink);
 
+private:
 			BMessenger			fTarget;
 			std::map<std::string, std::string> fState;
 			std::vector<BRect>	fFrames;	// invalid: not shown
 			std::vector<float>	fSeparators;
 			BRect				fOverflow;
 			float				fButton;	// size of an icon button
-			int					fHover;
-			int					fPressed;
+			int32					fHover;
+			int32					fPressed;
 };
+
 
 #endif	// FORMAT_BAR_H

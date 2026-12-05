@@ -3,6 +3,7 @@
  * Distributed under the terms of the MIT License.
  */
 
+
 #include "Settings.h"
 
 #include <File.h>
@@ -11,7 +12,7 @@
 #include <Path.h>
 
 
-static const char* kSettingsFile = "Inkwell_settings";
+static const char* const kSettingsFile = "Inkwell_settings";
 
 
 static status_t

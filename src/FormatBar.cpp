@@ -3,7 +3,13 @@
  * Distributed under the terms of the MIT License.
  */
 
+
 #include "FormatBar.h"
+
+#include <math.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
 
 #include <Catalog.h>
 #include <Font.h>
@@ -13,11 +19,6 @@
 #include <Message.h>
 #include <PopUpMenu.h>
 #include <Window.h>
-
-#include <math.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
 
 #undef B_TRANSLATION_CONTEXT
 #define B_TRANSLATION_CONTEXT "FormatBar"
@@ -35,8 +36,8 @@ enum Icon {
 
 struct Item {
 	Icon		icon;
-	int			group;
-	int			priority;	// the lowest leave the bar first
+	int32			group;
+	int32			priority;	// the lowest leave the bar first
 	const char*	command;
 	const char*	argument;
 	const char*	label;
@@ -72,9 +73,9 @@ const Item kItems[] = {
 	{kOutdent, 7, 44, "outdent", "", B_TRANSLATE_MARK("Decrease indent")},
 	{kIndent, 7, 45, "indent", "", B_TRANSLATE_MARK("Increase indent")}
 };
-const int kItemCount = (int)(sizeof(kItems) / sizeof(kItems[0]));
+const int32 kItemCount = static_cast<int32>(sizeof(kItems) / sizeof(kItems[0]));
 
-const int kSizes[] = {8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 36, 48, 72};
+const int32 kSizes[] = {8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 36, 48, 72};
 
 struct Swatch {
 	const char*	label;
@@ -84,8 +85,8 @@ struct Swatch {
 const Swatch kTextColors[] = {
 	{B_TRANSLATE_MARK("Automatic"), ""},
 	{B_TRANSLATE_MARK("Black"), "#000000"},
-	{B_TRANSLATE_MARK("Dark grey"), "#555555"},
-	{B_TRANSLATE_MARK("Grey"), "#808080"},
+	{B_TRANSLATE_MARK("Dark gray"), "#555555"},
+	{B_TRANSLATE_MARK("Gray"), "#808080"},
 	{B_TRANSLATE_MARK("Red"), "#c81e1e"},
 	{B_TRANSLATE_MARK("Orange"), "#e68214"},
 	{B_TRANSLATE_MARK("Green"), "#1e8c3c"},
@@ -104,7 +105,7 @@ const Swatch kHighlights[] = {
 	{B_TRANSLATE_MARK("Cyan"), "#80ffff"},
 	{B_TRANSLATE_MARK("Pink"), "#ff99cc"},
 	{B_TRANSLATE_MARK("Orange"), "#ffc000"},
-	{B_TRANSLATE_MARK("Grey"), "#d0d0d0"},
+	{B_TRANSLATE_MARK("Gray"), "#d0d0d0"},
 	{NULL, NULL}
 };
 
@@ -115,8 +116,8 @@ ParseColor(const std::string& value, rgb_color fallback)
 	if (value.size() != 7 || value[0] != '#')
 		return fallback;
 	long number = strtol(value.c_str() + 1, NULL, 16);
-	rgb_color color = {(uint8)(number >> 16), (uint8)(number >> 8),
-		(uint8)number, 255};
+	rgb_color color = {static_cast<uint8>(number >> 16), static_cast<uint8>(number >> 8),
+		static_cast<uint8>(number), 255};
 	return color;
 }
 
@@ -177,6 +178,7 @@ SetTargets(BMenu* menu, const BMessenger& target)
 	}
 }
 
+
 }	// namespace
 
 
@@ -184,9 +186,7 @@ FormatBar::FormatBar()
 	:
 	BView("format bar", B_WILL_DRAW | B_FRAME_EVENTS | B_FULL_UPDATE_ON_RESIZE),
 	fFrames(kItemCount),
-	fButton(ceilf(be_plain_font->Size() * 2.0f)),
-	fHover(-1),
-	fPressed(-1)
+	fButton(ceilf(be_plain_font->Size() * 2.0f)), fHover(-1), fPressed(-1)
 {
 	SetViewUIColor(B_PANEL_BACKGROUND_COLOR);
 	float height = fButton + 8;
@@ -254,7 +254,7 @@ FormatBar::FrameResized(float, float)
 
 
 float
-FormatBar::_Width(int item) const
+FormatBar::_Width(int32 item) const
 {
 	if (kItems[item].icon == kFont)
 		return fButton * 5;
@@ -268,8 +268,8 @@ float
 FormatBar::_TotalWidth(const std::vector<bool>& shown) const
 {
 	float width = 8;
-	int group = -1;
-	for (int i = 0; i < kItemCount; i++) {
+	int32 group = -1;
+	for (int32 i = 0; i < kItemCount; i++) {
 		if (!shown[i])
 			continue;
 		if (group >= 0 && kItems[i].group != group)
@@ -292,8 +292,8 @@ FormatBar::_Layout()
 		// Add the most used ones while they fit beside the overflow button.
 		shown.assign(kItemCount, false);
 		for (;;) {
-			int best = -1;
-			for (int i = 0; i < kItemCount; i++) {
+			int32 best = -1;
+			for (int32 i = 0; i < kItemCount; i++) {
 				if (!shown[i]
 					&& (best < 0 || kItems[i].priority > kItems[best].priority))
 					best = i;
@@ -310,8 +310,8 @@ FormatBar::_Layout()
 
 	fSeparators.clear();
 	float x = 4;
-	int group = -1;
-	for (int i = 0; i < kItemCount; i++) {
+	int32 group = -1;
+	for (int32 i = 0; i < kItemCount; i++) {
 		if (!shown[i]) {
 			fFrames[i] = BRect();
 			continue;
@@ -342,25 +342,25 @@ FormatBar::_Value(const char* name) const
 
 
 bool
-FormatBar::_IsActive(int item) const
+FormatBar::_IsActive(int32 item) const
 {
-	const Item& it = kItems[item];
-	switch (it.icon) {
+	const Item& info = kItems[item];
+	switch (info.icon) {
 		case kBold:
 		case kItalic:
 		case kUnderline:
 		case kStrike:
 		case kSuper:
 		case kSub:
-			return _Value(it.command) == "1";
+			return _Value(info.command) == "1";
 		case kAlignLeft:
 		case kAlignCenter:
 		case kAlignRight:
 		case kAlignJustify:
-			return _Value("align") == it.argument;
+			return _Value("align") == info.argument;
 		case kBullets:
 		case kNumbers:
-			return _Value("list") == it.command;
+			return _Value("list") == info.command;
 		default:
 			return false;
 	}
@@ -368,7 +368,7 @@ FormatBar::_IsActive(int item) const
 
 
 bool
-FormatBar::_IsEnabled(int item) const
+FormatBar::_IsEnabled(int32 item) const
 {
 	if (kItems[item].icon == kUndo || kItems[item].icon == kRedo)
 		return _Value(kItems[item].command) == "1";
@@ -376,10 +376,10 @@ FormatBar::_IsEnabled(int item) const
 }
 
 
-int
+int32
 FormatBar::_ItemAt(BPoint where) const
 {
-	for (int i = 0; i < kItemCount; i++) {
+	for (int32 i = 0; i < kItemCount; i++) {
 		if (fFrames[i].IsValid() && fFrames[i].Contains(where))
 			return i;
 	}
@@ -402,10 +402,10 @@ FormatBar::_Message(const char* command, const char* argument) const
 
 // The choices of a font, size or color button.
 void
-FormatBar::_FillMenu(BMenu* menu, int item) const
+FormatBar::_FillMenu(BMenu* menu, int32 item) const
 {
-	const Item& it = kItems[item];
-	if (it.icon == kFont) {
+	const Item& info = kItems[item];
+	if (info.icon == kFont) {
 		std::string current = _Value("font");
 		int32 count = count_font_families();
 		for (int32 i = 0; i < count; i++) {
@@ -413,27 +413,28 @@ FormatBar::_FillMenu(BMenu* menu, int item) const
 			if (get_font_family(i, &family) != B_OK)
 				continue;
 			BMenuItem* entry = new BMenuItem(family,
-				_Message(it.command, family));
+				_Message(info.command, family));
 			entry->SetMarked(strcasecmp(family, current.c_str()) == 0);
 			menu->AddItem(entry);
 		}
-	} else if (it.icon == kSize) {
+	} else if (info.icon == kSize) {
 		double current = atof(_Value("size").c_str());
 		for (size_t i = 0; i < sizeof(kSizes) / sizeof(kSizes[0]); i++) {
-			char text[8];
-			snprintf(text, sizeof(text), "%d", kSizes[i]);
+			BString number;
+			number << kSizes[i];
+			const char* text = number.String();
 			BMenuItem* entry = new BMenuItem(text,
-				_Message(it.command, text));
+				_Message(info.command, text));
 			entry->SetMarked(current == kSizes[i]);
 			menu->AddItem(entry);
 		}
 	} else {
-		const Swatch* swatch = it.icon == kColor ? kTextColors : kHighlights;
-		std::string current = _Value(it.command);
+		const Swatch* swatch = info.icon == kColor ? kTextColors : kHighlights;
+		std::string current = _Value(info.command);
 		for (; swatch->label != NULL; swatch++) {
 			BMenuItem* entry = new SwatchItem(
 				B_TRANSLATE_NOCOLLECT(swatch->label), swatch->value,
-				_Message(it.command, swatch->value));
+				_Message(info.command, swatch->value));
 			entry->SetMarked(current == swatch->value);
 			menu->AddItem(entry);
 		}
@@ -446,7 +447,7 @@ FormatBar::_ShowMenu(BPopUpMenu* menu, BRect below)
 {
 	// A tooltip would cover the menu.
 	HideToolTip();
-	SetToolTip((const char*)NULL);
+	SetToolTip(static_cast<const char*>(NULL));
 	SetTargets(menu, fTarget);
 	BPoint where = ConvertToScreen(below.LeftBottom());
 	// Asynchronous: the menu deletes itself when it closes.
@@ -455,7 +456,7 @@ FormatBar::_ShowMenu(BPopUpMenu* menu, BRect below)
 
 
 void
-FormatBar::_ShowItemMenu(int item)
+FormatBar::_ShowItemMenu(int32 item)
 {
 	BPopUpMenu* menu = new BPopUpMenu("choices", false, false);
 	_FillMenu(menu, item);
@@ -467,24 +468,24 @@ void
 FormatBar::_ShowOverflow()
 {
 	BPopUpMenu* menu = new BPopUpMenu("more", false, false);
-	int group = -1;
-	for (int i = 0; i < kItemCount; i++) {
+	int32 group = -1;
+	for (int32 i = 0; i < kItemCount; i++) {
 		if (fFrames[i].IsValid())
 			continue;
-		const Item& it = kItems[i];
-		if (group >= 0 && it.group != group)
+		const Item& info = kItems[i];
+		if (group >= 0 && info.group != group)
 			menu->AddSeparatorItem();
-		group = it.group;
+		group = info.group;
 
-		const char* label = B_TRANSLATE_NOCOLLECT(it.label);
-		if (it.icon == kFont || it.icon == kSize || it.icon == kColor
-			|| it.icon == kHighlight) {
+		const char* label = B_TRANSLATE_NOCOLLECT(info.label);
+		if (info.icon == kFont || info.icon == kSize || info.icon == kColor
+			|| info.icon == kHighlight) {
 			BMenu* choices = new BMenu(label);
 			_FillMenu(choices, i);
 			menu->AddItem(choices);
 		} else {
 			BMenuItem* entry = new BMenuItem(label,
-				_Message(it.command, it.argument));
+				_Message(info.command, info.argument));
 			entry->SetMarked(_IsActive(i));
 			entry->SetEnabled(_IsEnabled(i));
 			menu->AddItem(entry);
@@ -498,7 +499,7 @@ FormatBar::_ShowOverflow()
 
 
 static bool
-OpensMenu(int item)
+OpensMenu(int32 item)
 {
 	Icon icon = kItems[item].icon;
 	return icon == kFont || icon == kSize || icon == kColor
@@ -513,7 +514,7 @@ FormatBar::MouseDown(BPoint where)
 		_ShowOverflow();
 		return;
 	}
-	int item = _ItemAt(where);
+	int32 item = _ItemAt(where);
 	if (item < 0 || !_IsEnabled(item))
 		return;
 	if (OpensMenu(item)) {
@@ -531,7 +532,7 @@ FormatBar::MouseUp(BPoint where)
 {
 	if (fPressed < 0)
 		return;
-	int item = fPressed;
+	int32 item = fPressed;
 	fPressed = -1;
 	Invalidate();
 	if (_ItemAt(where) == item) {
@@ -546,7 +547,7 @@ FormatBar::MouseUp(BPoint where)
 void
 FormatBar::MouseMoved(BPoint where, uint32 transit, const BMessage*)
 {
-	int hover = transit == B_EXITED_VIEW ? -1 : _ItemAt(where);
+	int32 hover = transit == B_EXITED_VIEW ? -1 : _ItemAt(where);
 	if (transit != B_EXITED_VIEW && fOverflow.IsValid()
 		&& fOverflow.Contains(where)) {
 		hover = kItemCount;
@@ -555,7 +556,7 @@ FormatBar::MouseMoved(BPoint where, uint32 transit, const BMessage*)
 		return;
 	fHover = hover;
 	if (hover < 0)
-		SetToolTip((const char*)NULL);
+		SetToolTip(static_cast<const char*>(NULL));
 	else if (hover == kItemCount)
 		SetToolTip(B_TRANSLATE("More formatting"));
 	else
@@ -578,7 +579,7 @@ FormatBar::Draw(BRect)
 			BPoint(fSeparators[i], fButton));
 	}
 
-	for (int i = 0; i < kItemCount; i++) {
+	for (int32 i = 0; i < kItemCount; i++) {
 		if (fFrames[i].IsValid())
 			_DrawItem(i, fFrames[i]);
 	}
@@ -591,13 +592,13 @@ FormatBar::Draw(BRect)
 		// A double chevron.
 		SetHighColor(ui_color(B_PANEL_TEXT_COLOR));
 		SetPenSize(1.5f);
-		float s = fButton / 8;
-		BPoint c(fOverflow.left + fOverflow.Width() / 2,
+		float step = fButton / 8;
+		BPoint center(fOverflow.left + fOverflow.Width() / 2,
 			fOverflow.top + fOverflow.Height() / 2);
-		for (int k = 0; k < 2; k++) {
-			float x = c.x - 1.6f * s + k * 2 * s;
-			StrokeLine(BPoint(x, c.y - 1.6f * s), BPoint(x + 1.4f * s, c.y));
-			StrokeLine(BPoint(x + 1.4f * s, c.y), BPoint(x, c.y + 1.6f * s));
+		for (int32 k = 0; k < 2; k++) {
+			float x = center.x - 1.6f * step + k * 2 * step;
+			StrokeLine(BPoint(x, center.y - 1.6f * step), BPoint(x + 1.4f * step, center.y));
+			StrokeLine(BPoint(x + 1.4f * step, center.y), BPoint(x, center.y + 1.6f * step));
 		}
 		SetPenSize(1);
 	}
@@ -605,7 +606,7 @@ FormatBar::Draw(BRect)
 
 
 void
-FormatBar::_DrawItem(int item, BRect frame)
+FormatBar::_DrawItem(int32 item, BRect frame)
 {
 	rgb_color panel = ui_color(B_PANEL_BACKGROUND_COLOR);
 	rgb_color ink = ui_color(B_PANEL_TEXT_COLOR);
@@ -634,7 +635,7 @@ FormatBar::_DrawItem(int item, BRect frame)
 
 
 void
-FormatBar::_DrawIcon(int item, BRect frame, rgb_color ink)
+FormatBar::_DrawIcon(int32 item, BRect frame, rgb_color ink)
 {
 	const Icon icon = kItems[item].icon;
 	rgb_color behind = ui_color(B_PANEL_BACKGROUND_COLOR);
@@ -643,11 +644,15 @@ FormatBar::_DrawIcon(int item, BRect frame, rgb_color ink)
 	SetDrawingMode(B_OP_OVER);
 
 	// Icons are drawn on a 16 x 16 grid in the middle of the button.
-	float u = floorf(fButton * 0.7f) / 16;
-	float ox = floorf(frame.left + (frame.Width() + 1 - 16 * u) / 2);
-	float oy = floorf(frame.top + (frame.Height() + 1 - 16 * u) / 2);
-#define P(x, y) BPoint(ox + (x) * u, oy + (y) * u)
-#define R(l, t, r, b) BRect(P(l, t), P(r, b))
+	float unit = floorf(fButton * 0.7f) / 16;
+	float originX = floorf(frame.left + (frame.Width() + 1 - 16 * unit) / 2);
+	float originY = floorf(frame.top + (frame.Height() + 1 - 16 * unit) / 2);
+	auto point = [=](float x, float y) {
+		return BPoint(originX + x * unit, originY + y * unit);
+	};
+	auto area = [=](float left, float top, float right, float bottom) {
+		return BRect(point(left, top), point(right, bottom));
+	};
 
 	BFont font(be_plain_font);
 	font_height metrics;
@@ -692,24 +697,24 @@ FormatBar::_DrawIcon(int item, BRect frame, rgb_color ink)
 			SetFont(&font);
 			float width = font.StringWidth(letter);
 			bool small = icon == kSuper || icon == kSub || icon == kClear;
-			float x = floorf(ox + (16 * u - width) / 2 - (small ? 2 * u : 0));
-			DrawString(letter, BPoint(x, oy + 12.5f * u));
+			float x = floorf(originX + (16 * unit - width) / 2 - (small ? 2 * unit : 0));
+			DrawString(letter, BPoint(x, originY + 12.5f * unit));
 			if (icon == kUnderline)
-				StrokeLine(P(3.5f, 15), P(12.5f, 15));
+				StrokeLine(point(3.5f, 15), point(12.5f, 15));
 			else if (icon == kStrike)
-				StrokeLine(P(2.5f, 8), P(13.5f, 8));
+				StrokeLine(point(2.5f, 8), point(13.5f, 8));
 			else if (icon == kSuper || icon == kSub) {
 				font.SetSize(be_plain_font->Size() * 0.75f);
 				SetFont(&font);
 				DrawString("2", BPoint(x + width + 1,
-					oy + (icon == kSuper ? 7 : 16) * u));
+					originY + (icon == kSuper ? 7 : 16) * unit));
 			} else if (icon == kClear) {
 				SetPenSize(1.5f);
-				StrokeLine(P(10, 10), P(15, 15));
-				StrokeLine(P(15, 10), P(10, 15));
+				StrokeLine(point(10, 10), point(15, 15));
+				StrokeLine(point(15, 10), point(10, 15));
 			} else if (icon == kColor) {
 				SetHighColor(ParseColor(_Value("color"), ink));
-				FillRect(R(1.5f, 13.5f, 14.5f, 16));
+				FillRect(area(1.5f, 13.5f, 14.5f, 16));
 			}
 			break;
 		}
@@ -717,14 +722,14 @@ FormatBar::_DrawIcon(int item, BRect frame, rgb_color ink)
 		case kHighlight:
 		{
 			// A marker pen over its stripe.
-			BPoint pen[4] = {P(9, 1), P(14, 6), P(8, 12), P(3, 7)};
+			BPoint pen[4] = {point(9, 1), point(14, 6), point(8, 12), point(3, 7)};
 			StrokePolygon(pen, 4);
-			FillTriangle(P(3, 7), P(8, 12), P(2, 12));
+			FillTriangle(point(3, 7), point(8, 12), point(2, 12));
 			rgb_color yellow = {255, 255, 0, 255};
 			SetHighColor(ParseColor(_Value("highlight"), yellow));
-			FillRect(R(1.5f, 13.5f, 14.5f, 16));
+			FillRect(area(1.5f, 13.5f, 14.5f, 16));
 			SetHighColor(tint_color(behind, B_DARKEN_3_TINT));
-			StrokeRect(R(1.5f, 13.5f, 14.5f, 16));
+			StrokeRect(area(1.5f, 13.5f, 14.5f, 16));
 			break;
 		}
 
@@ -734,50 +739,50 @@ FormatBar::_DrawIcon(int item, BRect frame, rgb_color ink)
 		case kAlignJustify:
 		{
 			static const float kLengths[4] = {13, 8, 13, 8};
-			for (int line = 0; line < 4; line++) {
+			for (int32 line = 0; line < 4; line++) {
 				float length = icon == kAlignJustify ? 13 : kLengths[line];
 				float left = icon == kAlignCenter ? 8 - length / 2
 					: icon == kAlignRight ? 14.5f - length : 1.5f;
 				float y = 3 + line * 3.4f;
-				FillRect(R(left, y, left + length, y + 0.8f));
+				FillRect(area(left, y, left + length, y + 0.8f));
 			}
 			break;
 		}
 
 		case kBullets:
 		case kNumbers:
-			for (int line = 0; line < 3; line++) {
+			for (int32 line = 0; line < 3; line++) {
 				float y = 3.5f + line * 4.5f;
-				FillRect(R(6, y - 0.4f, 15, y + 0.4f));
+				FillRect(area(6, y - 0.4f, 15, y + 0.4f));
 				if (icon == kBullets)
-					FillEllipse(P(2.5f, y), 1.4f * u, 1.4f * u);
+					FillEllipse(point(2.5f, y), 1.4f * unit, 1.4f * unit);
 				else {
-					font.SetSize(u * 6);
+					font.SetSize(unit * 6);
 					SetFont(&font);
-					char digit[2] = {(char)('1' + line), 0};
-					DrawString(digit, P(1, y + 2.2f));
+					char digit[2] = {static_cast<char>('1' + line), 0};
+					DrawString(digit, point(1, y + 2.2f));
 				}
 			}
 			break;
 
 		case kIndent:
 		case kOutdent:
-			FillRect(R(1.5f, 2.5f, 14.5f, 3.3f));
-			FillRect(R(8, 6, 14.5f, 6.8f));
-			FillRect(R(8, 9.5f, 14.5f, 10.3f));
-			FillRect(R(1.5f, 13, 14.5f, 13.8f));
+			FillRect(area(1.5f, 2.5f, 14.5f, 3.3f));
+			FillRect(area(8, 6, 14.5f, 6.8f));
+			FillRect(area(8, 9.5f, 14.5f, 10.3f));
+			FillRect(area(1.5f, 13, 14.5f, 13.8f));
 			if (icon == kIndent)
-				FillTriangle(P(1.5f, 5), P(6, 8.2f), P(1.5f, 11.5f));
+				FillTriangle(point(1.5f, 5), point(6, 8.2f), point(1.5f, 11.5f));
 			else
-				FillTriangle(P(6, 5), P(1.5f, 8.2f), P(6, 11.5f));
+				FillTriangle(point(6, 5), point(1.5f, 8.2f), point(6, 11.5f));
 			break;
 
 		case kSave:
 			// A diskette.
-			StrokeRoundRect(R(1.5f, 1.5f, 14.5f, 14.5f), 2, 2);
-			StrokeRect(R(4.5f, 1.5f, 11.5f, 6));
-			FillRect(R(8.5f, 2.5f, 10, 5));
-			StrokeRect(R(3.5f, 9, 12.5f, 14.5f));
+			StrokeRoundRect(area(1.5f, 1.5f, 14.5f, 14.5f), 2, 2);
+			StrokeRect(area(4.5f, 1.5f, 11.5f, 6));
+			FillRect(area(8.5f, 2.5f, 10, 5));
+			StrokeRect(area(3.5f, 9, 12.5f, 14.5f));
 			break;
 
 		case kUndo:
@@ -785,42 +790,40 @@ FormatBar::_DrawIcon(int item, BRect frame, rgb_color ink)
 		{
 			bool undo = icon == kUndo;
 			SetPenSize(1.6f);
-			StrokeArc(P(8, 10), 5.5f * u, 5 * u, 0, 180);
+			StrokeArc(point(8, 10), 5.5f * unit, 5 * unit, 0, 180);
 			SetPenSize(1);
 			float x = undo ? 2.5f : 13.5f;
-			FillTriangle(P(x - 3, 8), P(x + 3, 8), P(x, 13));
+			FillTriangle(point(x - 3, 8), point(x + 3, 8), point(x, 13));
 			break;
 		}
 
 		case kCut:
-			StrokeLine(P(4, 1.5f), P(10.5f, 11));
-			StrokeLine(P(12, 1.5f), P(5.5f, 11));
-			StrokeEllipse(P(4, 12.5f), 2.2f * u, 2.2f * u);
-			StrokeEllipse(P(12, 12.5f), 2.2f * u, 2.2f * u);
+			StrokeLine(point(4, 1.5f), point(10.5f, 11));
+			StrokeLine(point(12, 1.5f), point(5.5f, 11));
+			StrokeEllipse(point(4, 12.5f), 2.2f * unit, 2.2f * unit);
+			StrokeEllipse(point(12, 12.5f), 2.2f * unit, 2.2f * unit);
 			break;
 
 		case kCopy:
-			StrokeRect(R(2, 1.5f, 10, 11.5f));
+			StrokeRect(area(2, 1.5f, 10, 11.5f));
 			SetHighColor(behind);
-			FillRect(R(6, 5, 14, 15));
+			FillRect(area(6, 5, 14, 15));
 			SetHighColor(ink);
-			StrokeRect(R(6, 5, 14, 15));
+			StrokeRect(area(6, 5, 14, 15));
 			break;
 
 		case kPaste:
-			StrokeRoundRect(R(2, 2.5f, 12, 14.5f), 2, 2);
-			FillRect(R(5, 1, 9, 4));
+			StrokeRoundRect(area(2, 2.5f, 12, 14.5f), 2, 2);
+			FillRect(area(5, 1, 9, 4));
 			SetHighColor(behind);
-			FillRect(R(7, 7, 15, 15.5f));
+			FillRect(area(7, 7, 15, 15.5f));
 			SetHighColor(ink);
-			StrokeRect(R(7, 7, 15, 15.5f));
-			StrokeLine(P(9, 10), P(13, 10));
-			StrokeLine(P(9, 12.5f), P(13, 12.5f));
+			StrokeRect(area(7, 7, 15, 15.5f));
+			StrokeLine(point(9, 10), point(13, 10));
+			StrokeLine(point(9, 12.5f), point(13, 12.5f));
 			break;
 	}
 
-#undef P
-#undef R
 	SetPenSize(1);
 	SetDrawingMode(B_OP_COPY);
 }

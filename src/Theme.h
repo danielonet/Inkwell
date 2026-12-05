@@ -5,14 +5,13 @@
 #ifndef THEME_H
 #define THEME_H
 
+
 #include <GraphicsDefs.h>
 
 #include "Highlight.h"
 
 
-// Colors for the editor, the Markdown preview and the file sidebar.
-// THEME_SYSTEM follows the Appearance preferences; the others are fixed
-// palettes.
+/*! Colors for the editor, the preview and the sidebar. */
 struct Theme {
 	const char*	id;			// stable name stored in the settings file
 	rgb_color	background;
@@ -43,12 +42,15 @@ enum {
 };
 
 
-int			ThemeCount();
-Theme		ThemeAt(int index);				// out of range -> System
-int			ThemeIndexForId(const char* id);	// unknown -> 0 (System)
+int32			ThemeCount();
+/*! Out of range gives the system theme. */
+Theme		ThemeAt(int32 index);
+/*! THEME_SYSTEM if the id is unknown. */
+int32			ThemeIndexForId(const char* id);
 bool		SameColor(const rgb_color& a, const rgb_color& b);
 bool		IsDark(const rgb_color& color);
-// `amount` of `b` mixed into `a` (0..1).
+/*! `amount` (0..1) of `b` mixed into `a`. */
 rgb_color	Blend(const rgb_color& a, const rgb_color& b, float amount);
+
 
 #endif	// THEME_H

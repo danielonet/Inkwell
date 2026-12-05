@@ -5,6 +5,7 @@
 #ifndef TIDY_H
 #define TIDY_H
 
+
 #include <stddef.h>
 
 #include <string>
@@ -18,9 +19,12 @@
 // computer.
 namespace tidy {
 
-bool	CanPrettify(FileType type);			// JSON and XML
-bool	CanIndentWithTabs(FileType type);	// not YAML, tables or diffs
-bool	CanIndentWithSpaces(FileType type);	// not Makefiles, tables or diffs
+/*! JSON and XML. */
+bool	CanPrettify(FileType type);
+/*! Not YAML, tables or diffs. */
+bool	CanIndentWithTabs(FileType type);
+/*! Not Makefiles, tables or diffs. */
+bool	CanIndentWithSpaces(FileType type);
 
 // The common ways of writing JSON.
 enum Layout {
@@ -30,15 +34,14 @@ enum Layout {
 	LAYOUT_COMPACT			// minified: no white space between items
 };
 
-// Lays out JSON in the chosen layout, or XML one item per line indented with
-// tabs. Only white space between items changes. Returns false, with the line
-// of the problem, if the text is not well formed.
+/*!
+	Lays out JSON or XML anew, changing only white space between items. False, with the line, if
+	the text is not well formed.
+*/
 bool	Prettify(FileType type, const std::string& text, std::string& result,
 			size_t& errorLine, Layout layout = LAYOUT_TABS);
 
-// Converts the indentation of lines; the rest of each line stays. Lines that
-// continue a multi-line string are left alone. In a Makefile only recipe
-// lines indented with spaces change.
+/*! Multi-line strings are left alone. In a Makefile only recipe lines change. */
 std::string	IndentWithTabs(FileType type, const std::string& text);
 std::string	IndentWithSpaces(FileType type, const std::string& text);
 
@@ -49,18 +52,20 @@ enum ProblemKind {
 	MIXED_INDENTATION		// Python: tabs and spaces mixed
 };
 
+/*! Indentation that breaks the file, as a range of bytes. */
 struct Problem {
 	size_t		begin;		// the offending indentation, in bytes
 	size_t		end;
 	ProblemKind	kind;
 };
 
-bool	ChecksIndentation(FileType type);	// YAML, Makefile, Python
+/*! YAML, Makefile and Python. */
+bool	ChecksIndentation(FileType type);
 std::vector<Problem> FindProblems(FileType type, const std::string& text);
 
-// Repairs what FindProblems() reports.
 std::string	FixProblems(FileType type, const std::string& text);
 
 }	// namespace tidy
+
 
 #endif	// TIDY_H

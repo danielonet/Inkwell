@@ -5,19 +5,15 @@
 #ifndef SPELL_SERVICE_H
 #define SPELL_SERVICE_H
 
-#include <String.h>
 
 #include <vector>
+
+#include <String.h>
 
 #include "Spell.h"
 
 
-// Finds Hunspell dictionaries (<id>.aff + <id>.dic), loads the selected one
-// and keeps the personal word list. Dictionaries are looked up in, first
-// match wins:
-//   ~/config/non-packaged/data/Inkwell/dictionaries   (add your own here)
-//   /boot/system/data/Inkwell/dictionaries            (installed package)
-//   <app folder>/dictionaries and <app folder>/../dictionaries (development)
+/*! Finds and loads the dictionaries and keeps the personal words. */
 class SpellService {
 public:
 	struct Language {
@@ -36,12 +32,12 @@ public:
 			bool				IsEnabled() const { return fEnabled; }
 			void				SetEnabled(bool enabled);
 
-	// NULL if no dictionary could be loaded.
+	/*! NULL if no dictionary could be loaded. */
 			const spell::Dictionary* Dictionary() const;
 
 			void				AddPersonalWord(const char* word);
 
-	// Only prose is checked: .txt, .md, .rtf, ... (not source code).
+	/*! Only prose is spell checked, not source code. */
 	static	bool				IsProseFile(const char* fileName);
 
 private:
@@ -50,11 +46,13 @@ private:
 			void				_FindLanguages();
 			void				_LoadPersonalWords();
 
+private:
 			std::vector<Language> fLanguages;
 			BString				fCurrent;
 			bool				fEnabled;
 			mutable spell::Dictionary fDictionary;
 			mutable bool		fLoaded;
 };
+
 
 #endif	// SPELL_SERVICE_H

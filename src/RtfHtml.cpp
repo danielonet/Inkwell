@@ -3,6 +3,7 @@
  * Distributed under the terms of the MIT License.
  */
 
+
 #include "RtfHtml.h"
 
 #include <ctype.h>
@@ -100,11 +101,11 @@ Base64(const std::string& data)
 	std::string out;
 	for (size_t i = 0; i < data.size(); i += 3) {
 		size_t left = data.size() - i;
-		unsigned value = (unsigned char)data[i] << 16;
+		unsigned value = static_cast<unsigned char>(data[i]) << 16;
 		if (left > 1)
-			value |= (unsigned char)data[i + 1] << 8;
+			value |= static_cast<unsigned char>(data[i + 1]) << 8;
 		if (left > 2)
-			value |= (unsigned char)data[i + 2];
+			value |= static_cast<unsigned char>(data[i + 2]);
 		out += kBase64[(value >> 18) & 63];
 		out += kBase64[(value >> 12) & 63];
 		out += left > 1 ? kBase64[(value >> 6) & 63] : '=';
@@ -124,11 +125,11 @@ FromBase64(const std::string& text)
 		const char* found = text[i] != '\0' ? strchr(kBase64, text[i]) : NULL;
 		if (found == NULL)
 			continue;
-		value = (value << 6) | (unsigned)(found - kBase64);
+		value = (value << 6) | static_cast<unsigned>(found - kBase64);
 		bits += 6;
 		if (bits >= 8) {
 			bits -= 8;
-			out += (char)((value >> bits) & 255);
+			out += static_cast<char>((value >> bits) & 255);
 		}
 	}
 	return out;
@@ -143,7 +144,7 @@ Lower(const std::string& text)
 {
 	std::string out = text;
 	for (size_t i = 0; i < out.size(); i++)
-		out[i] = (char)tolower((unsigned char)out[i]);
+		out[i] = static_cast<char>(tolower(static_cast<unsigned char>(out[i])));
 	return out;
 }
 
@@ -155,7 +156,7 @@ std::string
 FontList(const Document& document, int index,
 	const std::set<std::string>* installed)
 {
-	if (index < 0 || (size_t)index >= document.fonts.size())
+	if (index < 0 || static_cast<size_t>(index) >= document.fonts.size())
 		return std::string();
 	const Font& font = document.fonts[index];
 	std::string name;
@@ -189,39 +190,39 @@ FontList(const Document& document, int index,
 
 
 std::string
-SpanStyle(const Document& document, const CharFormat& f,
+SpanStyle(const Document& document, const CharFormat& format,
 	const CharFormat& mark, const std::set<std::string>* installed)
 {
 	std::string style;
-	if (f.font != mark.font) {
-		std::string fonts = FontList(document, f.font, installed);
+	if (format.font != mark.font) {
+		std::string fonts = FontList(document, format.font, installed);
 		if (!fonts.empty())
 			style += "font-family: " + fonts + "; ";
 	}
-	if (f.script != kBaseline) {
-		style += "font-size: " + Number(f.size / 2.0 * kScriptScale)
+	if (format.script != kBaseline) {
+		style += "font-size: " + Number(format.size / 2.0 * kScriptScale)
 			+ "pt; vertical-align: "
-			+ (f.script == kSuperscript ? "super" : "sub") + "; ";
-	} else if (f.size != mark.size)
-		style += "font-size: " + Number(f.size / 2.0) + "pt; ";
-	if (f.bold)
+			+ (format.script == kSuperscript ? "super" : "sub") + "; ";
+	} else if (format.size != mark.size)
+		style += "font-size: " + Number(format.size / 2.0) + "pt; ";
+	if (format.bold)
 		style += "font-weight: bold; ";
-	if (f.italic)
+	if (format.italic)
 		style += "font-style: italic; ";
-	if (f.underline && f.strike)
+	if (format.underline && format.strike)
 		style += "text-decoration: underline line-through; ";
-	else if (f.underline)
+	else if (format.underline)
 		style += "text-decoration: underline; ";
-	else if (f.strike)
+	else if (format.strike)
 		style += "text-decoration: line-through; ";
-	if (f.caps)
+	if (format.caps)
 		style += "text-transform: uppercase; ";
-	if (f.smallCaps)
+	if (format.smallCaps)
 		style += "font-variant: small-caps; ";
-	if (f.color >= 0)
-		style += "color: " + Color(f.color) + "; ";
-	if (f.highlight >= 0)
-		style += "background-color: " + Color(f.highlight) + "; ";
+	if (format.color >= 0)
+		style += "color: " + Color(format.color) + "; ";
+	if (format.highlight >= 0)
+		style += "background-color: " + Color(format.highlight) + "; ";
 	if (!style.empty())
 		style.erase(style.size() - 1);
 	return style;
@@ -265,45 +266,45 @@ void
 AppendParagraph(std::string& out, const Document& document,
 	const Paragraph& paragraph, const std::set<std::string>* installed)
 {
-	const ParaFormat& f = paragraph.format;
+	const ParaFormat& format = paragraph.format;
 	const CharFormat& mark = paragraph.mark;
 
-	out += f.pageBreakBefore ? "<div class=\"p pb\"" : "<div class=\"p\"";
-	if (!f.tabs.empty()) {
+	out += format.pageBreakBefore ? "<div class=\"p pb\"" : "<div class=\"p\"";
+	if (!format.tabs.empty()) {
 		out += " data-tabs=\"";
-		for (size_t i = 0; i < f.tabs.size(); i++) {
+		for (size_t i = 0; i < format.tabs.size(); i++) {
 			char buffer[24];
-			snprintf(buffer, sizeof(buffer), i > 0 ? " %d" : "%d", f.tabs[i]);
+			snprintf(buffer, sizeof(buffer), i > 0 ? " %d" : "%d", format.tabs[i]);
 			out += buffer;
 		}
 		out += "\"";
 	}
-	if (f.lineSpacing != 0)
-		out += " data-sl=\"" + Number(f.lineSpacing) + "\"";
+	if (format.lineSpacing != 0)
+		out += " data-sl=\"" + Number(format.lineSpacing) + "\"";
 
 	std::string style;
 	std::string fonts = FontList(document, mark.font, installed);
 	if (!fonts.empty())
 		style += "font-family: " + fonts + "; ";
 	style += "font-size: " + Number(mark.size / 2.0) + "pt; ";
-	if (f.align == kCenter)
+	if (format.align == kCenter)
 		style += "text-align: center; ";
-	else if (f.align == kRight)
+	else if (format.align == kRight)
 		style += "text-align: right; ";
-	else if (f.align == kJustify)
+	else if (format.align == kJustify)
 		style += "text-align: justify; ";
-	if (f.left != 0)
-		style += "margin-left: " + Points(f.left) + "; ";
-	if (f.right != 0)
-		style += "margin-right: " + Points(f.right) + "; ";
-	if (f.first != 0)
-		style += "text-indent: " + Points(f.first) + "; ";
-	if (f.before != 0)
-		style += "margin-top: " + Points(f.before) + "; ";
-	if (f.after != 0)
-		style += "margin-bottom: " + Points(f.after) + "; ";
-	if (f.lineSpacing != 0)
-		style += "line-height: " + Number(f.lineSpacing / 240.0 * 1.2) + "; ";
+	if (format.left != 0)
+		style += "margin-left: " + Points(format.left) + "; ";
+	if (format.right != 0)
+		style += "margin-right: " + Points(format.right) + "; ";
+	if (format.first != 0)
+		style += "text-indent: " + Points(format.first) + "; ";
+	if (format.before != 0)
+		style += "margin-top: " + Points(format.before) + "; ";
+	if (format.after != 0)
+		style += "margin-bottom: " + Points(format.after) + "; ";
+	if (format.lineSpacing != 0)
+		style += "line-height: " + Number(format.lineSpacing / 240.0 * 1.2) + "; ";
 	style.erase(style.size() - 1);
 	out += " style=\"" + Escape(style) + "\">";
 
@@ -330,7 +331,7 @@ AppendParagraph(std::string& out, const Document& document,
 			content += ">";
 		}
 		if (span.picture >= 0) {
-			if ((size_t)span.picture < document.pictures.size())
+			if (static_cast<size_t>(span.picture) < document.pictures.size())
 				AppendPicture(content, document.pictures[span.picture]);
 			endsWithBreak = false;
 		} else if (!span.text.empty()) {
@@ -358,12 +359,12 @@ AppendTable(std::string& out, const Document& document, const Block& block,
 	if (block.rows[0].left != 0)
 		out += " style=\"margin-left: " + Points(block.rows[0].left) + ";\"";
 	out += "><tbody>";
-	for (size_t r = 0; r < block.rows.size(); r++) {
-		const Row& row = block.rows[r];
+	for (size_t k = 0; k < block.rows.size(); k++) {
+		const Row& row = block.rows[k];
 		out += "<tr data-left=\"" + Number(row.left) + "\">";
 		int edge = row.left;
-		for (size_t c = 0; c < row.cells.size(); c++) {
-			const Cell& cell = row.cells[c];
+		for (size_t column = 0; column < row.cells.size(); column++) {
+			const Cell& cell = row.cells[column];
 			out += "<td data-right=\"" + Number(cell.right)
 				+ "\" data-borders=\"" + Number(cell.borders) + "\"";
 			std::string style = "width: " + Points(cell.right - edge) + ";";
@@ -440,8 +441,8 @@ Decode(const std::string& text)
 			AppendUtf8(out, 0xA0);
 		else if (name.size() > 1 && name[0] == '#') {
 			bool hex = name[1] == 'x' || name[1] == 'X';
-			AppendUtf8(out, (unsigned)strtoul(name.c_str() + (hex ? 2 : 1),
-				NULL, hex ? 16 : 10));
+			AppendUtf8(out, static_cast<unsigned>(strtoul(name.c_str() + (hex ? 2 : 1),
+				NULL, hex ? 16 : 10)));
 		} else {
 			out += text[i++];
 			continue;
@@ -490,24 +491,24 @@ Declarations(const std::string& style)
 int
 ParseColor(const std::string& value)
 {
-	std::string v = Lower(Trim(value));
-	if (!v.empty() && v[0] == '#') {
-		long number = strtol(v.c_str() + 1, NULL, 16);
-		if (v.size() == 7)
-			return (int)number;
-		if (v.size() == 4) {
-			return (int)(((number >> 8) & 15) * 0x110000
+	std::string color = Lower(Trim(value));
+	if (!color.empty() && color[0] == '#') {
+		long number = strtol(color.c_str() + 1, NULL, 16);
+		if (color.size() == 7)
+			return static_cast<int>(number);
+		if (color.size() == 4) {
+			return static_cast<int>(((number >> 8) & 15) * 0x110000
 				+ ((number >> 4) & 15) * 0x1100 + (number & 15) * 0x11);
 		}
 		return -1;
 	}
-	if (v.compare(0, 3, "rgb") != 0)
+	if (color.compare(0, 3, "rgb") != 0)
 		return -1;
-	size_t at = v.find('(');
+	size_t at = color.find('(');
 	if (at == std::string::npos)
 		return -1;
 	double part[4] = {0, 0, 0, 1};
-	const char* c = v.c_str() + at + 1;
+	const char* c = color.c_str() + at + 1;
 	for (int i = 0; i < 4; i++) {
 		char* end;
 		double number = strtod(c, &end);
@@ -520,7 +521,8 @@ ParseColor(const std::string& value)
 	}
 	if (part[3] <= 0)
 		return -1;
-	return ((int)part[0] << 16) | ((int)part[1] << 8) | (int)part[2];
+	return (static_cast<int>(part[0]) << 16) | (static_cast<int>(part[1]) << 8)
+		| static_cast<int>(part[2]);
 }
 
 
@@ -552,14 +554,15 @@ Twips(const std::string& value, int fallback)
 	double points;
 	if (!ParseLength(value, points))
 		return fallback;
-	return (int)floor(points * 20 + 0.5);
+	return static_cast<int>(floor(points * 20 + 0.5));
 }
 
 
 struct Element {
 	Element()
 		:
-		block(false), pageBreak(false)
+		block(false),
+		pageBreak(false)
 	{
 	}
 
@@ -606,6 +609,7 @@ private:
 	void _Flush();
 	int _Font(const std::string& list);
 
+private:
 	int						fTextColor;
 	int						fPaperColor;
 	std::vector<Element>	fStack;
@@ -623,7 +627,7 @@ HtmlReader::Read(const std::string& html)
 	size_t i = 0;
 	while (i < html.size()) {
 		if (html[i] == '<' && i + 1 < html.size()
-			&& (isalpha((unsigned char)html[i + 1]) || html[i + 1] == '/'
+			&& (isalpha(static_cast<unsigned char>(html[i + 1])) || html[i + 1] == '/'
 				|| html[i + 1] == '!')) {
 			if (html.compare(i, 4, "<!--") == 0) {
 				size_t end = html.find("-->", i + 4);
@@ -665,7 +669,7 @@ HtmlReader::_Tag(const std::string& tag)
 	if (closing)
 		i++;
 	size_t begin = i;
-	while (i < tag.size() && isalnum((unsigned char)tag[i]))
+	while (i < tag.size() && isalnum(static_cast<unsigned char>(tag[i])))
 		i++;
 	std::string name = Lower(tag.substr(begin, i - begin));
 	if (name.empty())
@@ -677,11 +681,11 @@ HtmlReader::_Tag(const std::string& tag)
 
 	Attributes attributes;
 	while (i < tag.size()) {
-		while (i < tag.size() && (isspace((unsigned char)tag[i])
+		while (i < tag.size() && (isspace(static_cast<unsigned char>(tag[i]))
 				|| tag[i] == '/'))
 			i++;
 		begin = i;
-		while (i < tag.size() && !isspace((unsigned char)tag[i])
+		while (i < tag.size() && !isspace(static_cast<unsigned char>(tag[i]))
 			&& tag[i] != '=' && tag[i] != '/')
 			i++;
 		std::string key = Lower(tag.substr(begin, i - begin));
@@ -697,7 +701,7 @@ HtmlReader::_Tag(const std::string& tag)
 				i = end + 1;
 			} else {
 				begin = i;
-				while (i < tag.size() && !isspace((unsigned char)tag[i]))
+				while (i < tag.size() && !isspace(static_cast<unsigned char>(tag[i])))
 					i++;
 				value = tag.substr(begin, i - begin);
 			}
@@ -861,9 +865,9 @@ HtmlReader::_Style(Element& element, const Attributes& attributes)
 			paragraph.tabs.clear();
 			const char* c = found->second.c_str();
 			char* end;
-			for (long v = strtol(c, &end, 10); end != c;
-					v = strtol(c, &end, 10)) {
-				paragraph.tabs.push_back((int)v);
+			for (long position = strtol(c, &end, 10); end != c;
+					position = strtol(c, &end, 10)) {
+				paragraph.tabs.push_back(static_cast<int>(position));
 				c = end;
 			}
 		}
@@ -884,10 +888,10 @@ HtmlReader::_Style(Element& element, const Attributes& attributes)
 		return;
 	Attributes style = Declarations(found->second);
 
-	for (Attributes::const_iterator it = style.begin(); it != style.end();
-			++it) {
-		const std::string& key = it->first;
-		std::string value = Lower(it->second);
+	for (Attributes::const_iterator declaration = style.begin(); declaration != style.end();
+			++declaration) {
+		const std::string& key = declaration->first;
+		std::string value = Lower(declaration->second);
 
 		if (key == "font-weight") {
 			format.bold = value == "bold" || value == "bolder"
@@ -910,13 +914,13 @@ HtmlReader::_Style(Element& element, const Attributes& attributes)
 			else if (value == "baseline")
 				format.script = kBaseline;
 		} else if (key == "color") {
-			int color = ParseColor(it->second);
+			int color = ParseColor(declaration->second);
 			format.color = color == fTextColor ? -1 : color;
 		} else if (key == "background-color" && element.name != "td") {
-			int color = ParseColor(it->second);
+			int color = ParseColor(declaration->second);
 			format.highlight = color == fPaperColor ? -1 : color;
 		} else if (key == "font-family") {
-			format.font = _Font(it->second);
+			format.font = _Font(declaration->second);
 		} else if (element.block && key == "text-align") {
 			paragraph.align = value.find("center") != std::string::npos
 				? kCenter : value.find("right") != std::string::npos
@@ -924,15 +928,15 @@ HtmlReader::_Style(Element& element, const Attributes& attributes)
 		} else if (element.block && element.name != "table"
 			&& element.name != "td") {
 			if (key == "margin-left")
-				paragraph.left = Twips(it->second, paragraph.left);
+				paragraph.left = Twips(declaration->second, paragraph.left);
 			else if (key == "margin-right")
-				paragraph.right = Twips(it->second, paragraph.right);
+				paragraph.right = Twips(declaration->second, paragraph.right);
 			else if (key == "text-indent")
-				paragraph.first = Twips(it->second, paragraph.first);
+				paragraph.first = Twips(declaration->second, paragraph.first);
 			else if (key == "margin-top")
-				paragraph.before = Twips(it->second, paragraph.before);
+				paragraph.before = Twips(declaration->second, paragraph.before);
 			else if (key == "margin-bottom")
-				paragraph.after = Twips(it->second, paragraph.after);
+				paragraph.after = Twips(declaration->second, paragraph.after);
 		}
 	}
 
@@ -941,14 +945,14 @@ HtmlReader::_Style(Element& element, const Attributes& attributes)
 	Attributes::const_iterator stored = attributes.find("data-size");
 	double points;
 	if (stored != attributes.end() && format.script != kBaseline) {
-		format.size = (int)floor(atof(stored->second.c_str()) * 2 + 0.5);
+		format.size = static_cast<int>(floor(atof(stored->second.c_str()) * 2 + 0.5));
 	} else if (size != style.end() && ParseLength(size->second, points)
 		&& points > 0) {
 		if (style.find("vertical-align") != style.end()
 			&& format.script != kBaseline) {
 			points /= kScriptScale;
 		}
-		format.size = (int)floor(points * 2 + 0.5);
+		format.size = static_cast<int>(floor(points * 2 + 0.5));
 	}
 }
 
@@ -985,7 +989,7 @@ HtmlReader::_Font(const std::string& list)
 
 	for (size_t i = 0; i < fDocument.fonts.size(); i++) {
 		if (Lower(fDocument.fonts[i].name) == lower)
-			return (int)i;
+			return static_cast<int>(i);
 	}
 
 	// The fallbacks of FontList() stand for a font without a name.
@@ -999,7 +1003,7 @@ HtmlReader::_Font(const std::string& list)
 	else if (all.find("serif") != std::string::npos)
 		font.family = kRoman;
 	fDocument.fonts.push_back(font);
-	return (int)fDocument.fonts.size() - 1;
+	return static_cast<int>(fDocument.fonts.size()) - 1;
 }
 
 
@@ -1104,7 +1108,7 @@ HtmlReader::_Image(const Attributes& attributes)
 	_Start();
 	Span span;
 	span.format = fStack.back().format;
-	span.picture = (int)fDocument.pictures.size();
+	span.picture = static_cast<int>(fDocument.pictures.size());
 	fDocument.pictures.push_back(picture);
 	fParagraph.spans.push_back(span);
 }
@@ -1137,6 +1141,7 @@ HtmlReader::_Flush()
 	fDocument.blocks.push_back(block);
 }
 
+
 }	// namespace
 
 
@@ -1167,5 +1172,6 @@ FromHtml(const std::string& html, const Document& base, int textColor,
 	HtmlReader reader(base, textColor, paperColor);
 	return reader.Read(html);
 }
+
 
 }	// namespace rtf

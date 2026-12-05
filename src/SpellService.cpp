@@ -3,7 +3,13 @@
  * Distributed under the terms of the MIT License.
  */
 
+
 #include "SpellService.h"
+
+#include <string.h>
+#include <strings.h>
+
+#include <string>
 
 #include <Application.h>
 #include <Directory.h>
@@ -13,18 +19,13 @@
 #include <Path.h>
 #include <Roster.h>
 
-#include <string.h>
-#include <strings.h>
-
-#include <string>
-
 #include "Settings.h"
 
 
-static const char* kEnabledKey = "spell_enabled";
-static const char* kLanguageKey = "spell_language";
-static const char* kDefaultLanguage = "en_US";
-static const char* kPersonalFile = "Inkwell_dictionary";
+static const char* const kEnabledKey = "spell_enabled";
+static const char* const kLanguageKey = "spell_language";
+static const char* const kDefaultLanguage = "en_US";
+static const char* const kPersonalFile = "Inkwell_dictionary";
 
 
 static bool
@@ -35,12 +36,12 @@ ReadFile(const char* path, std::string* out)
 	if (file.InitCheck() != B_OK || file.GetSize(&size) != B_OK)
 		return false;
 
-	out->assign((size_t)size, '\0');
+	out->assign(static_cast<size_t>(size), '\0');
 	if (size > 0) {
-		ssize_t read = file.Read(&(*out)[0], (size_t)size);
+		ssize_t read = file.Read(&(*out)[0], static_cast<size_t>(size));
 		if (read < 0)
 			return false;
-		out->resize((size_t)read);
+		out->resize(static_cast<size_t>(read));
 	}
 	return true;
 }
@@ -75,11 +76,15 @@ SpellService::SpellService()
 }
 
 
+// A dictionary is a pair <id>.aff and <id>.dic. The first one found wins, in:
+//   ~/config/non-packaged/data/Inkwell/dictionaries   (the user's own)
+//   the data folders of installed packages
+//   <app folder>/dictionaries and <app folder>/../dictionaries (development)
 void
 SpellService::_FindLanguages()
 {
 	BPath folders[5];
-	int count = 0;
+	int32 count = 0;
 
 	BPath path;
 	if (find_directory(B_USER_NONPACKAGED_DATA_DIRECTORY, &path) == B_OK
@@ -101,18 +106,18 @@ SpellService::_FindLanguages()
 		BPath app(&info.ref);
 		BPath appFolder;
 		if (app.GetParent(&appFolder) == B_OK) {
-			BPath dev(appFolder.Path(), "dictionaries");
-			folders[count++] = dev;
+			BPath beside(appFolder.Path(), "dictionaries");
+			folders[count++] = beside;
 			BPath parent;
 			if (appFolder.GetParent(&parent) == B_OK) {
-				BPath dev2(parent.Path(), "dictionaries");
-				folders[count++] = dev2;
+				BPath above(parent.Path(), "dictionaries");
+				folders[count++] = above;
 			}
 		}
 	}
 
-	for (int f = 0; f < count; f++) {
-		BDirectory directory(folders[f].Path());
+	for (int32 folder = 0; folder < count; folder++) {
+		BDirectory directory(folders[folder].Path());
 		if (directory.InitCheck() != B_OK)
 			continue;
 
@@ -132,17 +137,17 @@ SpellService::_FindLanguages()
 			if (known)
 				continue;
 
-			BPath aff(folders[f].Path(), ref.name);
-			BString dicName(name);
-			dicName << ".dic";
-			BPath dic(folders[f].Path(), dicName.String());
-			if (!BEntry(dic.Path()).Exists())
+			BPath affix(folders[folder].Path(), ref.name);
+			BString wordListName(name);
+			wordListName << ".dic";
+			BPath wordList(folders[folder].Path(), wordListName.String());
+			if (!BEntry(wordList.Path()).Exists())
 				continue;
 
 			Language language;
 			language.id = name;
-			language.affixPath = aff.Path();
-			language.wordListPath = dic.Path();
+			language.affixPath = affix.Path();
+			language.wordListPath = wordList.Path();
 			fLanguages.push_back(language);
 		}
 	}
@@ -241,7 +246,7 @@ SpellService::AddPersonalWord(const char* word)
 	if (file.InitCheck() == B_OK) {
 		BString line(word);
 		line << "\n";
-		file.Write(line.String(), (size_t)line.Length());
+		file.Write(line.String(), static_cast<size_t>(line.Length()));
 	}
 }
 
@@ -256,7 +261,7 @@ SpellService::IsProseFile(const char* fileName)
 	const char* dot = strrchr(fileName, '.');
 	if (dot == NULL)
 		return false;
-	for (int i = 0; kExtensions[i] != NULL; i++) {
+	for (int32 i = 0; kExtensions[i] != NULL; i++) {
 		if (strcasecmp(dot, kExtensions[i]) == 0)
 			return true;
 	}

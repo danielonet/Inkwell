@@ -3,12 +3,13 @@
  * Distributed under the terms of the MIT License.
  */
 
-#include "../src/Tidy.h"
 
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#include "../src/Tidy.h"
 
 
 static int sFailures = 0;
@@ -187,28 +188,28 @@ main()
 		int size = rand() % 60;
 		for (int i = 0; i < size; i++)
 			text += pieces[rand() % strlen(pieces)];
-		for (int t = 0; t < 5; t++) {
+		for (int k = 0; k < 5; k++) {
 			const FileType types[] = {FILE_JSON, FILE_XML, FILE_YAML,
 				FILE_MAKEFILE, FILE_PYTHON};
 			std::string results[4];
 			size_t line;
-			if (!tidy::Prettify(types[t], text, results[0], line))
+			if (!tidy::Prettify(types[k], text, results[0], line))
 				results[0] = text;
-			results[1] = tidy::IndentWithTabs(types[t], text);
-			results[2] = tidy::IndentWithSpaces(types[t], text);
-			results[3] = tidy::FixProblems(types[t], text);
-			for (int r = 0; r < 4; r++) {
+			results[1] = tidy::IndentWithTabs(types[k], text);
+			results[2] = tidy::IndentWithSpaces(types[k], text);
+			results[3] = tidy::FixProblems(types[k], text);
+			for (int j = 0; j < 4; j++) {
 				std::string a;
 				std::string b;
 				for (size_t i = 0; i < text.size(); i++)
 					if (strchr(" \t\r\n", text[i]) == NULL)
 						a += text[i];
-				for (size_t i = 0; i < results[r].size(); i++)
-					if (strchr(" \t\r\n", results[r][i]) == NULL)
-						b += results[r][i];
+				for (size_t i = 0; i < results[j].size(); i++)
+					if (strchr(" \t\r\n", results[j][i]) == NULL)
+						b += results[j][i];
 				if (a != b) {
 					printf("FAILED: content changed, type %d result %d: %s\n",
-						(int)types[t], r, text.c_str());
+						static_cast<int>(types[k]), j, text.c_str());
 					return 1;
 				}
 			}

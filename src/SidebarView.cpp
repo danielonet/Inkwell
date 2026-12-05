@@ -3,9 +3,14 @@
  * Distributed under the terms of the MIT License.
  */
 
+
 #include "SidebarView.h"
 
-#include "FileIcons.h"
+#include <math.h>
+#include <strings.h>
+
+#include <algorithm>
+#include <vector>
 
 #include <ControlLook.h>
 #include <Directory.h>
@@ -14,10 +19,7 @@
 #include <NodeMonitor.h>
 #include <Path.h>
 
-#include <algorithm>
-#include <math.h>
-#include <strings.h>
-#include <vector>
+#include "FileIcons.h"
 
 
 static const bigtime_t kRefreshDelay = 300000;	// 0.3 s debounce
@@ -43,6 +45,7 @@ SidebarItem::DrawItem(BView* owner, BRect frame, bool complete)
 }
 
 
+// Background and text, starting `indent` into the row.
 void
 SidebarItem::DrawRow(BView* owner, BRect frame, bool complete, float indent)
 {
@@ -146,6 +149,7 @@ PathOf(const entry_ref& ref)
 	return path.InitCheck() == B_OK ? std::string(path.Path()) : std::string();
 }
 
+
 }	// namespace
 
 
@@ -215,7 +219,6 @@ SidebarView::SetFolder(const entry_ref& folder)
 }
 
 
-// Files and folders whose names start with a dot.
 void
 SidebarView::SetShowHidden(bool show)
 {
@@ -292,8 +295,9 @@ void
 SidebarView::_Refresh()
 {
 	std::string selected;
-	if (FileItem* item = SelectedItem())
-		selected = PathOf(item->Ref());
+	FileItem* current = SelectedItem();
+	if (current != NULL)
+		selected = PathOf(current->Ref());
 
 	fExpandedPaths.clear();
 	for (int32 i = 0; i < FullListCountItems(); i++) {
@@ -359,7 +363,10 @@ SidebarView::_LoadChildren(FileItem* directoryItem)
 	directoryItem->SetLoaded(true);
 
 	// Drop the placeholder that made the folder expandable.
-	while (BListItem* placeholder = ItemUnderAt(directoryItem, true, 0)) {
+	for (;;) {
+		BListItem* placeholder = ItemUnderAt(directoryItem, true, 0);
+		if (placeholder == NULL)
+			break;
 		RemoveItem(placeholder);
 		delete placeholder;
 	}
@@ -402,10 +409,10 @@ SidebarView::_AddDirectory(FileItem* parent)
 
 		// Don't traverse symlinks: avoids loops in the tree.
 		BEntry entry(&ref, false);
-		Entry e;
-		e.ref = ref;
-		e.isDirectory = entry.IsDirectory();
-		entries.push_back(e);
+		Entry child;
+		child.ref = ref;
+		child.isDirectory = entry.IsDirectory();
+		entries.push_back(child);
 	}
 	std::sort(entries.begin(), entries.end(), CompareEntries);
 

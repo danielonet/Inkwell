@@ -5,13 +5,14 @@
 #ifndef EDITOR_VIEW_H
 #define EDITOR_VIEW_H
 
+
+#include <string>
+#include <vector>
+
 #include <Entry.h>
 #include <Messenger.h>
 #include <TextView.h>
 #include <View.h>
-
-#include <string>
-#include <vector>
 
 #include "Highlight.h"
 #include "Spell.h"
@@ -34,7 +35,7 @@ enum {
 };
 
 
-// BTextView that tracks whether its content differs from what is on disk.
+/*! A document's text: tracks changes, colors code and underlines mistakes. */
 class EditorText : public BTextView {
 public:
 								EditorText(const char* name);
@@ -57,17 +58,16 @@ public:
 			rgb_color			TextColor() const { return fTextColor; }
 			void				ApplyTheme(const Theme& theme);
 
-			// Red squiggles under misspelled words, suggestions on right click.
+	/*! With `markdown`, code and link targets are not checked. */
 			void				SetSpellChecking(bool active, bool markdown);
 
-			// Decides code colors and indentation checks; call once, before
-			// the theme and the text are set.
+	/*! Call once, before the theme and the text are set. */
 			void				SetFileType(FileType type);
 			void				SetColoring(bool on);
 
-			// Indentation that breaks the file, underlined in red.
+	/*! Whether indentation that breaks the file is underlined. */
 			bool				HasProblems() const { return !fProblems.empty(); }
-			// Replaces the whole text as one step, which Undo takes back.
+	/*! Replaces the whole text as one step, which Undo takes back. */
 			void				Rewrite(const std::string& result);
 
 protected:
@@ -96,6 +96,7 @@ private:
 			void				_ShowSuggestions(BPoint where,
 									const spell::Range& range);
 
+private:
 			bool				fModified;
 			rgb_color			fTextColor;
 			rgb_color			fSquiggleColor;
@@ -131,9 +132,7 @@ enum ViewMode {
 };
 
 
-// One open file: a text editor, plus a live Markdown preview beside it for
-// Markdown files (.md, .markdown, ...). .rtf files are edited formatted, in a
-// RichTextView instead.
+/*! One open file: an editor, with a preview for Markdown, or a RichTextView. */
 class EditorView : public BView {
 public:
 								EditorView(const entry_ref& ref);
@@ -144,7 +143,7 @@ public:
 
 			const entry_ref&	Ref() const { return fRef; }
 			bool				IsModified() const;
-			// Like IsModified(), but sure to include the latest keystroke.
+	/*! Like IsModified(), but sure to include the latest keystroke. */
 			bool				CheckModified();
 			void				SetNotifyTarget(const BMessenger& target);
 
@@ -152,26 +151,25 @@ public:
 			bool				IsRtf() const { return fRich != NULL; }
 			RichTextView*		RichText() const { return fRich; }
 			ViewMode			Mode() const { return fMode; }
-			void				SetMode(ViewMode mode);	// Markdown files only
+	/*! Markdown files only. */
+			void				SetMode(ViewMode mode);
 			void				FocusVisiblePane();
 
 			void				ApplyTheme(const Theme& theme);
 			void				SetWebImages(bool allowed);
 			void				SetSyntaxColors(bool on);
 
-			// Re-reads the spell checking settings (on/off, language, words).
 			void				UpdateSpelling();
 
-			// Layout commands of the tab's menu. Not for rich text.
 			FileType			Type() const { return fType; }
 			bool				HasProblems() const;
-			// False, with the line, if the file is not well formed.
+	/*! False, with the line, if the file is not well formed. */
 			bool				Prettify(tidy::Layout layout, size_t& errorLine);
 			void				IndentWithTabs();
 			void				IndentWithSpaces();
 			void				FixIndentation();
 
-			// For binary files: they can be looked at, but not changed.
+	/*! For binary files: they can be looked at, but not changed. */
 			void				SetReadOnly();
 			bool				IsReadOnly() const { return fReadOnly; }
 
@@ -184,6 +182,7 @@ private:
 
 			std::string			_Text() const;
 
+private:
 			entry_ref			fRef;
 			FileType			fType;
 			EditorText*			fText;			// NULL for rich text
@@ -195,5 +194,6 @@ private:
 			bool				fReadOnly;
 			BMessageRunner*		fPreviewRunner;
 };
+
 
 #endif	// EDITOR_VIEW_H

@@ -3,6 +3,7 @@
  * Distributed under the terms of the MIT License.
  */
 
+
 #include "Highlight.h"
 
 #include <ctype.h>
@@ -32,7 +33,7 @@ struct Source {
 	void Paint(size_t from, size_t to, SyntaxKind kind)
 	{
 		for (size_t i = from; i < to && i < length; i++)
-			kinds[i] = (uint8_t)kind;
+			kinds[i] = static_cast<uint8_t>(kind);
 	}
 
 	size_t LineEnd(size_t i) const
@@ -68,7 +69,7 @@ struct Source {
 
 	bool AfterBlank(size_t i) const
 	{
-		return i == 0 || isspace((unsigned char)text[i - 1]);
+		return i == 0 || isspace(static_cast<unsigned char>(text[i - 1]));
 	}
 };
 
@@ -84,7 +85,8 @@ IsDigit(char c)
 bool
 IsWord(char c)
 {
-	return isalnum((unsigned char)c) || c == '_' || (unsigned char)c >= 0x80;
+	unsigned char byte = static_cast<unsigned char>(c);
+	return isalnum(byte) || byte == '_' || byte >= 0x80;
 }
 
 
@@ -99,7 +101,7 @@ std::string
 Lower(std::string text)
 {
 	for (size_t i = 0; i < text.size(); i++)
-		text[i] = (char)tolower((unsigned char)text[i]);
+		text[i] = static_cast<char>(tolower(static_cast<unsigned char>(text[i])));
 	return text;
 }
 
@@ -112,11 +114,13 @@ StringEnd(const Source& source, size_t i, bool multiline, bool escapes = true)
 	char quote = source.At(i);
 	for (i++; i < source.length; i++) {
 		char c = source.text[i];
-		if (c == '\\' && escapes)
+		if (c == '\\' && escapes) {
 			i++;
-		else if (c == quote)
+			continue;
+		}
+		if (c == quote)
 			return i + 1;
-		else if (c == '\n' && !multiline)
+		if (c == '\n' && !multiline)
 			return i;
 	}
 	return source.length;
@@ -128,7 +132,7 @@ NumberEnd(const Source& source, size_t i)
 {
 	for (i++; i < source.length; i++) {
 		char c = source.text[i];
-		if (isalnum((unsigned char)c) || c == '_')
+		if (isalnum(static_cast<unsigned char>(c)) || c == '_')
 			continue;
 		if (c == '.' && IsDigit(source.At(i + 1)))
 			continue;
@@ -502,10 +506,10 @@ WordSet(const char* words)
 bool
 IsCapitalized(const std::string& word)
 {
-	if (!isupper((unsigned char)word[0]))
+	if (!isupper(static_cast<unsigned char>(word[0])))
 		return false;
 	for (size_t i = 1; i < word.size(); i++) {
-		if (islower((unsigned char)word[i]))
+		if (islower(static_cast<unsigned char>(word[i])))
 			return true;
 	}
 	return false;
@@ -528,14 +532,14 @@ HighlightCode(Source& source, const Language& language, bool makefile)
 
 		if (c == '\n' && !hereWords.empty()) {
 			size_t line = i + 1;
-			for (size_t n = 0; n < hereWords.size(); n++) {
+			for (size_t word = 0; word < hereWords.size(); word++) {
 				while (line < source.length) {
 					size_t end = source.LineEnd(line);
 					size_t from = line;
 					while (source.At(from) == '\t')
 						from++;
 					bool last = from <= end && std::string(source.text + from,
-						end - from) == hereWords[n];
+						end - from) == hereWords[word];
 					source.Paint(line, end, SYNTAX_STRING);
 					line = end + 1;
 					if (last)
@@ -642,7 +646,7 @@ HighlightCode(Source& source, const Language& language, bool makefile)
 			// Rust: 'a is a lifetime, 'a' a character.
 			if ((flags & LIFETIMES) != 0 && c == '\''
 				&& source.At(i + 1) != '\\' && IsWord(source.At(i + 1))
-				&& (unsigned char)source.At(i + 1) < 0x80
+				&& static_cast<unsigned char>(source.At(i + 1)) < 0x80
 				&& source.At(i + 2) != '\'') {
 				i++;
 				continue;
@@ -801,7 +805,7 @@ HighlightJson(Source& source)
 			size_t end = StringEnd(source, i, false);
 			size_t next = end;
 			while (next < source.length
-				&& isspace((unsigned char)source.text[next])) {
+				&& isspace(static_cast<unsigned char>(source.text[next]))) {
 				next++;
 			}
 			source.Paint(i, end,
@@ -891,7 +895,7 @@ HighlightYaml(Source& source)
 	for (size_t line = 0; line < source.length;) {
 		size_t end = source.LineEnd(line);
 		size_t i = source.SkipBlanks(line);
-		long indent = (long)(i - line);
+		long indent = static_cast<long>(i - line);
 
 		if (blockIndent >= 0 && (i == end || indent > blockIndent)) {
 			source.Paint(line, end, SYNTAX_STRING);
@@ -920,7 +924,7 @@ HighlightYaml(Source& source)
 			colon = StringEnd(source, i, false);
 		while (colon < end && !(source.text[colon] == ':'
 				&& (colon + 1 >= end || isspace(
-					(unsigned char)source.text[colon + 1])))) {
+					static_cast<unsigned char>(source.text[colon + 1]))))) {
 			if (source.text[colon] == '#' && source.AfterBlank(colon)) {
 				colon = end;
 				break;
@@ -1021,7 +1025,7 @@ HighlightCss(Source& source, size_t from, size_t to)
 			i++;
 			continue;
 		}
-		if (isspace((unsigned char)c)) {
+		if (isspace(static_cast<unsigned char>(c))) {
 			i++;
 			continue;
 		}
@@ -1090,7 +1094,7 @@ bool
 HasAnyCase(const Source& source, size_t i, const char* word)
 {
 	for (; *word != '\0'; word++, i++) {
-		if (tolower((unsigned char)source.At(i)) != *word)
+		if (tolower(static_cast<unsigned char>(source.At(i))) != *word)
 			return false;
 	}
 	return true;
@@ -1130,18 +1134,18 @@ HighlightMarkup(Source& source, bool html)
 			size_t k = end;
 			while (k < source.length && source.text[k] != '>'
 				&& source.text[k] != '<') {
-				char a = source.text[k];
-				if (a == '"' || a == '\'') {
+				char next = source.text[k];
+				if (next == '"' || next == '\'') {
 					size_t past = StringEnd(source, k, true, false);
 					source.Paint(k, past, SYNTAX_STRING);
 					k = past;
-				} else if (a == '/' && source.At(k + 1) == '>') {
+				} else if (next == '/' && source.At(k + 1) == '>') {
 					source.Paint(k, k + 1, SYNTAX_TAG);
 					k++;
-				} else if (!isspace((unsigned char)a) && a != '=') {
+				} else if (!isspace(static_cast<unsigned char>(next)) && next != '=') {
 					size_t past = k + 1;
 					while (past < source.length
-						&& !isspace((unsigned char)source.text[past])
+						&& !isspace(static_cast<unsigned char>(source.text[past]))
 						&& strchr("=/><\"'", source.text[past]) == NULL) {
 						past++;
 					}
@@ -1176,15 +1180,15 @@ HighlightMarkup(Source& source, bool html)
 				Language language;
 				LanguageFor(FILE_JAVASCRIPT, language);
 				HighlightCode(inner, language, false);
-				for (size_t n = 0; n < kinds.size(); n++)
-					source.kinds[i + n] = kinds[n];
+				for (size_t k = 0; k < kinds.size(); k++)
+					source.kinds[i + k] = kinds[k];
 			}
 			i = stop;
 		} else if (c == '&') {
 			size_t end = i + 1;
 			if (source.At(end) == '#')
 				end++;
-			while (isalnum((unsigned char)source.At(end)))
+			while (isalnum(static_cast<unsigned char>(source.At(end))))
 				end++;
 			if (source.At(end) == ';')
 				source.Paint(i, end + 1, SYNTAX_VARIABLE);
@@ -1352,7 +1356,7 @@ Highlight(FileType type, const char* text, size_t length,
 
 	// A color may only change between characters.
 	for (size_t i = 1; i < length; i++) {
-		if (((unsigned char)text[i] & 0xC0) == 0x80)
+		if ((static_cast<unsigned char>(text[i]) & 0xC0) == 0x80)
 			kinds[i] = kinds[i - 1];
 	}
 }

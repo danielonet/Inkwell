@@ -3,9 +3,16 @@
  * Distributed under the terms of the MIT License.
  */
 
+
 #include "WebHost.h"
 
+#include <ctype.h>
+#include <string.h>
+
+#include <map>
+
 #include <Application.h>
+#include <Autolock.h>
 #include <Entry.h>
 #include <FindDirectory.h>
 #include <Handler.h>
@@ -19,11 +26,6 @@
 #include <WebView.h>
 #include <WebViewConstants.h>
 #include <Window.h>
-
-#include <ctype.h>
-#include <string.h>
-
-#include <map>
 
 // Not <JavaScriptCore/JavaScript.h>: it includes a header that is not shipped.
 #include <JavaScriptCore/JSContextRef.h>
@@ -60,7 +62,7 @@ FileUrl(const char* path)
 	static const char* const kHex = "0123456789ABCDEF";
 	BString url("file://");
 	for (const char* c = path; *c != '\0'; c++) {
-		uint8 byte = (uint8)*c;
+		uint8 byte = static_cast<uint8>(*c);
 		if (isalnum(byte) && byte < 128)
 			url.Append(*c, 1);
 		else if (strchr("/-_.~", *c) != NULL)
@@ -92,7 +94,7 @@ FindPage(const char* name, BPath* page)
 	app_info info;
 	if (be_app->GetAppInfo(&info) == B_OK) {
 		BPath folder(&info.ref);
-		for (int i = 0; i < 2; i++) {
+		for (int32 i = 0; i < 2; i++) {
 			if (folder.GetParent(&folder) != B_OK)
 				break;
 			BPath path(folder);
@@ -115,7 +117,8 @@ FindPage(const char* name, BPath* page)
 }
 
 
-// Lives on the application thread.
+// WebKit only works on the application thread, so this handler, which lives
+// there, owns the web view; WebHost reaches it with messages.
 class WebBridge : public BHandler {
 public:
 	WebBridge(const char* page)
@@ -270,9 +273,9 @@ private:
 	{
 		if (title == "inkwell-ready") {
 			fReady = true;
-			std::map<int32, BMessage>::iterator it = fPending.begin();
-			for (; it != fPending.end(); ++it)
-				Invoke(it->second, NULL);
+			std::map<int32, BMessage>::iterator pending = fPending.begin();
+			for (; pending != fPending.end(); ++pending)
+				Invoke(pending->second, NULL);
 			fPending.clear();
 		}
 		if (title.StartsWith("inkwell-")) {
@@ -307,9 +310,10 @@ WebHost::WebHost(const char* name, const char* page)
 	// limit the size of the window.
 	SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNLIMITED));
 
-	if (be_app->Lock()) {
-		be_app->AddHandler(fBridge);
-		be_app->Unlock();
+	{
+		BAutolock lock(be_app);
+		if (lock.IsLocked())
+			be_app->AddHandler(fBridge);
 	}
 	fBridgeMessenger = BMessenger(fBridge);
 }
@@ -381,6 +385,7 @@ WebHost::MakeFocus(bool focus)
 }
 
 
+// Calls with a slot made from now on are kept for the new page.
 void
 WebHost::SetPage(const char* page)
 {
@@ -390,6 +395,7 @@ WebHost::SetPage(const char* page)
 }
 
 
+// Gets the titles the page sets, "inkwell-...".
 void
 WebHost::PageTitle(const BString&)
 {
@@ -407,9 +413,11 @@ CallMessage(const char* function, const std::vector<std::string>& arguments)
 }
 
 
+// A call with a slot made before the page has loaded is kept (the latest per
+// slot) and made when it has.
 void
 WebHost::Call(const char* function, const std::vector<std::string>& arguments,
-	int slot)
+	int32 slot)
 {
 	BMessage message = CallMessage(function, arguments);
 	message.AddInt32("slot", slot);
@@ -417,6 +425,7 @@ WebHost::Call(const char* function, const std::vector<std::string>& arguments,
 }
 
 
+// Waits for the result. Fails if the page has not loaded.
 status_t
 WebHost::CallForResult(const char* function, std::string& result)
 {
@@ -452,7 +461,7 @@ WebHost::CallForResult(const char* function, std::string& result)
 	const void* data;
 	ssize_t size;
 	if (reply.FindData("result", B_RAW_TYPE, &data, &size) == B_OK)
-		result.assign((const char*)data, (size_t)size);
+		result.assign(static_cast<const char*>(data), static_cast<size_t>(size));
 	else
 		result.clear();
 	return B_OK;

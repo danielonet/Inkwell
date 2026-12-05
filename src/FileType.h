@@ -5,6 +5,7 @@
 #ifndef FILE_TYPE_H
 #define FILE_TYPE_H
 
+
 #include <stddef.h>
 #include <stdint.h>
 
@@ -46,6 +47,7 @@ enum IconShape {
 };
 
 
+/*! How a file type's icon looks. */
 struct FileTypeInfo {
 	FileType	type;
 	const char*	label;		// empty unless shape is ICON_LABEL
@@ -54,26 +56,25 @@ struct FileTypeInfo {
 };
 
 
-// By file name alone; FILE_UNKNOWN if the name says nothing.
+/*! By the file name alone; FILE_UNKNOWN if it says nothing. */
 FileType			FileTypeForName(const char* name);
 
-// From a first line such as "#!/usr/bin/env python3"; FILE_UNKNOWN if it is
-// not one. Meant for names without an extension.
+/*! From a "#!" line; FILE_UNKNOWN if it is not one. */
 FileType			FileTypeForFirstLine(const std::string& line);
 
-// Whether the first line is worth reading: no extension and an unknown name.
+/*! Whether the first line is worth reading: no extension and an unknown name. */
 bool				FileTypeNeedsFirstLine(const char* name);
 
 const FileTypeInfo&	InfoFor(FileType type);
 
-// Whether the start of a file shows that it is not text: a PDF, a NUL byte,
-// or many other control characters. Not for rich text, which may hold any.
+/*! Whether the start of a file shows it is not text. Not for rich text. */
 bool				LooksBinary(const char* data, size_t length);
 
-// Black or white (0xRRGGBB), whichever reads better on `background`.
+/*! Black or white (0xRRGGBB), whichever reads better on `background`. */
 uint32_t			TextColorOn(uint32_t background);
 
-// WCAG contrast ratio of two 0xRRGGBB colors, 1 to 21.
+/*! WCAG contrast of two 0xRRGGBB colors, 1 to 21. */
 double				ContrastRatio(uint32_t a, uint32_t b);
+
 
 #endif	// FILE_TYPE_H
