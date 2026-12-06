@@ -93,6 +93,7 @@ Installation, usage and troubleshooting are covered in
 
 | Action | Shortcut |
 |---|---|
+| New file / new folder | ⌘N / ⌘⇧N |
 | Open files | ⌘O |
 | Open folder | ⌘⇧O |
 | Save / close tab / quit | ⌘S / ⌘W / ⌘Q |

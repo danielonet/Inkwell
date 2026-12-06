@@ -13,6 +13,7 @@ SRCS = \
 	src/DocumentInfoWindow.cpp \
 	src/GoToLineWindow.cpp \
 	src/EditorView.cpp \
+	src/FileActions.cpp \
 	src/FileIcons.cpp \
 	src/FileType.cpp \
 	src/FormatBar.cpp \
@@ -22,6 +23,7 @@ SRCS = \
 	src/LineNumberView.cpp \
 	src/MarkdownHtml.cpp \
 	src/MarkdownView.cpp \
+	src/NameWindow.cpp \
 	src/PagedText.cpp \
 	src/PagedView.cpp \
 	src/RichTextView.cpp \

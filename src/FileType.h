@@ -86,6 +86,18 @@ std::vector<std::string> NamesOfType(FileType type);
 /*! Whether the start of a file shows it is not text. Not for rich text. */
 bool				LooksBinary(const char* data, size_t length);
 
+/*! What is wrong with a name typed for a new or renamed file or folder. */
+enum NameProblem {
+	NAME_OK = 0,
+	NAME_EMPTY,
+	NAME_HAS_SLASH,
+	NAME_IS_DOTS,
+	NAME_TOO_LONG
+};
+
+/*! Whether `name` can be the name of one file or folder: not empty, no slash, not . or .. */
+NameProblem			CheckFileName(const std::string& name);
+
 /*! Black or white (0xRRGGBB), whichever reads better on `background`. */
 uint32_t			TextColorOn(uint32_t background);
 

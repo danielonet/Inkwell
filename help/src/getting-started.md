@@ -2,8 +2,9 @@
 
 1. Start Inkwell from the Deskbar, or right-click a file in Tracker and choose
    **Open with…**.
-2. Open files with **File ▸ Open files…** (Alt+O), or a folder with
-   **File ▸ Open folder…** (Alt+Shift+O).
+2. Make a new file with **File ▸ New file…** (Alt+N), open files with
+   **File ▸ Open files…** (Alt+O), or a folder with **File ▸ Open folder…**
+   (Alt+Shift+O).
 3. Type. A bullet (•) before a tab's name marks unsaved changes.
 4. Save with Alt+S.
 

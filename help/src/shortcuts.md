@@ -4,6 +4,7 @@ Alt is Haiku's command key unless you changed it.
 
 | Action | Shortcut |
 |---|---|
+| New file, new folder | Alt+N, Alt+Shift+N |
 | Open files | Alt+O |
 | Open folder | Alt+Shift+O |
 | Save | Alt+S |

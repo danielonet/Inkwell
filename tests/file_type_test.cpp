@@ -183,6 +183,16 @@ main()
 	Check(LooksBinary("%PDF-1.7\n", 9), "binary", "PDF");
 	Check(LooksBinary("\x01\x02\x03 abc", 7), "binary", "control characters");
 
+	Check(CheckFileName("notes.md") == NAME_OK, "file name", "plain");
+	Check(CheckFileName(".hidden") == NAME_OK, "file name", "hidden");
+	Check(CheckFileName("my notes (2)") == NAME_OK, "file name", "spaces");
+	Check(CheckFileName(std::string(255, 'a')) == NAME_OK, "file name", "longest");
+	Check(CheckFileName("") == NAME_EMPTY, "file name", "empty");
+	Check(CheckFileName("a/b") == NAME_HAS_SLASH, "file name", "slash");
+	Check(CheckFileName(".") == NAME_IS_DOTS, "file name", "dot");
+	Check(CheckFileName("..") == NAME_IS_DOTS, "file name", "dots");
+	Check(CheckFileName(std::string(256, 'a')) == NAME_TOO_LONG, "file name", "too long");
+
 	// Every type has its own row, and its label can be read on its color.
 	for (int i = 0; i < FILE_TYPE_COUNT; i++) {
 		const FileTypeInfo& info = InfoFor(static_cast<FileType>(i));

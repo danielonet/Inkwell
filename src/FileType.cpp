@@ -444,6 +444,23 @@ LooksBinary(const char* data, size_t length)
 }
 
 
+NameProblem
+CheckFileName(const std::string& name)
+{
+	// The longest name Haiku stores, without the end of string.
+	const size_t kMaxName = 255;
+	if (name.empty())
+		return NAME_EMPTY;
+	if (name.find('/') != std::string::npos)
+		return NAME_HAS_SLASH;
+	if (name == "." || name == "..")
+		return NAME_IS_DOTS;
+	if (name.size() > kMaxName)
+		return NAME_TOO_LONG;
+	return NAME_OK;
+}
+
+
 double
 ContrastRatio(uint32_t a, uint32_t b)
 {

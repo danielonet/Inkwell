@@ -100,6 +100,8 @@ project's README).
 
 | Action | How |
 |---|---|
+| Create a new file | File ▸ New file… (Alt+N); choose the folder and the name, and the empty file opens in a tab |
+| Make, rename or delete a folder, rename or delete a file | Right-click it in the sidebar, or use the File menu; deleting moves to the Trash |
 | Open one or more files | File ▸ Open files… (Alt+O); Shift-click to select several |
 | Open a folder | File ▸ Open folder… (Alt+Shift+O) |
 | Show or hide the sidebar | View ▸ Sidebar (Alt+0) |

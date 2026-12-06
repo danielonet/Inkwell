@@ -18,6 +18,7 @@
 #include <MessageRunner.h>
 #include <NodeMonitor.h>
 #include <Path.h>
+#include <Window.h>
 
 #include "FileIcons.h"
 
@@ -197,6 +198,22 @@ SidebarView::MessageReceived(BMessage* message)
 void
 SidebarView::MouseDown(BPoint where)
 {
+	int32 buttons = 0;
+	BMessage* current = Window() != NULL ? Window()->CurrentMessage() : NULL;
+	if (current != NULL)
+		current->FindInt32("buttons", &buttons);
+	if ((buttons & B_SECONDARY_MOUSE_BUTTON) != 0) {
+		int32 index = IndexOf(where);
+		if (index >= 0)
+			Select(index);
+		else
+			DeselectAll();
+		BMessage menu(MSG_SIDEBAR_MENU);
+		menu.AddPoint("where", ConvertToScreen(where));
+		Window()->PostMessage(&menu);
+		return;
+	}
+
 	BOutlineListView::MouseDown(where);
 	_LoadExpanded();
 }
@@ -236,6 +253,13 @@ SidebarView::SelectedItem() const
 	if (index < 0)
 		return NULL;
 	return dynamic_cast<FileItem*>(ItemAt(index));
+}
+
+
+FileItem*
+SidebarView::RootItem() const
+{
+	return dynamic_cast<FileItem*>(ItemAt(0));
 }
 
 
