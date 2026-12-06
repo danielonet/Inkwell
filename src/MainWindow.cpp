@@ -9,6 +9,7 @@
 #include <ctype.h>
 #include <math.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include <algorithm>
 #include <vector>
@@ -17,6 +18,7 @@
 #include <Application.h>
 #include <Catalog.h>
 #include <ControlLook.h>
+#include <Directory.h>
 #include <Entry.h>
 #include <File.h>
 #include <FilePanel.h>
@@ -38,12 +40,14 @@
 
 #include "DocumentInfoWindow.h"
 #include "EditorView.h"
+#include "FileActions.h"
 #include "FileIcons.h"
 #include "FormatBar.h"
 #include "GoToLineWindow.h"
 #include "HelpFiles.h"
 #include "HelpTopics.h"
 #include "MarkdownView.h"
+#include "NameWindow.h"
 #include "PagedText.h"
 #include "PagedView.h"
 #include "RichTextView.h"
@@ -75,6 +79,17 @@ enum {
 	MSG_INDENT_SPACES	= 'insp',
 	MSG_FIX_TAB_INDENT	= 'fxtb',
 	MSG_OPEN_FILES		= 'opfl',
+	MSG_NEW_FILE		= 'nwfl',
+	MSG_NEW_FILE_CHOSEN	= 'nwfc',
+	MSG_NEW_FOLDER		= 'nwfd',
+	MSG_NEW_FOLDER_NAMED = 'nfdn',
+	MSG_RENAME_FILE		= 'rnfl',
+	MSG_RENAME_FOLDER	= 'rnfd',
+	MSG_RENAME_ITEM		= 'rnit',
+	MSG_RENAMED			= 'rnmd',
+	MSG_DELETE_FILE		= 'dlfl',
+	MSG_DELETE_FOLDER	= 'dlfd',
+	MSG_DELETE_ITEM		= 'dlit',
 	MSG_TOGGLE_EDITOR	= 'tged',
 	MSG_TOGGLE_PREVIEW	= 'tgpv',
 	MSG_TOGGLE_SIDEBAR	= 'tgsb',
@@ -424,6 +439,11 @@ MainWindow::MainWindow()
 	fStatusItem(NULL),
 	fNumbersItem(NULL),
 	fGoToLineItem(NULL),
+	fNewFolderItem(NULL),
+	fRenameFileItem(NULL),
+	fDeleteFileItem(NULL),
+	fRenameFolderItem(NULL),
+	fDeleteFolderItem(NULL),
 	fStatusPane(NULL),
 	fStatusShown(true),
 	fStatusBar(NULL),
@@ -446,6 +466,7 @@ MainWindow::MainWindow()
 	fThemeIndex(ThemeIndexForId(Settings::LoadTheme().String())),
 	fFilePanel(NULL),
 	fFolderPanel(NULL),
+	fNewFilePanel(NULL),
 	fShownCount(0),
 	fBudgetWarned(false)
 {
@@ -497,6 +518,9 @@ MainWindow::MainWindow()
 	fFolderPanel = new BFilePanel(B_OPEN_PANEL, &target, NULL,
 		B_DIRECTORY_NODE, false, new BMessage(MSG_FOLDER_CHOSEN));
 
+	fNewFilePanel = new BFilePanel(B_SAVE_PANEL, &target, NULL, B_FILE_NODE,
+		false, new BMessage(MSG_NEW_FILE_CHOSEN));
+
 	_SetSidebarShown(Settings::GetBool("sidebar", true));
 	_ShowStatusBar(Settings::GetBool("status_bar", true));
 	_UpdateViewControls();
@@ -508,6 +532,7 @@ MainWindow::~MainWindow()
 	delete fStatusRunner;
 	delete fFilePanel;
 	delete fFolderPanel;
+	delete fNewFilePanel;
 	// Only now: a quitting application closes the panels' windows itself.
 	be_app->PostMessage(B_QUIT_REQUESTED);
 }
@@ -580,6 +605,66 @@ MainWindow::MessageReceived(BMessage* message)
 
 		case MSG_OPEN_FILES:
 			fFilePanel->Show();
+			break;
+
+		case MSG_NEW_FILE:
+			_ShowNewFilePanel(message);
+			break;
+
+		case MSG_NEW_FOLDER:
+			_AskNewFolder(message);
+			break;
+
+		case MSG_NEW_FOLDER_NAMED:
+			_MakeFolder(message);
+			break;
+
+		case MSG_RENAME_FILE:
+		case MSG_RENAME_FOLDER:
+		case MSG_RENAME_ITEM:
+		case MSG_DELETE_FILE:
+		case MSG_DELETE_FOLDER:
+		case MSG_DELETE_ITEM:
+		{
+			// The menu items name no file: a file is the current tab's, a folder the
+			// one selected in the sidebar. The sidebar's menu names its own.
+			entry_ref ref;
+			bool found = false;
+			if (message->what == MSG_RENAME_FILE || message->what == MSG_DELETE_FILE) {
+				const EditorView* editor = _CurrentEditor();
+				if (editor != NULL) {
+					ref = editor->Ref();
+					found = true;
+				}
+			} else if (message->what == MSG_RENAME_FOLDER
+				|| message->what == MSG_DELETE_FOLDER) {
+				found = _SelectedFolder(&ref);
+			} else
+				found = message->FindRef("ref", &ref) == B_OK;
+			if (!found)
+				break;
+			if (message->what == MSG_RENAME_FILE || message->what == MSG_RENAME_FOLDER
+				|| message->what == MSG_RENAME_ITEM) {
+				_AskRename(ref);
+			} else
+				_AskDelete(ref);
+			break;
+		}
+
+		case MSG_RENAMED:
+			_RenameTo(message);
+			break;
+
+		case MSG_SIDEBAR_MENU:
+		{
+			BPoint where;
+			if (message->FindPoint("where", &where) == B_OK)
+				_ShowSidebarMenu(where);
+			break;
+		}
+
+		case MSG_NEW_FILE_CHOSEN:
+			_CreateFile(message);
 			break;
 
 		case B_REFS_RECEIVED:
@@ -933,6 +1018,11 @@ MainWindow::_BuildMenuBar()
 	BMenuBar* bar = new BMenuBar("menu bar");
 
 	BMenu* fileMenu = new BMenu(B_TRANSLATE("File"));
+	fileMenu->AddItem(new BMenuItem(B_TRANSLATE("New file" B_UTF8_ELLIPSIS),
+		new BMessage(MSG_NEW_FILE), 'N'));
+	fNewFolderItem = new BMenuItem(B_TRANSLATE("New folder" B_UTF8_ELLIPSIS),
+		new BMessage(MSG_NEW_FOLDER), 'N', B_SHIFT_KEY);
+	fileMenu->AddItem(fNewFolderItem);
 	fileMenu->AddItem(new BMenuItem(B_TRANSLATE("Open files" B_UTF8_ELLIPSIS),
 		new BMessage(MSG_OPEN_FILES), 'O'));
 	fileMenu->AddItem(new BMenuItem(B_TRANSLATE("Open folder" B_UTF8_ELLIPSIS),
@@ -941,6 +1031,19 @@ MainWindow::_BuildMenuBar()
 		new BMessage(MSG_SAVE), 'S'));
 	fileMenu->AddItem(new BMenuItem(B_TRANSLATE("Close tab"),
 		new BMessage(MSG_CLOSE_TAB), 'W'));
+	fileMenu->AddSeparatorItem();
+	fRenameFileItem = new BMenuItem(B_TRANSLATE("Rename file" B_UTF8_ELLIPSIS),
+		new BMessage(MSG_RENAME_FILE));
+	fileMenu->AddItem(fRenameFileItem);
+	fDeleteFileItem = new BMenuItem(B_TRANSLATE("Delete file" B_UTF8_ELLIPSIS),
+		new BMessage(MSG_DELETE_FILE));
+	fileMenu->AddItem(fDeleteFileItem);
+	fRenameFolderItem = new BMenuItem(B_TRANSLATE("Rename folder" B_UTF8_ELLIPSIS),
+		new BMessage(MSG_RENAME_FOLDER));
+	fileMenu->AddItem(fRenameFolderItem);
+	fDeleteFolderItem = new BMenuItem(B_TRANSLATE("Delete folder" B_UTF8_ELLIPSIS),
+		new BMessage(MSG_DELETE_FOLDER));
+	fileMenu->AddItem(fDeleteFolderItem);
 	fileMenu->AddSeparatorItem();
 	fileMenu->AddItem(new BMenuItem(B_TRANSLATE("About Inkwell" B_UTF8_ELLIPSIS),
 		new BMessage(B_ABOUT_REQUESTED)));
@@ -1269,6 +1372,271 @@ MainWindow::_OpenFile(const entry_ref& ref, bool unsupportedAccepted)
 }
 
 
+// The folder that new files and folders go in: the one selected in the sidebar (or the
+// one that holds the selected file), else the folder of the current tab, else the sidebar's.
+bool
+MainWindow::_DefaultFolder(entry_ref* folder) const
+{
+	const FileItem* item = fSidebar->SelectedItem();
+	if (item != NULL) {
+		if (item->IsDirectory()) {
+			*folder = item->Ref();
+			return true;
+		}
+		return fileactions::ParentOf(item->Ref(), folder) == B_OK;
+	}
+
+	const EditorView* editor = _CurrentEditor();
+	if (editor != NULL && fileactions::ParentOf(editor->Ref(), folder) == B_OK)
+		return true;
+
+	const FileItem* root = fSidebar->RootItem();
+	if (root == NULL)
+		return false;
+	*folder = root->Ref();
+	return true;
+}
+
+
+// A folder of the sidebar that can be renamed or deleted: any but the one at the top.
+bool
+MainWindow::_SelectedFolder(entry_ref* folder) const
+{
+	const FileItem* item = fSidebar->SelectedItem();
+	if (item == NULL || !item->IsDirectory() || item->OutlineLevel() == 0)
+		return false;
+	*folder = item->Ref();
+	return true;
+}
+
+
+// Asks for the name and the folder of a new file. The message may name the folder.
+void
+MainWindow::_ShowNewFilePanel(const BMessage* message)
+{
+	entry_ref folder;
+	if (message->FindRef("folder", &folder) == B_OK || _DefaultFolder(&folder))
+		fNewFilePanel->SetPanelDirectory(&folder);
+	fNewFilePanel->SetButtonLabel(B_DEFAULT_BUTTON, B_TRANSLATE("Create"));
+	fNewFilePanel->Show();
+}
+
+
+void
+MainWindow::_AskNewFolder(const BMessage* message)
+{
+	entry_ref folder;
+	if (message->FindRef("folder", &folder) != B_OK && !_DefaultFolder(&folder))
+		return;
+
+	BMessage* reply = new BMessage(MSG_NEW_FOLDER_NAMED);
+	reply->AddRef("folder", &folder);
+	(new NameWindow(this, B_TRANSLATE("New folder"), B_TRANSLATE("Name:"),
+		B_TRANSLATE("untitled folder"), B_TRANSLATE("Create"), reply))->Show();
+}
+
+
+void
+MainWindow::_MakeFolder(const BMessage* message)
+{
+	entry_ref folder;
+	const char* name;
+	if (message->FindRef("folder", &folder) != B_OK
+		|| message->FindString("name", &name) != B_OK) {
+		return;
+	}
+
+	status_t status = fileactions::MakeFolder(folder, name);
+	if (status == B_FILE_EXISTS)
+		ShowError(B_TRANSLATE("A file or folder with that name already exists."));
+	else if (status != B_OK)
+		ShowError(B_TRANSLATE("Could not create the folder."));
+}
+
+
+// The tabs that show `item` or, for a folder, any file below it.
+void
+MainWindow::_TabsInside(const entry_ref& item, std::vector<int32>* tabs, bool* modified) const
+{
+	*modified = false;
+	for (int32 i = 0; i < fTabView->CountTabs(); i++) {
+		EditorView* editor = dynamic_cast<EditorView*>(fTabView->TabAt(i)->View());
+		if (editor == NULL || !fileactions::IsInside(editor->Ref(), item))
+			continue;
+		tabs->push_back(i);
+		if (editor->CheckModified())
+			*modified = true;
+	}
+}
+
+
+void
+MainWindow::_AskRename(const entry_ref& ref)
+{
+	// An open file is reopened under its new name, so what was typed must be saved first.
+	std::vector<int32> tabs;
+	bool modified;
+	_TabsInside(ref, &tabs, &modified);
+	if (modified && !BEntry(&ref).IsDirectory()) {
+		ShowError(B_TRANSLATE("The file has unsaved changes. Save it before renaming it."));
+		return;
+	}
+
+	BMessage* reply = new BMessage(MSG_RENAMED);
+	reply->AddRef("ref", &ref);
+	(new NameWindow(this, B_TRANSLATE("Rename"), B_TRANSLATE("Name:"), ref.name,
+		B_TRANSLATE("Rename"), reply))->Show();
+}
+
+
+void
+MainWindow::_RenameTo(const BMessage* message)
+{
+	entry_ref ref;
+	const char* name;
+	if (message->FindRef("ref", &ref) != B_OK || message->FindString("name", &name) != B_OK)
+		return;
+	if (strcmp(name, ref.name) == 0)
+		return;
+
+	bool isFolder = BEntry(&ref).IsDirectory();
+	std::vector<int32> tabs;
+	bool modified;
+	_TabsInside(ref, &tabs, &modified);
+	if (modified && !isFolder) {
+		ShowError(B_TRANSLATE("The file has unsaved changes. Save it before renaming it."));
+		return;
+	}
+
+	entry_ref renamed;
+	status_t status = fileactions::Rename(ref, name, &renamed);
+	if (status == B_FILE_EXISTS) {
+		ShowError(B_TRANSLATE("A file or folder with that name already exists."));
+		return;
+	}
+	if (status != B_OK) {
+		ShowError(B_TRANSLATE("Could not rename it."));
+		return;
+	}
+
+	// A folder's files are named by their folder's node, so their tabs stay as they are.
+	// A file's tab is opened again, because its name may change how the file is shown.
+	if (!isFolder && !tabs.empty()) {
+		_CloseTab(tabs[0], true);
+		_OpenFile(renamed);
+	}
+}
+
+
+void
+MainWindow::_AskDelete(const entry_ref& ref)
+{
+	std::vector<int32> tabs;
+	bool modified;
+	_TabsInside(ref, &tabs, &modified);
+	bool isFolder = BEntry(&ref).IsDirectory();
+
+	BString text;
+	text.SetToFormat(isFolder
+		? B_TRANSLATE("Move the folder \"%s\" and everything in it to the Trash?")
+		: B_TRANSLATE("Move the file \"%s\" to the Trash?"), ref.name);
+	if (!tabs.empty()) {
+		text << "\n\n" << B_TRANSLATE("Its open tabs will be closed.");
+		if (modified)
+			text << " " << B_TRANSLATE("Their unsaved changes will be lost.");
+	}
+
+	BAlert* alert = new BAlert(B_TRANSLATE("Delete"), text.String(),
+		B_TRANSLATE("Cancel"), B_TRANSLATE("Move to Trash"), NULL, B_WIDTH_AS_USUAL,
+		B_WARNING_ALERT);
+	alert->SetShortcut(0, B_ESCAPE);
+	// Enter alone must not throw away changes.
+	if (modified)
+		alert->SetDefaultButton(alert->ButtonAt(0));
+	if (alert->Go() != 1)
+		return;
+
+	if (fileactions::MoveToTrash(ref) != B_OK) {
+		ShowError(B_TRANSLATE("Could not move it to the Trash."));
+		return;
+	}
+
+	// Last tab first, so that the numbers of the others stay right.
+	for (int32 i = static_cast<int32>(tabs.size()) - 1; i >= 0; i--)
+		_CloseTab(tabs[i], true);
+}
+
+
+// What a right click in the sidebar offers, for the selected row or, on empty space, for
+// the folder at the top.
+void
+MainWindow::_ShowSidebarMenu(BPoint where)
+{
+	const FileItem* item = fSidebar->SelectedItem();
+	entry_ref folder;
+	if (item == NULL && fSidebar->RootItem() != NULL)
+		folder = fSidebar->RootItem()->Ref();
+	else if (!_DefaultFolder(&folder))
+		return;
+
+	BPopUpMenu* menu = new BPopUpMenu("sidebar", false, false);
+	BMessage* newFile = new BMessage(MSG_NEW_FILE);
+	newFile->AddRef("folder", &folder);
+	menu->AddItem(new BMenuItem(B_TRANSLATE("New file" B_UTF8_ELLIPSIS), newFile));
+	BMessage* newFolder = new BMessage(MSG_NEW_FOLDER);
+	newFolder->AddRef("folder", &folder);
+	menu->AddItem(new BMenuItem(B_TRANSLATE("New folder" B_UTF8_ELLIPSIS), newFolder));
+
+	// Not the folder at the top: the sidebar is built on it.
+	if (item != NULL && item->OutlineLevel() > 0) {
+		menu->AddSeparatorItem();
+		BMessage* rename = new BMessage(MSG_RENAME_ITEM);
+		rename->AddRef("ref", &item->Ref());
+		menu->AddItem(new BMenuItem(B_TRANSLATE("Rename" B_UTF8_ELLIPSIS), rename));
+		BMessage* remove = new BMessage(MSG_DELETE_ITEM);
+		remove->AddRef("ref", &item->Ref());
+		menu->AddItem(new BMenuItem(B_TRANSLATE("Delete" B_UTF8_ELLIPSIS), remove));
+	}
+	menu->SetTargetForItems(this);
+	// Asynchronous: the menu deletes itself when it closes.
+	menu->Go(where, true, true, true);
+}
+
+
+// Makes an empty file, or leaves an existing one as it is, and opens it in a tab.
+void
+MainWindow::_CreateFile(const BMessage* message)
+{
+	entry_ref folder;
+	const char* name;
+	if (message->FindRef("directory", &folder) != B_OK
+		|| message->FindString("name", &name) != B_OK) {
+		return;
+	}
+
+	BDirectory directory(&folder);
+	BFile file;
+	status_t status = directory.InitCheck();
+	if (status == B_OK)
+		status = directory.CreateFile(name, &file, true);
+	if (status == B_FILE_EXISTS)
+		status = B_OK;
+	BEntry entry(&directory, name);
+	entry_ref ref;
+	if (status == B_OK)
+		status = entry.GetRef(&ref);
+	if (status != B_OK) {
+		BAlert* alert = new BAlert(B_TRANSLATE("Error"),
+			B_TRANSLATE("Could not create the file."), B_TRANSLATE("OK"),
+			NULL, NULL, B_WIDTH_AS_USUAL, B_STOP_ALERT);
+		alert->Go();
+		return;
+	}
+
+	_OpenFile(ref);
+}
+
+
 // Files and folders from the open panel, Tracker or the command line.
 void
 MainWindow::_OpenRefs(const BMessage* message)
@@ -1377,6 +1745,14 @@ MainWindow::_UpdateViewControls()
 	fTypeHelpItem->SetLabel(typeHelp.String());
 	fTypeHelpItem->SetEnabled(editor != NULL);
 	fGoToLineItem->SetEnabled(editor != NULL && !editor->IsRtf());
+
+	entry_ref folder;
+	fNewFolderItem->SetEnabled(_DefaultFolder(&folder));
+	fRenameFileItem->SetEnabled(editor != NULL);
+	fDeleteFileItem->SetEnabled(editor != NULL);
+	bool folderSelected = _SelectedFolder(&folder);
+	fRenameFolderItem->SetEnabled(folderSelected);
+	fDeleteFolderItem->SetEnabled(folderSelected);
 
 	fEditorItem->SetMarked(showEditor);
 	fPreviewItem->SetMarked(showPreview);
@@ -1605,7 +1981,7 @@ MainWindow::_CheckDisk()
 
 
 void
-MainWindow::_CloseTab(int32 index)
+MainWindow::_CloseTab(int32 index, bool force)
 {
 	BTab* tab = fTabView->TabAt(index);
 	if (tab == NULL)
@@ -1613,7 +1989,7 @@ MainWindow::_CloseTab(int32 index)
 
 	// Show the file that is being asked about.
 	EditorView* editor = dynamic_cast<EditorView*>(tab->View());
-	if (editor != NULL && editor->CheckModified()) {
+	if (!force && editor != NULL && editor->CheckModified()) {
 		fTabView->Select(index);
 		if (!_ConfirmClose(editor))
 			return;

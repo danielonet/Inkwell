@@ -2,6 +2,21 @@
 
 ## Single files
 
+**File ▸ New file…** (Alt+N) asks for a folder and a name, makes an empty file and
+opens it in a tab. The panel starts in the folder selected in the sidebar or, without
+a selection, in the folder of the current tab. The type of the file follows its name,
+so name it `notes.md` for Markdown or `main.py` for Python. If the file already
+exists, it is opened and left as it is. The new file shows up in the sidebar.
+
+**File ▸ Rename file…** renames the file of the current tab. A file with unsaved
+changes must be saved first. Its tab is opened again under the new name, which also
+changes how it is shown if the ending changed. Inkwell never replaces another file:
+a name that is taken is refused.
+
+**File ▸ Delete file…** moves the file of the current tab to the Trash, after asking,
+and closes the tab. Nothing is deleted for good: use **Put Back** in the Trash to
+restore it.
+
 **File ▸ Open files…** opens one file or several, each in its own tab. Files can
 also be opened from Tracker with **Open with…**, or named on the command line.
 
@@ -20,6 +35,21 @@ changes on disk.
 | Show or hide the status bar | View ▸ Status bar |
 
 Inkwell does not remember the last folder after quitting.
+
+### Making, renaming and deleting folders
+
+Right-click a file or folder in the sidebar for **New file…**, **New folder…**,
+**Rename…** and **Delete…**. New files and folders go in the folder you clicked, or
+next to the file you clicked. A right click on empty space works on the folder at the
+top, which itself cannot be renamed or deleted here.
+
+![The sidebar's right-click menu](images/sidebar-menu.png)
+
+The **File** menu has the same for folders, which act on the folder selected in the
+sidebar: **New folder…** (Alt+Shift+N), **Rename folder…** and **Delete folder…**.
+Deleting a folder moves it, with everything in it, to the Trash. The tabs of the files
+inside are closed, and unsaved changes in them are lost, which the question says.
+Renaming a folder leaves open tabs as they are.
 
 ## Line numbers and Go to line
 

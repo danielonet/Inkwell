@@ -6,6 +6,8 @@
 #define MAIN_WINDOW_H
 
 
+#include <vector>
+
 #include <String.h>
 #include <Window.h>
 
@@ -39,6 +41,18 @@ private:
 									bool unsupportedAccepted = false);
 			void				_OpenRefs(const BMessage* message);
 			void				_SetFolder(const entry_ref& folder);
+			void				_CreateFile(const BMessage* message);
+			void				_ShowNewFilePanel(const BMessage* message);
+			bool				_DefaultFolder(entry_ref* folder) const;
+			bool				_SelectedFolder(entry_ref* folder) const;
+			void				_AskNewFolder(const BMessage* message);
+			void				_MakeFolder(const BMessage* message);
+			void				_AskRename(const entry_ref& ref);
+			void				_RenameTo(const BMessage* message);
+			void				_AskDelete(const entry_ref& ref);
+			void				_ShowSidebarMenu(BPoint where);
+			void				_TabsInside(const entry_ref& item, std::vector<int32>* tabs,
+									bool* modified) const;
 			void				_SetViewMode(ViewMode mode);
 			void				_TogglePane(bool editorPane);
 			void				_SetSidebarShown(bool show);
@@ -53,7 +67,7 @@ private:
 			void				_OpenHelp(const char* page);
 			void				_OpenSamples();
 			BString				_DocumentFacts() const;
-			void				_CloseTab(int32 index);
+			void				_CloseTab(int32 index, bool force = false);
 			void				_ShowTabMenu(int32 index, BPoint where);
 			void				_Tidy(int32 index, uint32 command,
 									int32 layout);
@@ -75,6 +89,11 @@ private:
 			BMenuItem*			fStatusItem;
 			BMenuItem*			fNumbersItem;
 			BMenuItem*			fGoToLineItem;
+			BMenuItem*			fNewFolderItem;
+			BMenuItem*			fRenameFileItem;
+			BMenuItem*			fDeleteFileItem;
+			BMenuItem*			fRenameFolderItem;
+			BMenuItem*			fDeleteFolderItem;
 			BView*				fStatusPane;
 			bool				fStatusShown;
 			BStringView*		fStatusBar;
@@ -97,6 +116,7 @@ private:
 			int32					fThemeIndex;
 			BFilePanel*			fFilePanel;
 			BFilePanel*			fFolderPanel;
+			BFilePanel*			fNewFilePanel;
 			uint64				fShownCount;	// tabs shown so far, to tell which was shown last
 			bool				fBudgetWarned;
 };

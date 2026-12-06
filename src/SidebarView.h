@@ -19,6 +19,13 @@
 class BMessageRunner;
 
 
+// Sent to the window on a right click, with the clicked row selected and "where", the
+// place on the screen, so that the window can show a menu there.
+enum {
+	MSG_SIDEBAR_MENU	= 'sdmn'
+};
+
+
 /*! A row drawn in the colors of the sidebar's theme. */
 class SidebarItem : public BStringItem {
 public:
@@ -75,6 +82,8 @@ public:
 	/*! Files and folders whose names start with a dot. */
 			void				SetShowHidden(bool show);
 			FileItem*			SelectedItem() const;
+	/*! The folder shown at the top of the tree, or NULL when none is open. */
+			FileItem*			RootItem() const;
 
 			void				ApplyTheme(const Theme& theme);
 			const Theme&		CurrentTheme() const { return fTheme; }
