@@ -56,6 +56,10 @@ TextFacts		Measure(const char* text, size_t length);
 /*! "512 bytes", "1.5 KB", "2.0 MB". */
 std::string		FormatSize(uint64_t bytes);
 
+/*! Undoes JavaScript's encodeURIComponent: "%XX" becomes a byte. A "%" not followed by
+	two hex digits stays as it is. */
+std::string		DecodePercent(const std::string& text);
+
 }	// namespace facts
 
 

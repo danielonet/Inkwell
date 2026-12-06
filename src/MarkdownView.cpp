@@ -10,9 +10,11 @@
 
 #include <vector>
 
+#include <Clipboard.h>
 #include <Message.h>
 
 #include "MarkdownHtml.h"
+#include "TextFacts.h"
 
 
 MarkdownView::MarkdownView(const char* name)
@@ -79,13 +81,19 @@ MarkdownView::SetWebImages(bool allowed)
 }
 
 
-// "inkwell-link:<n>:<url>"
+// "inkwell-link:<n>:<url>" or "inkwell-copy:<n>:<percent-encoded text>"
 void
 MarkdownView::PageTitle(const BString& title)
 {
 	// Again, in case the page was changed while an earlier one was loading.
 	if (title == "inkwell-ready")
 		_Send();
+	if (title.StartsWith("inkwell-copy:")) {
+		int32 start = title.FindFirst(':', strlen("inkwell-copy:"));
+		if (start >= 0)
+			_CopyToClipboard(facts::DecodePercent(title.String() + start + 1));
+		return;
+	}
 	if (!title.StartsWith("inkwell-link:"))
 		return;
 	int32 colon = title.FindFirst(':', strlen("inkwell-link:"));
@@ -94,6 +102,21 @@ MarkdownView::PageTitle(const BString& title)
 	BMessage clicked(MSG_LINK_CLICKED);
 	clicked.AddString("url", title.String() + colon + 1);
 	fLinkTarget.SendMessage(&clicked);
+}
+
+
+void
+MarkdownView::_CopyToClipboard(const std::string& text)
+{
+	if (!be_clipboard->Lock())
+		return;
+	be_clipboard->Clear();
+	BMessage* data = be_clipboard->Data();
+	if (data != NULL) {
+		data->AddData("text/plain", B_MIME_TYPE, text.c_str(), text.size());
+		be_clipboard->Commit();
+	}
+	be_clipboard->Unlock();
 }
 
 
