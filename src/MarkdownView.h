@@ -39,6 +39,7 @@ protected:
 
 private:
 			void				_Send();
+			void				_CopyToClipboard(const std::string& text);
 
 			BMessenger			fLinkTarget;
 			std::string			fHtml;

@@ -10,6 +10,7 @@ A Markdown file opens with the editor beside a live preview.
 | Show or hide the preview | View ▸ Preview (Alt+2) |
 | Fetch pictures from the web | View ▸ Load web images |
 | Follow a link | Click it in the preview |
+| Copy a code block | Point at the block in the preview and click **Copy**, which appears in its corner |
 
 ## Supported
 

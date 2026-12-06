@@ -3,6 +3,8 @@
  * inkwellUpdate(); the page talks back by setting document.title:
  *   "inkwell-ready"           the page can take content
  *   "inkwell-link:<n>:<url>"  a link was clicked
+ *   "inkwell-copy:<n>:<text>" a code block's Copy button was clicked; the text
+ *                             is percent-encoded, because a title loses line breaks
  */
 'use strict';
 
@@ -99,6 +101,31 @@ function drawDiagrams(blocks, mine) {
 	next(0);
 }
 
+// A Copy button in the corner of a code block, shown while the pointer is over it. The
+// page can't reach the clipboard itself, so the application is asked to.
+function addCopyButton(code) {
+	var block = code.parentNode;
+	if (code.classList.contains('language-mermaid') || !block.parentNode)
+		return;
+	var wrapper = document.createElement('div');
+	wrapper.className = 'code-block';
+	block.parentNode.insertBefore(wrapper, block);
+	wrapper.appendChild(block);
+
+	var button = document.createElement('button');
+	button.className = 'copy-button';
+	button.type = 'button';
+	button.textContent = 'Copy';
+	button.addEventListener('click', function (event) {
+		event.preventDefault();
+		document.title = 'inkwell-copy:' + (++clicks) + ':'
+			+ encodeURIComponent(code.textContent);
+		button.textContent = 'Copied';
+		setTimeout(function () { button.textContent = 'Copy'; }, 1500);
+	});
+	wrapper.appendChild(button);
+}
+
 // colors: "background text link quote panel line dark"
 window.inkwellUpdate = function (html, base, colors) {
 	var mine = ++generation;
@@ -148,6 +175,7 @@ window.inkwellUpdate = function (html, base, colors) {
 				window.hljs.highlightElement(code);
 		}
 	});
+	content.querySelectorAll('pre > code').forEach(addCopyButton);
 	if (found.length) {
 		loadMermaid(function () {
 			if (mermaidState === 'ready')

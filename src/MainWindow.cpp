@@ -32,6 +32,7 @@
 #include <Path.h>
 #include <PopUpMenu.h>
 #include <Roster.h>
+#include <Screen.h>
 #include <ScrollView.h>
 #include <SeparatorView.h>
 #include <String.h>
@@ -71,6 +72,7 @@ enum {
 	MSG_CLOSE_TAB		= 'clst',
 	MSG_TAB_MENU		= 'tbmn',
 	MSG_TAB_LIST		= 'tbls',
+	MSG_TAB_TIP			= 'tbtp',
 	MSG_PICK_TAB		= 'tbpk',
 	MSG_PRETTIFY		= 'prty',
 	MSG_ALIGN_COLUMNS	= 'alcl',
@@ -222,16 +224,89 @@ private:
 };
 
 
+// A small bubble beside the pointer, like a tooltip. The system's tooltip class is private, so
+// the delay and the place are done here. It never takes the focus or the mouse.
+class PathBubble : public BWindow {
+public:
+	PathBubble(const char* text, BPoint where)
+		:
+		BWindow(BRect(0, 0, 10, 10), "path", B_NO_BORDER_WINDOW_LOOK, B_FLOATING_ALL_WINDOW_FEEL,
+			B_NOT_MOVABLE | B_NOT_CLOSABLE | B_NOT_ZOOMABLE | B_NOT_MINIMIZABLE
+				| B_NOT_RESIZABLE | B_AVOID_FOCUS | B_NO_WORKSPACE_ACTIVATION
+				| B_NOT_ANCHORED_ON_ACTIVATE)
+	{
+		// Laid out by hand: it is only one line.
+		font_height height;
+		be_plain_font->GetHeight(&height);
+		float textWidth = ceilf(be_plain_font->StringWidth(text));
+		float textHeight = ceilf(height.ascent + height.descent + height.leading);
+		ResizeTo(textWidth + 12, textHeight + 6);
+
+		BView* background = new BView(Bounds(), "background", B_FOLLOW_ALL, B_WILL_DRAW);
+		background->SetViewColor(ui_color(B_TOOL_TIP_BACKGROUND_COLOR));
+		AddChild(background);
+		BStringView* label = new BStringView(BRect(6, 3, 6 + textWidth, 3 + textHeight),
+			"label", text);
+		label->SetViewColor(ui_color(B_TOOL_TIP_BACKGROUND_COLOR));
+		label->SetLowColor(ui_color(B_TOOL_TIP_BACKGROUND_COLOR));
+		label->SetHighColor(ui_color(B_TOOL_TIP_TEXT_COLOR));
+		background->AddChild(label);
+
+		// Below and right of the pointer, kept on the screen.
+		BRect screen = BScreen(this).Frame();
+		float left = std::min(where.x + 12, screen.right - Frame().Width());
+		float top = where.y + 22;
+		if (top + Frame().Height() > screen.bottom)
+			top = where.y - Frame().Height() - 6;
+		MoveTo(std::max(left, screen.left), top);
+	}
+};
+
+
 // BTabView does not report tab changes; the View menu needs to follow them. It does not scroll
 // either: with more tabs than fit, arrows at both ends move them, and so does the mouse wheel
 // over the tabs. A right click on an arrow lists all the tabs.
+// After the pointer rests on a tab for two seconds, a bubble shows the file's path.
 class DocumentTabView : public BTabView {
 public:
 	DocumentTabView()
 		:
 		BTabView("tabs", B_WIDTH_FROM_LABEL),
-		fScroll(0)
+		fScroll(0),
+		fHoverTab(-1),
+		fTipRunner(NULL),
+		fBubble(NULL)
 	{
+	}
+
+	virtual ~DocumentTabView()
+	{
+		delete fTipRunner;
+		_HideBubble();
+	}
+
+	virtual void MouseMoved(BPoint where, uint32 transit, const BMessage* drag)
+	{
+		int32 hover = -1;
+		if (transit != B_EXITED_VIEW && where.y <= TabHeight()) {
+			for (int32 i = 0; i < CountTabs(); i++) {
+				if (TabFrame(i).Contains(where)) {
+					hover = i;
+					break;
+				}
+			}
+		}
+		if (hover != fHoverTab) {
+			fHoverTab = hover;
+			_HideBubble();
+			delete fTipRunner;
+			fTipRunner = NULL;
+			if (hover >= 0) {
+				BMessage tip(MSG_TAB_TIP);
+				fTipRunner = new BMessageRunner(BMessenger(this), &tip, kTipDelay, 1);
+			}
+		}
+		BTabView::MouseMoved(where, transit, drag);
 	}
 
 	virtual void Select(int32 tab)
@@ -245,6 +320,10 @@ public:
 	virtual void MessageReceived(BMessage* message)
 	{
 		float delta;
+		if (message->what == MSG_TAB_TIP) {
+			_ShowPath();
+			return;
+		}
 		if (message->what == B_MOUSE_WHEEL_CHANGED && _Overflows()) {
 			BPoint where;
 			uint32 buttons;
@@ -266,6 +345,10 @@ public:
 	// right click opens the tab's menu.
 	virtual void MouseDown(BPoint where)
 	{
+		_HideBubble();
+		delete fTipRunner;
+		fTipRunner = NULL;
+		fHoverTab = -1;
 		int32 buttons = 0;
 		if (Window()->CurrentMessage() != NULL)
 			Window()->CurrentMessage()->FindInt32("buttons", &buttons);
@@ -411,7 +494,41 @@ private:
 			atEnd ? BControlLook::B_DISABLED : 0);
 	}
 
-	float	fScroll;	// how far the tabs are moved to the left
+	void _ShowPath()
+	{
+		BPoint where;
+		uint32 buttons;
+		GetMouse(&where, &buttons, false);
+		if (fHoverTab < 0 || fHoverTab >= CountTabs()
+			|| !TabFrame(fHoverTab).Contains(where)) {
+			return;
+		}
+		const EditorView* editor = dynamic_cast<EditorView*>(TabAt(fHoverTab)->View());
+		if (editor == NULL)
+			return;
+		BPath path(&editor->Ref());
+		if (path.InitCheck() != B_OK)
+			return;
+		_HideBubble();
+		fBubble = new PathBubble(path.Path(), ConvertToScreen(where));
+		fBubble->Show();
+	}
+
+	void _HideBubble()
+	{
+		if (fBubble == NULL)
+			return;
+		if (fBubble->Lock())
+			fBubble->Quit();
+		fBubble = NULL;
+	}
+
+	static const bigtime_t kTipDelay = 2000000;		// 2 s
+
+	float			fScroll;	// how far the tabs are moved to the left
+	int32			fHoverTab;	// the tab the pointer is on
+	BMessageRunner*	fTipRunner;
+	PathBubble*		fBubble;
 };
 
 }	// namespace

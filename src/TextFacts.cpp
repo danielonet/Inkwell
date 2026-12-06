@@ -212,4 +212,33 @@ FormatSize(uint64_t bytes)
 }
 
 
+static int
+HexValue(char c)
+{
+	if (c >= '0' && c <= '9')
+		return c - '0';
+	if (c >= 'a' && c <= 'f')
+		return c - 'a' + 10;
+	if (c >= 'A' && c <= 'F')
+		return c - 'A' + 10;
+	return -1;
+}
+
+
+std::string
+DecodePercent(const std::string& text)
+{
+	std::string result;
+	for (size_t i = 0; i < text.size(); i++) {
+		if (text[i] == '%' && i + 2 < text.size() && HexValue(text[i + 1]) >= 0
+			&& HexValue(text[i + 2]) >= 0) {
+			result += static_cast<char>(HexValue(text[i + 1]) * 16 + HexValue(text[i + 2]));
+			i += 2;
+		} else
+			result += text[i];
+	}
+	return result;
+}
+
+
 }	// namespace facts

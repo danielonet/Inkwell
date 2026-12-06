@@ -93,6 +93,16 @@ main()
 	Check(FormatSize(3 * 1024 * 1024) == "3.0 MB", "size in megabytes");
 	Check(FormatSize(5ULL * 1024 * 1024 * 1024) == "5.0 GB", "size in gigabytes");
 
+	Check(DecodePercent("") == "", "decode empty");
+	Check(DecodePercent("plain") == "plain", "decode plain");
+	Check(DecodePercent("a%20b%0Ac") == "a b\nc", "decode space and newline");
+	Check(DecodePercent("%C3%A9") == "\xC3\xA9", "decode UTF-8 bytes");
+	Check(DecodePercent("%e2%82%ac") == "\xE2\x82\xAC", "decode lower case");
+	Check(DecodePercent("100%") == "100%", "a lone percent");
+	Check(DecodePercent("%4") == "%4", "a short escape");
+	Check(DecodePercent("%zz") == "%zz", "not hex");
+	Check(DecodePercent("%41") == "A", "an escape at the end");
+
 	if (sFailures > 0) {
 		printf("%d text facts test(s) failed.\n", sFailures);
 		return 1;

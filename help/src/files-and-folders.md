@@ -84,6 +84,7 @@ shows a CSV file. A tab is always 4 characters wide.
 - Close a tab with its ×, a middle click, or Alt+W. Inkwell asks before closing
   unsaved changes.
 - A file is only open once. Opening it again, also through a link, shows its tab.
+- Rest the pointer on a tab for two seconds to see the file's full path in a bubble.
 - If another program changes an open file, selecting its tab or returning to the
   window asks whether to load it from the disk. **No** keeps your text and marks
   it as unsaved.
