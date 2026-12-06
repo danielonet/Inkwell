@@ -40,6 +40,7 @@
 | 🖍️ **Syntax colors** | Code, scripts and data files such as C++, Python, shell, JSON, YAML and XML are colored to match the theme. |
 | 🧹 **Tidy up** | Right-click a tab to prettify JSON or XML, to align the columns of a CSV file, or to indent with tabs or spaces. Indentation that breaks YAML, Makefiles or Python is underlined in red. |
 | 📝 **Markdown** | Live preview with tables, quotes, task lists, syntax-colored code, Mermaid diagrams and simple HTML. Web and mail links open in the preferred app, relative links open in a new tab. |
+| 🔢 **Line numbers** | Shown beside text files, one number for each line even when it wraps; hide them with View ▸ Line numbers. **Edit ▸ Go to line…** (Alt+G, also in the tab menu and the right-click menu of the text) jumps to a line. |
 | 📊 **Status bar** | Type, size, lines, words, characters, encoding, line endings, indentation, tab width and the language of the colors, for the file in front. Hide it with View ▸ Status bar. |
 | 🪟 **Flexible panes** | Switch the sidebar, editor and preview on or off from the View menu. |
 | 🔤 **Rich text** | Edit `.rtf` files as a formatted page, with a toolbar for fonts, colors, alignment and lists. Tabs, tables and pictures are shown and kept. |
@@ -259,7 +260,7 @@ Tag a release (`v0.7.0`), put the tarball's SHA-256 in the recipe, copy it to
 ## Roadmap
 
 - Markdown: footnotes
-- Editor: choosing a file's language by hand, line numbers
+- Editor: choosing a file's language by hand
 - RTF: table, picture and link commands; footnotes and list styles
 - Themes: menus, tabs and window frames
 

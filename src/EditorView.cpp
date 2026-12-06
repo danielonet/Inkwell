@@ -25,6 +25,7 @@
 #include <Window.h>
 
 #include "FileIcons.h"
+#include "LineNumberView.h"
 #include "MarkdownView.h"
 #include "RichTextView.h"
 #include "SpellService.h"
@@ -69,7 +70,8 @@ EditorText::EditorText(const char* name)
 	fHighlightPending(false),
 	fPaintPending(false),
 	fCanSwap(false),
-	fRewriting(false)
+	fRewriting(false),
+	fGutter(NULL)
 {
 	Theme theme = ThemeAt(THEME_SYSTEM);
 	for (int32 i = 0; i < SYNTAX_COUNT; i++)
@@ -153,6 +155,8 @@ EditorText::InsertText(const char* text, int32 length, int32 offset,
 		_ScheduleHighlight();
 	_ForgetRewrite();
 	SetModified(true);
+	if (fGutter != NULL)
+		fGutter->Refresh();
 	if (fChangeTarget.IsValid())
 		fChangeTarget.SendMessage(MSG_TEXT_CHANGED);
 	if (fSpellActive) {
@@ -178,6 +182,8 @@ EditorText::DeleteText(int32 fromOffset, int32 toOffset)
 		_ScheduleHighlight();
 	_ForgetRewrite();
 	SetModified(true);
+	if (fGutter != NULL)
+		fGutter->Refresh();
 	if (fChangeTarget.IsValid())
 		fChangeTarget.SendMessage(MSG_TEXT_CHANGED);
 	if (fSpellActive) {
@@ -248,6 +254,8 @@ void
 EditorText::ScrollTo(BPoint where)
 {
 	BTextView::ScrollTo(where);
+	if (fGutter != NULL)
+		fGutter->Invalidate();
 	_SchedulePaint();
 }
 
@@ -256,6 +264,8 @@ void
 EditorText::FrameResized(float width, float height)
 {
 	BTextView::FrameResized(width, height);
+	if (fGutter != NULL)
+		fGutter->Invalidate();
 	_SchedulePaint();
 }
 
@@ -665,7 +675,52 @@ EditorText::MouseDown(BPoint where)
 			return;
 		}
 	}
+
+	if ((buttons & B_SECONDARY_MOUSE_BUTTON) != 0) {
+		MakeFocus();
+		_ShowContextMenu(where);
+		return;
+	}
 	BTextView::MouseDown(where);
+}
+
+
+// The usual editing commands, and Go to line.
+void
+EditorText::_ShowContextMenu(BPoint where)
+{
+	BPopUpMenu* menu = new BPopUpMenu("text", false, false);
+	bool redo = false;
+	bool canUndo = UndoState(&redo) != B_UNDO_UNAVAILABLE;
+	int32 start;
+	int32 end;
+	GetSelection(&start, &end);
+	bool selected = end > start;
+
+	BMenuItem* item = new BMenuItem(redo ? B_TRANSLATE("Redo") : B_TRANSLATE("Undo"),
+		new BMessage(B_UNDO));
+	item->SetEnabled(canUndo && IsEditable());
+	menu->AddItem(item);
+	menu->AddSeparatorItem();
+	item = new BMenuItem(B_TRANSLATE("Cut"), new BMessage(B_CUT));
+	item->SetEnabled(selected && IsEditable());
+	menu->AddItem(item);
+	item = new BMenuItem(B_TRANSLATE("Copy"), new BMessage(B_COPY));
+	item->SetEnabled(selected);
+	menu->AddItem(item);
+	item = new BMenuItem(B_TRANSLATE("Paste"), new BMessage(B_PASTE));
+	item->SetEnabled(IsEditable());
+	menu->AddItem(item);
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Select all"), new BMessage(B_SELECT_ALL)));
+	menu->SetTargetForItems(this);
+
+	menu->AddSeparatorItem();
+	BMenuItem* go = new BMenuItem(B_TRANSLATE("Go to line" B_UTF8_ELLIPSIS),
+		new BMessage(MSG_ASK_LINE), 'G');
+	go->SetTarget(Window());
+	menu->AddItem(go);
+	// Asynchronous: the menu deletes itself when it closes.
+	menu->Go(ConvertToScreen(where), true, true, true);
 }
 
 
@@ -824,11 +879,13 @@ EditorView::EditorView(const entry_ref& ref)
 	fType(FileIcons::TypeOf(ref)),
 	fText(NULL),
 	fTextScroll(NULL),
+	fGutter(NULL),
 	fRich(NULL),
 	fPreview(NULL),
 	fSplit(NULL),
 	fMode(VIEW_EDITOR),
 	fReadOnly(false),
+	fGutterShown(true),
 	fPreviewRunner(NULL),
 	fDiskHash(0)
 {
@@ -848,6 +905,14 @@ EditorView::EditorView(const entry_ref& ref)
 	fTextScroll = new BScrollView("editor scroll", fText,
 		B_WILL_DRAW | B_FRAME_EVENTS, false, true, B_FANCY_BORDER);
 
+	// The text with its line numbers on the left.
+	fGutter = new LineNumberView(fText);
+	fText->SetGutter(fGutter);
+	BView* editorPane = new BView("editor pane", 0);
+	BLayoutBuilder::Group<>(editorPane, B_HORIZONTAL, 0)
+		.Add(fGutter)
+		.Add(fTextScroll);
+
 	if (fType == FILE_MARKDOWN) {
 		fPreview = new MarkdownView("preview");
 		BPath folder(&ref);
@@ -856,11 +921,11 @@ EditorView::EditorView(const entry_ref& ref)
 		fMode = VIEW_SPLIT;
 
 		fSplit = new BSplitView(B_HORIZONTAL, 0);
-		fSplit->AddChild(fTextScroll, 1);
+		fSplit->AddChild(editorPane, 1);
 		fSplit->AddChild(fPreview, 1);
 		BLayoutBuilder::Group<>(this, B_VERTICAL, 0).Add(fSplit);
 	} else {
-		BLayoutBuilder::Group<>(this, B_VERTICAL, 0).Add(fTextScroll);
+		BLayoutBuilder::Group<>(this, B_VERTICAL, 0).Add(editorPane);
 	}
 }
 
@@ -1010,8 +1075,10 @@ EditorView::ApplyTheme(const Theme& theme)
 {
 	if (fRich != NULL)
 		fRich->ApplyTheme(theme);
-	else
+	else {
 		fText->ApplyTheme(theme);
+		fGutter->ApplyTheme(theme);
+	}
 	if (fPreview != NULL)
 		fPreview->SetTheme(theme);
 }
@@ -1071,6 +1138,41 @@ bool
 EditorView::HasProblems() const
 {
 	return fText != NULL && fText->HasProblems();
+}
+
+
+void
+EditorView::GoToLine(int32 line)
+{
+	if (fText == NULL)
+		return;
+	const char* text = fText->Text();
+	int32 length = fText->TextLength();
+	int32 offset = 0;
+	for (int32 current = 1; current < line; current++) {
+		const char* next = static_cast<const char*>(memchr(text + offset, '\n',
+			static_cast<size_t>(length - offset)));
+		if (next == NULL)
+			break;
+		offset = static_cast<int32>(next - text) + 1;
+	}
+	fText->Select(offset, offset);
+	fText->ScrollToSelection();
+	fText->MakeFocus();
+}
+
+
+void
+EditorView::SetLineNumbers(bool show)
+{
+	if (fGutter == NULL || show == fGutterShown)
+		return;
+	fGutterShown = show;
+	if (show)
+		fGutter->Show();
+	else
+		fGutter->Hide();
+	InvalidateLayout();
 }
 
 

@@ -107,6 +107,7 @@ project's README).
 | Open a file from Tracker | Right-click it, *Open with…*, Inkwell. After an update, start Inkwell once so that new file types appear there |
 | Open the same file again | Its tab comes to the front; no second tab opens, also when you go through a link to it |
 | Change an open file elsewhere | Selecting its tab, or returning to the window, asks whether to load it from the disk (Yes / No) |
+| Line numbers, Go to line | Text files show line numbers (View ▸ Line numbers hides them). Edit ▸ Go to line… (Alt+G), the tab menu and the right-click menu of the text ask for a line and go there |
 | Status bar | The bar at the bottom shows the type, size, lines, words, characters, encoding, line endings, indentation, tab width and the colors language of the file in front; View ▸ Status bar hides it |
 | Syntax colors | Code, script and data files are colored to match the theme; View ▸ Syntax colors switches this off |
 | Tidy up a file | Right-click its tab: Prettify (XML; JSON as 2 spaces, 4 spaces, tabs or minified), Align columns and Compact columns (CSV), Indent with tabs, Indent with spaces. Undo takes it back |

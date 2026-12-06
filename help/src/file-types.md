@@ -10,7 +10,7 @@
 
 **Supported:** Writing with word wrap; spelling.
 
-**Not supported:** Search and replace, line numbers, other encodings than UTF-8.
+**Not supported:** Search and replace, other encodings than UTF-8.
 
 **Sample:** none comes with Inkwell.
 

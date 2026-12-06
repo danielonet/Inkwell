@@ -37,6 +37,7 @@
 #include "EditorView.h"
 #include "FileIcons.h"
 #include "FormatBar.h"
+#include "GoToLineWindow.h"
 #include "HelpFiles.h"
 #include "HelpTopics.h"
 #include "MarkdownView.h"
@@ -80,6 +81,7 @@ enum {
 	MSG_REDO			= 'redo',
 	MSG_CHECK_DISK		= 'ckdk',
 	MSG_TOGGLE_STATUS	= 'tgst',
+	MSG_TOGGLE_NUMBERS	= 'tgln',
 	MSG_STATUS_UPDATE	= 'stup',
 	MSG_HELP_PAGE		= 'hlpg',
 	MSG_HELP_TYPE		= 'hlty',
@@ -273,6 +275,8 @@ MainWindow::MainWindow()
 	fSidebarScroll(NULL),
 	fSidebarItem(NULL),
 	fStatusItem(NULL),
+	fNumbersItem(NULL),
+	fGoToLineItem(NULL),
 	fStatusPane(NULL),
 	fStatusShown(true),
 	fStatusBar(NULL),
@@ -628,6 +632,41 @@ MainWindow::MessageReceived(BMessage* message)
 			_UpdateStatusBar();
 			break;
 
+		case MSG_ASK_LINE:
+		{
+			// From a tab's menu: that tab first.
+			int32 tab;
+			if (message->FindInt32("tab", &tab) == B_OK && tab >= 0
+				&& tab < fTabView->CountTabs()) {
+				fTabView->Select(tab);
+			}
+			_AskLine();
+			break;
+		}
+
+		case MSG_GO_TO_LINE:
+		{
+			EditorView* editor = _CurrentEditor();
+			int32 line;
+			if (editor != NULL && message->FindInt32("line", &line) == B_OK)
+				editor->GoToLine(line);
+			break;
+		}
+
+		case MSG_TOGGLE_NUMBERS:
+		{
+			bool on = !fNumbersItem->IsMarked();
+			fNumbersItem->SetMarked(on);
+			Settings::SetBool("line_numbers", on);
+			for (int32 i = 0; i < fTabView->CountTabs(); i++) {
+				EditorView* editor
+					= dynamic_cast<EditorView*>(fTabView->TabAt(i)->View());
+				if (editor != NULL)
+					editor->SetLineNumbers(on);
+			}
+			break;
+		}
+
 		case MSG_TOGGLE_STATUS:
 			_ShowStatusBar(fStatusItem == NULL || !fStatusItem->IsMarked());
 			Settings::SetBool("status_bar", fStatusItem->IsMarked());
@@ -749,6 +788,10 @@ MainWindow::_BuildMenuBar()
 		new BMessage(B_PASTE), 'V'));
 	editMenu->AddItem(new BMenuItem(B_TRANSLATE("Select all"),
 		new BMessage(B_SELECT_ALL), 'A'));
+	editMenu->AddSeparatorItem();
+	fGoToLineItem = new BMenuItem(B_TRANSLATE("Go to line" B_UTF8_ELLIPSIS),
+		new BMessage(MSG_ASK_LINE), 'G');
+	editMenu->AddItem(fGoToLineItem);
 	bar->AddItem(editMenu);
 
 	BMenu* viewMenu = new BMenu(B_TRANSLATE("View"));
@@ -758,6 +801,10 @@ MainWindow::_BuildMenuBar()
 	fStatusItem = new BMenuItem(B_TRANSLATE("Status bar"),
 		new BMessage(MSG_TOGGLE_STATUS));
 	viewMenu->AddItem(fStatusItem);
+	fNumbersItem = new BMenuItem(B_TRANSLATE("Line numbers"),
+		new BMessage(MSG_TOGGLE_NUMBERS));
+	fNumbersItem->SetMarked(Settings::GetBool("line_numbers", true));
+	viewMenu->AddItem(fNumbersItem);
 	fHiddenItem = new BMenuItem(B_TRANSLATE("Show hidden files"),
 		new BMessage(MSG_TOGGLE_HIDDEN));
 	viewMenu->AddItem(fHiddenItem);
@@ -1014,6 +1061,7 @@ MainWindow::_OpenFile(const entry_ref& ref, bool unsupportedAccepted)
 	editor->ApplyTheme(ThemeAt(fThemeIndex));	// before Load: sets text color
 	editor->SetWebImages(fWebImages);
 	editor->SetSyntaxColors(fSyntaxItem->IsMarked());
+	editor->SetLineNumbers(fNumbersItem->IsMarked());
 	status_t status = editor->Load();
 	if (status != B_OK) {
 		delete editor;
@@ -1142,6 +1190,7 @@ MainWindow::_UpdateViewControls()
 		help::TypeTitle(editor != NULL ? editor->Type() : FILE_UNKNOWN));
 	fTypeHelpItem->SetLabel(typeHelp.String());
 	fTypeHelpItem->SetEnabled(editor != NULL);
+	fGoToLineItem->SetEnabled(editor != NULL && !editor->IsRtf());
 
 	fEditorItem->SetMarked(showEditor);
 	fPreviewItem->SetMarked(showPreview);
@@ -1149,6 +1198,17 @@ MainWindow::_UpdateViewControls()
 	fEditorItem->SetEnabled(markdown && showPreview);
 	fPreviewItem->SetEnabled(markdown && showEditor);
 	_UpdateStatusBar();
+}
+
+
+// The line to go to, in the file in front.
+void
+MainWindow::_AskLine()
+{
+	const EditorView* editor = _CurrentEditor();
+	if (editor == NULL || editor->IsRtf())
+		return;
+	(new GoToLineWindow(this, 1, editor->LineCount()))->Show();
 }
 
 
@@ -1455,6 +1515,8 @@ MainWindow::_ShowTabMenu(int32 index, BPoint where)
 			AddTabItem(menu, B_TRANSLATE("Fix indentation"),
 				MSG_FIX_TAB_INDENT, index, editor->HasProblems());
 		}
+		menu->AddSeparatorItem();
+		AddTabItem(menu, B_TRANSLATE("Go to line" B_UTF8_ELLIPSIS), MSG_ASK_LINE, index);
 		menu->AddSeparatorItem();
 	}
 	AddTabItem(menu, B_TRANSLATE("Close tab"), MSG_CLOSE_TAB, index);

@@ -2,7 +2,7 @@
 
 ## Not in Inkwell
 
-- Search and replace, line numbers
+- Search and replace
 - Choosing a file's language, encoding or tab width by hand
 - Opening PDF files, pictures or archives other than as read-only bytes
 - Remembering the last folder and the open tabs

@@ -21,6 +21,15 @@ changes on disk.
 
 Inkwell does not remember the last folder after quitting.
 
+## Line numbers and Go to line
+
+Text files show line numbers on the left. A line that wraps is numbered once.
+Hide them with **View ▸ Line numbers**. Rich text has none.
+
+To jump to a line, choose **Edit ▸ Go to line…** (Alt+G), or the same command in
+the tab's right-click menu or in the menu you get by right-clicking the text.
+Type a number; a number past the end goes to the last line.
+
 ## The status bar
 
 The bar at the bottom of the window tells about the file in front:
