@@ -35,7 +35,7 @@
 
 | | |
 |---|---|
-| 📂 **Files and folders** | Open one file or several, or a whole folder. The sidebar loads folders lazily, follows changes on disk and shows an icon for each kind of file, as the tabs do. Hidden (dot) files appear with View ▸ Show hidden files. |
+| 📂 **Files and folders** | Open one file or several, or a whole folder. The sidebar loads folders lazily, follows changes on disk and shows an icon for each kind of file, as the tabs do. Hidden (dot) files appear with View ▸ Show hidden files. Make new files and folders, and rename or delete them (to the Trash), from the File menu or with a right click in the sidebar. |
 | 🗂️ **Tabs** | Every file opens in a tab, closed with its × or a middle click. Unsaved changes are marked and prompted for. A file is only open once: opening it again, also through a link, shows its tab. If another program changes it, Inkwell asks whether to load it again. |
 | 🖍️ **Syntax colors** | Code, scripts and data files such as C++, Python, shell, JSON, YAML and XML are colored to match the theme. |
 | 🧹 **Tidy up** | Right-click a tab to prettify JSON or XML, to align the columns of a CSV file, or to indent with tabs or spaces. Indentation that breaks YAML, Makefiles or Python is underlined in red. |
@@ -262,6 +262,7 @@ Tag a release (`v0.10.0`), put the tarball's SHA-256 in the recipe, copy it to
 ## Roadmap
 
 - Markdown: footnotes
+- Big files: find, word wrap and colors in the viewer, a measured memory budget
 - Editor: choosing a file's language by hand
 - RTF: table, picture and link commands; footnotes and list styles
 - Themes: menus, tabs and window frames

@@ -9,7 +9,7 @@ and data files.
 
 | Feature | What it does |
 |---|---|
-| [Files and folders](files-and-folders.html) | Open single files or a whole folder with a sidebar; tabs, also many; big files; files changed by other programs |
+| [Files and folders](files-and-folders.html) | Open, make, rename and delete files and folders, with a sidebar; tabs, also many; big files; files changed by other programs |
 | [Markdown](markdown.html) | Editor with a live preview, tables, task lists and diagrams |
 | [Rich text](rich-text.html) | Edit `.rtf` files as a formatted page |
 | [Plain text](plain-text.html) | Simple writing with spell checking |
