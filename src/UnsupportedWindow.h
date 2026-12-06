@@ -14,15 +14,16 @@ class BCheckBox;
 
 
 /*!
-	Warns about a binary file. "Open anyway" sends MSG_OPEN_UNSUPPORTED with "refs" and the bool
-	"never".
+	Warns about a binary file, or with `tooBig` about a file above the size Inkwell supports.
+	"Open anyway" sends MSG_OPEN_UNSUPPORTED with "refs" and the bool "never" (never set for
+	a big file, which is always warned about).
 */
 class UnsupportedWindow : public BWindow {
 public:
 	static	const uint32		MSG_OPEN_UNSUPPORTED = 'opun';
 
 								UnsupportedWindow(BWindow* parent,
-									const entry_ref& ref);
+									const entry_ref& ref, bool tooBig = false);
 
 	virtual	void				MessageReceived(BMessage* message);
 

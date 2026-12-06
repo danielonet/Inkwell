@@ -27,8 +27,11 @@
 #include "FileIcons.h"
 #include "LineNumberView.h"
 #include "MarkdownView.h"
+#include "PagedText.h"
+#include "PagedView.h"
 #include "RichTextView.h"
 #include "SpellService.h"
+#include "TabBudget.h"
 
 #undef B_TRANSLATION_CONTEXT
 #define B_TRANSLATION_CONTEXT "EditorView"
@@ -872,7 +875,7 @@ ReadContents(const entry_ref& ref, std::string& contents)
 }
 
 
-EditorView::EditorView(const entry_ref& ref)
+EditorView::EditorView(const entry_ref& ref, bool paged)
 	:
 	BView(ref.name, B_FRAME_EVENTS),
 	fRef(ref),
@@ -884,11 +887,26 @@ EditorView::EditorView(const entry_ref& ref)
 	fPreview(NULL),
 	fSplit(NULL),
 	fMode(VIEW_EDITOR),
+	fPaged(NULL),
 	fReadOnly(false),
+	fUnloaded(false),
+	fSyntaxOn(false),
+	fUnloadedLine(0),
+	fUnloadedScroll(0, 0),
+	fLastShown(0),
 	fGutterShown(true),
 	fPreviewRunner(NULL),
 	fDiskHash(0)
 {
+	if (paged) {
+		fPaged = new PagedView(ref);
+		fReadOnly = true;
+		BLayoutBuilder::Group<>(this, B_HORIZONTAL, 0)
+			.Add(fPaged)
+			.Add(fPaged->ScrollBar());
+		return;
+	}
+
 	if (fType == FILE_RTF) {
 		fRich = new RichTextView("rich text");
 		BLayoutBuilder::Group<>(this, B_VERTICAL, 0).Add(fRich);
@@ -975,6 +993,8 @@ EditorView::MessageReceived(BMessage* message)
 bool
 EditorView::IsModified() const
 {
+	if (fPaged != NULL)
+		return false;
 	return fRich != NULL ? fRich->IsModified() : fText->IsModified();
 }
 
@@ -982,6 +1002,8 @@ EditorView::IsModified() const
 bool
 EditorView::CheckModified()
 {
+	if (fPaged != NULL)
+		return false;
 	return fRich != NULL ? fRich->CheckModified() : fText->IsModified();
 }
 
@@ -991,7 +1013,7 @@ EditorView::SetNotifyTarget(const BMessenger& target)
 {
 	if (fRich != NULL)
 		fRich->SetNotifyTarget(target);
-	else
+	else if (fText != NULL)
 		fText->SetNotifyTarget(target);
 }
 
@@ -1026,7 +1048,9 @@ EditorView::SetMode(ViewMode mode)
 void
 EditorView::FocusVisiblePane()
 {
-	if (fRich != NULL) {
+	if (fPaged != NULL) {
+		fPaged->MakeFocus(true);
+	} else if (fRich != NULL) {
 		fRich->MakeFocus(true);
 	} else if (fMode == VIEW_PREVIEW) {
 		fText->MakeFocus(false);
@@ -1048,7 +1072,7 @@ EditorView::UpdateSpelling()
 		&& service.Dictionary() != NULL;
 	if (fRich != NULL)
 		fRich->SetSpellChecking(active);
-	else
+	else if (fText != NULL)
 		fText->SetSpellChecking(active, fPreview != NULL);
 }
 
@@ -1064,6 +1088,7 @@ EditorView::SetWebImages(bool allowed)
 void
 EditorView::SetSyntaxColors(bool on)
 {
+	fSyntaxOn = on;
 	// Binary files stay plain.
 	if (fText != NULL)
 		fText->SetColoring(on && !fReadOnly);
@@ -1073,7 +1098,9 @@ EditorView::SetSyntaxColors(bool on)
 void
 EditorView::ApplyTheme(const Theme& theme)
 {
-	if (fRich != NULL)
+	if (fPaged != NULL)
+		fPaged->ApplyTheme(theme);
+	else if (fRich != NULL)
 		fRich->ApplyTheme(theme);
 	else {
 		fText->ApplyTheme(theme);
@@ -1113,6 +1140,9 @@ EditorView::_UpdatePreview()
 status_t
 EditorView::Load()
 {
+	if (fPaged != NULL)
+		return fPaged->Open();
+
 	std::string buffer;
 	status_t status = ReadContents(fRef, buffer);
 	if (status != B_OK)
@@ -1144,6 +1174,10 @@ EditorView::HasProblems() const
 void
 EditorView::GoToLine(int32 line)
 {
+	if (fPaged != NULL) {
+		fPaged->GoToLine(line);
+		return;
+	}
 	if (fText == NULL)
 		return;
 	const char* text = fText->Text();
@@ -1165,6 +1199,10 @@ EditorView::GoToLine(int32 line)
 void
 EditorView::SetLineNumbers(bool show)
 {
+	if (fPaged != NULL) {
+		fPaged->SetGutterShown(show);
+		return;
+	}
 	if (fGutter == NULL || show == fGutterShown)
 		return;
 	fGutterShown = show;
@@ -1196,6 +1234,8 @@ EditorView::TabColumns() const
 int32
 EditorView::LineCount() const
 {
+	if (fPaged != NULL)
+		return static_cast<int32>(std::min<int64>(fPaged->LineCount(), 0x7FFFFFFF));
 	if (fText == NULL)
 		return -1;
 	std::string text = _Text();
@@ -1336,6 +1376,15 @@ EditorView::Save()
 bool
 EditorView::CheckDiskChange()
 {
+	// A big file is never read whole: a new size means the line index starts again.
+	if (fPaged != NULL) {
+		fPaged->CheckDiskChange();
+		return false;
+	}
+	// An unloaded file is read when it is shown again.
+	if (fUnloaded)
+		return false;
+
 	std::string contents;
 	if (ReadContents(fRef, contents) != B_OK)
 		return false;
@@ -1352,6 +1401,7 @@ EditorView::Reload()
 {
 	if (fText == NULL)
 		return Load();
+	fUnloaded = false;
 
 	int32 start;
 	int32 end;
@@ -1380,4 +1430,67 @@ EditorView::MarkModified()
 		fRich->MarkModified();
 	else if (!fReadOnly)
 		fText->SetModified(true);
+}
+
+
+bool
+EditorView::CanUnload()
+{
+	return fText != NULL && !fUnloaded && !fReadOnly && !CheckModified();
+}
+
+
+int64
+EditorView::MemoryEstimate() const
+{
+	if (fUnloaded)
+		return 0;
+	if (fPaged != NULL)
+		return static_cast<int64>(paged::kBlockSize) * paged::kMaxBlocks;
+	int64 length = fText != NULL ? fText->TextLength() : 0;
+	bool colored = fSyntaxOn && !fReadOnly && length <= kMaxHighlightBytes;
+	return budget::EstimateBytes(length, colored, fPreview != NULL || fRich != NULL);
+}
+
+
+void
+EditorView::Unload()
+{
+	if (!CanUnload())
+		return;
+
+	int32 start;
+	int32 end;
+	fText->GetSelection(&start, &end);
+	fUnloadedLine = fText->LineAt(start);
+	fUnloadedScroll = fText->Bounds().LeftTop();
+
+	fText->SetText("", 0);
+	fText->SetDoesUndo(false);
+	fText->SetDoesUndo(true);
+	fText->SetModified(false);
+	if (fPreview != NULL)
+		fPreview->SetMarkdown("", 0);
+	fUnloaded = true;
+}
+
+
+status_t
+EditorView::EnsureLoaded()
+{
+	if (!fUnloaded)
+		return B_OK;
+
+	fUnloaded = false;
+	status_t status = Load();
+	if (status != B_OK) {
+		fUnloaded = true;
+		return status;
+	}
+	fText->SetDoesUndo(false);
+	fText->SetDoesUndo(true);
+	fText->GoToLine(fUnloadedLine);
+	fText->ScrollTo(fUnloadedScroll);
+	fText->ScrollToSelection();
+	return B_OK;
 }

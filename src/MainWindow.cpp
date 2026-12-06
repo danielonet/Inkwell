@@ -10,6 +10,9 @@
 #include <math.h>
 #include <stdlib.h>
 
+#include <algorithm>
+#include <vector>
+
 #include <Alert.h>
 #include <Application.h>
 #include <Catalog.h>
@@ -41,10 +44,13 @@
 #include "HelpFiles.h"
 #include "HelpTopics.h"
 #include "MarkdownView.h"
+#include "PagedText.h"
+#include "PagedView.h"
 #include "RichTextView.h"
 #include "Settings.h"
 #include "SidebarView.h"
 #include "SpellService.h"
+#include "TabBudget.h"
 #include "TextFacts.h"
 #include "Theme.h"
 #include "UnsupportedWindow.h"
@@ -60,6 +66,8 @@ enum {
 	MSG_SAVE			= 'save',
 	MSG_CLOSE_TAB		= 'clst',
 	MSG_TAB_MENU		= 'tbmn',
+	MSG_TAB_LIST		= 'tbls',
+	MSG_PICK_TAB		= 'tbpk',
 	MSG_PRETTIFY		= 'prty',
 	MSG_ALIGN_COLUMNS	= 'alcl',
 	MSG_COMPACT_COLUMNS	= 'cpcl',
@@ -117,9 +125,13 @@ public:
 	explicit DocumentTab(FileType type)
 		:
 		BTab(),
-		fType(type)
+		fType(type),
+		fUnloaded(false)
 	{
 	}
+
+	// A file that is not in memory has its name dimmed.
+	void SetUnloaded(bool unloaded) { fUnloaded = unloaded; }
 
 	// The room the icon and the gap after it take.
 	static float IconRoom(BView* owner)
@@ -154,7 +166,13 @@ public:
 		BRect text(frame);
 		text.left += room;
 		text.right -= CloseRoom(owner);
-		BTab::DrawLabel(owner, text);
+		if (fUnloaded) {
+			rgb_color base = ui_color(B_PANEL_BACKGROUND_COLOR);
+			rgb_color dim = Blend(base, ui_color(B_PANEL_TEXT_COLOR), 0.55f);
+			be_control_look->DrawLabel(owner, Label(), text, text, base, 0,
+				BAlignment(B_ALIGN_CENTER, B_ALIGN_MIDDLE), &dim);
+		} else
+			BTab::DrawLabel(owner, text);
 
 		// The name is centered in what is left; the icon goes just before it.
 		float nameWidth = owner->StringWidth(Label());
@@ -185,23 +203,48 @@ private:
 	}
 
 	FileType	fType;
+	bool		fUnloaded;
 };
 
 
-// BTabView does not report tab changes; the View menu needs to follow them.
+// BTabView does not report tab changes; the View menu needs to follow them. It does not scroll
+// either: with more tabs than fit, arrows at both ends move them, and so does the mouse wheel
+// over the tabs. A right click on an arrow lists all the tabs.
 class DocumentTabView : public BTabView {
 public:
 	DocumentTabView()
 		:
-		BTabView("tabs", B_WIDTH_FROM_LABEL)
+		BTabView("tabs", B_WIDTH_FROM_LABEL),
+		fScroll(0)
 	{
 	}
 
 	virtual void Select(int32 tab)
 	{
 		BTabView::Select(tab);
+		_ScrollToTab(tab);
 		if (Window() != NULL)
 			Window()->PostMessage(MSG_TAB_SELECTED);
+	}
+
+	virtual void MessageReceived(BMessage* message)
+	{
+		float delta;
+		if (message->what == B_MOUSE_WHEEL_CHANGED && _Overflows()) {
+			BPoint where;
+			uint32 buttons;
+			GetMouse(&where, &buttons, false);
+			if (where.y <= TabHeight()) {
+				if (message->FindFloat("be:wheel_delta_y", &delta) != B_OK)
+					delta = 0;
+				float across;
+				if (message->FindFloat("be:wheel_delta_x", &across) == B_OK && across != 0)
+					delta = across;
+				_ScrollBy(delta * _Step());
+				return;
+			}
+		}
+		BTabView::MessageReceived(message);
 	}
 
 	// The close button, or a middle click anywhere on a tab, closes it. A
@@ -211,6 +254,19 @@ public:
 		int32 buttons = 0;
 		if (Window()->CurrentMessage() != NULL)
 			Window()->CurrentMessage()->FindInt32("buttons", &buttons);
+
+		if (_Overflows() && where.y <= TabHeight()) {
+			bool left = _ArrowRect(true).Contains(where);
+			if (left || _ArrowRect(false).Contains(where)) {
+				if ((buttons & B_SECONDARY_MOUSE_BUTTON) != 0) {
+					BMessage list(MSG_TAB_LIST);
+					list.AddPoint("where", ConvertToScreen(where));
+					Window()->PostMessage(&list);
+				} else
+					_ScrollBy(left ? -_Step() : _Step());
+				return;
+			}
+		}
 
 		for (int32 i = 0; i < CountTabs(); i++) {
 			BRect frame = TabFrame(i);
@@ -240,6 +296,27 @@ public:
 	// Every tab is wider than its name, to hold the icon and close button.
 	virtual BRect TabFrame(int32 index) const
 	{
+		BRect frame = _FlatFrame(index);
+		if (!frame.IsValid() || !_Overflows())
+			return frame;
+		frame.OffsetBy(_ArrowWidth() - _Offset(), 0);
+		return frame;
+	}
+
+	virtual BRect DrawTabs()
+	{
+		BRect selected = BTabView::DrawTabs();
+		if (_Overflows()) {
+			_DrawArrow(true);
+			_DrawArrow(false);
+		}
+		return selected;
+	}
+
+private:
+	// Where a tab is with the tabs not scrolled.
+	BRect _FlatFrame(int32 index) const
+	{
 		BRect frame = BTabView::TabFrame(index);
 		if (!frame.IsValid())
 			return frame;
@@ -250,6 +327,76 @@ public:
 		frame.right += room;
 		return frame;
 	}
+
+	float _ArrowWidth() const { return ceilf(TabHeight()); }
+
+	bool _Overflows() const
+	{
+		int32 count = CountTabs();
+		return count > 1 && _FlatFrame(count - 1).right > Bounds().Width();
+	}
+
+	float _MaxScroll() const
+	{
+		int32 count = CountTabs();
+		if (count == 0)
+			return 0;
+		return std::max(0.0f, _FlatFrame(count - 1).right - (Bounds().Width() - _ArrowWidth()));
+	}
+
+	float _Offset() const { return std::min(std::max(fScroll, 0.0f), _MaxScroll()); }
+
+	float _Step() const { return std::max(40.0f, Bounds().Width() / 4); }
+
+	void _ScrollBy(float delta)
+	{
+		fScroll = std::min(std::max(_Offset() + delta, 0.0f), _MaxScroll());
+		Invalidate();
+	}
+
+	// Scrolls just far enough to show the tab.
+	void _ScrollToTab(int32 index)
+	{
+		BRect frame = _FlatFrame(index);
+		if (!frame.IsValid() || !_Overflows())
+			return;
+		float visible = Bounds().Width() - 2 * _ArrowWidth();
+		float offset = _Offset();
+		if (frame.left < offset)
+			fScroll = frame.left;
+		else if (frame.right > offset + visible)
+			fScroll = frame.right - visible;
+		Invalidate();
+	}
+
+	BRect _ArrowRect(bool left) const
+	{
+		float width = _ArrowWidth();
+		BRect rect(0, 0, width - 1, TabHeight());
+		if (!left)
+			rect.OffsetTo(Bounds().Width() - width + 1, 0);
+		return rect;
+	}
+
+	void _DrawArrow(bool left)
+	{
+		BRect rect = _ArrowRect(left);
+		rgb_color base = ui_color(B_PANEL_BACKGROUND_COLOR);
+		SetHighColor(base);
+		FillRect(rect);
+		SetHighColor(tint_color(base, B_DARKEN_2_TINT));
+		StrokeLine(left ? rect.RightTop() : rect.LeftTop(),
+			left ? rect.RightBottom() : rect.LeftBottom());
+
+		bool atEnd = left ? _Offset() <= 0 : _Offset() >= _MaxScroll();
+		BRect arrow(rect);
+		arrow.InsetBy(floorf(rect.Width() / 4), floorf(rect.Height() / 4));
+		be_control_look->DrawArrowShape(this, arrow, rect, base,
+			left ? BControlLook::B_LEFT_ARROW : BControlLook::B_RIGHT_ARROW,
+			atEnd ? BControlLook::B_DISABLED : 0);
+	}
+
+	float	fScroll;	// how far the tabs are moved to the left
 };
 
 }	// namespace
@@ -298,7 +445,9 @@ MainWindow::MainWindow()
 	fLanguageMenu(NULL),
 	fThemeIndex(ThemeIndexForId(Settings::LoadTheme().String())),
 	fFilePanel(NULL),
-	fFolderPanel(NULL)
+	fFolderPanel(NULL),
+	fShownCount(0),
+	fBudgetWarned(false)
 {
 	fMenuBar = _BuildMenuBar();
 
@@ -509,11 +658,38 @@ MainWindow::MessageReceived(BMessage* message)
 
 		case MSG_TAB_SELECTED:
 		{
-			_UpdateViewControls();
 			EditorView* editor = _CurrentEditor();
+			if (editor != NULL) {
+				// A tab that was taken out of memory is read again.
+				if (editor->EnsureLoaded() != B_OK)
+					ShowError(B_TRANSLATE("Could not open the file."));
+				editor->SetLastShown(++fShownCount);
+				_EnforceMemoryBudget();
+			}
+			_UpdateViewControls();
+			_UpdateStatusBar();
 			if (editor != NULL)
 				editor->FocusVisiblePane();
 			_CheckDisk();
+			break;
+		}
+
+		case MSG_TAB_LIST:
+		{
+			BPoint where;
+			if (message->FindPoint("where", &where) == B_OK)
+				_ShowTabList(where);
+			break;
+		}
+
+		case MSG_PICK_TAB:
+		{
+			int32 tab;
+			if (message->FindInt32("tab", &tab) == B_OK && tab >= 0
+				&& tab < fTabView->CountTabs()) {
+				fTabView->Select(tab);
+				fTabView->Invalidate();
+			}
 			break;
 		}
 
@@ -1051,13 +1227,23 @@ MainWindow::_OpenFile(const entry_ref& ref, bool unsupportedAccepted)
 		}
 	}
 
+	// Big files are not loaded: a viewer reads the lines it shows. Very big ones are not
+	// supported, which the user is told every time.
+	off_t size = 0;
+	BEntry(&ref, true).GetSize(&size);
+	paged::SizeClass sizeClass = paged::ClassifySize(size);
+	if (sizeClass == paged::SIZE_HUGE && !unsupportedAccepted) {
+		(new UnsupportedWindow(this, ref, true))->Show();
+		return;
+	}
+
 	bool binary = IsBinaryFile(ref);
 	if (binary && !unsupportedAccepted && UnsupportedWindow::ShouldWarn()) {
 		(new UnsupportedWindow(this, ref))->Show();
 		return;		// opened if the user asks for it
 	}
 
-	EditorView* editor = new EditorView(ref);
+	EditorView* editor = new EditorView(ref, sizeClass != paged::SIZE_EDITOR);
 	editor->ApplyTheme(ThemeAt(fThemeIndex));	// before Load: sets text color
 	editor->SetWebImages(fWebImages);
 	editor->SetSyntaxColors(fSyntaxItem->IsMarked());
@@ -1277,6 +1463,12 @@ MainWindow::_UpdateStatusBar()
 		if (file.InitCheck() == B_OK && file.GetSize(&size) == B_OK) {
 			text << kSeparator
 				<< facts::FormatSize(static_cast<uint64_t>(size)).c_str();
+		}
+		if (editor->IsPaged()) {
+			text << kSeparator << Number(B_TRANSLATE("Lines: %d"), editor->LineCount());
+			if (!editor->Paged()->IsIndexed())
+				text << "+";
+			text << kSeparator << B_TRANSLATE("Large file, read-only");
 		}
 		fStatusBar->SetText(text);
 		return;
@@ -1627,8 +1819,71 @@ MainWindow::_UpdateTabLabels()
 			label << B_UTF8_BULLET << " ";
 		label << editor->Ref().name;
 		tab->SetLabel(label.String());
+		DocumentTab* document = dynamic_cast<DocumentTab*>(tab);
+		if (document != NULL)
+			document->SetUnloaded(!editor->IsLoaded());
 	}
 	fTabView->Invalidate();
+}
+
+
+// When the open files take more memory than the budget, the ones shown longest ago are taken
+// out of memory; they are read again when their tab is shown. Tabs with changes are kept.
+void
+MainWindow::_EnforceMemoryBudget()
+{
+	std::vector<budget::TabInfo> infos;
+	std::vector<EditorView*> editors;
+	EditorView* current = _CurrentEditor();
+	for (int32 i = 0; i < fTabView->CountTabs(); i++) {
+		EditorView* editor = dynamic_cast<EditorView*>(fTabView->TabAt(i)->View());
+		if (editor == NULL)
+			continue;
+		budget::TabInfo info;
+		info.bytes = editor->MemoryEstimate();
+		info.lastShown = editor->LastShown();
+		info.loaded = editor->IsLoaded();
+		info.keep = editor == current || !editor->CanUnload();
+		infos.push_back(info);
+		editors.push_back(editor);
+	}
+
+	std::vector<size_t> chosen = budget::ChooseUnload(infos, budget::kBudgetBytes);
+	for (size_t i = 0; i < chosen.size(); i++)
+		editors[chosen[i]]->Unload();
+	if (!chosen.empty())
+		_UpdateTabLabels();
+
+	// Nothing more can go: say so once, until the memory use falls again.
+	bool over = budget::IsOverBudget(infos, chosen, budget::kBudgetBytes);
+	if (over && !fBudgetWarned) {
+		fBudgetWarned = true;
+		BAlert* alert = new BAlert(B_TRANSLATE("Memory"),
+			B_TRANSLATE("The open files use a lot of memory, and none of them can be taken out "
+				"of it: they have unsaved changes or are being shown. Save or close some "
+				"tabs."),
+			B_TRANSLATE("OK"), NULL, NULL, B_WIDTH_AS_USUAL, B_WARNING_ALERT);
+		alert->Go(NULL);
+	} else if (!over)
+		fBudgetWarned = false;
+}
+
+
+// All the tabs by name, for when they do not fit in the window.
+void
+MainWindow::_ShowTabList(BPoint where)
+{
+	BPopUpMenu* menu = new BPopUpMenu("tabs", false, false);
+	for (int32 i = 0; i < fTabView->CountTabs(); i++) {
+		BMessage* pick = new BMessage(MSG_PICK_TAB);
+		pick->AddInt32("tab", i);
+		BMenuItem* item = new BMenuItem(fTabView->TabAt(i)->Label(), pick);
+		item->SetMarked(i == fTabView->Selection());
+		menu->AddItem(item);
+	}
+	menu->SetTargetForItems(this);
+	// Asynchronous: the menu deletes itself when it closes.
+	menu->Go(where, true, true, true);
 }
 
 

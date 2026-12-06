@@ -1,6 +1,11 @@
 # Plan: large files and many tabs
 
-Status: proposal, nothing here is built yet. Researched 2026-12-05.
+Status: partly built (2026-12-06). Researched 2026-12-05.
+
+Built: the paged read-only viewer for files over 1 MB (`PagedView`, on `PagedText`), the
+warning for files of 20 MB and more, unloading of old tabs past a memory budget, and
+scrolling tabs. Not built: measuring, the plain editor mode for 1–20 MB, loading in a thread,
+the real memory use, the fixed tab limit.
 
 ## What is wanted
 
@@ -101,12 +106,19 @@ before many tabs are practical.
 
 ## Todo
 
-- [ ] Measure (step 0)
-- [ ] Tab list for tabs that don't fit
-- [ ] Size check and plain mode for large files
-- [ ] Loading in a thread, with cancel
-- [ ] Memory use and budget, as tested portable code where possible
-- [ ] Unload and reload unchanged tabs
-- [ ] Warning at the limit
-- [ ] Line index and block cache, with unit tests
-- [ ] Paged read-only viewer
+- [ ] Measure (step 0). The budget (128 MB) and the preview cost (8 MB) in `TabBudget` are
+  guesses
+- [x] Tab list for tabs that don't fit: arrows, mouse wheel, right click on an arrow
+- [ ] Size check and plain mode for large files. Instead of the plain editor for 1–20 MB, files
+  over 1 MB open in the viewer, read-only
+- [ ] Loading in a thread, with cancel. The viewer indexes in steps of 2 MB every 20 ms on the
+  window's thread
+- [ ] Memory use and budget from the system (`get_system_info()`). The budget now counts estimates
+- [x] Unload and reload unchanged tabs (not rich text, not tabs with changes, not the tab shown;
+  undo history is lost; cursor line and scroll position are kept; name grayed)
+- [ ] Warning at the limit: one alert when nothing more can be unloaded; it does not name the
+  largest tabs yet, and there is no fixed limit
+- [x] Line index and block cache, with unit tests (`PagedText`, `TabBudget`)
+- [x] Paged read-only viewer: scroll bar, wheel, keys, go to line, copy lines. Missing: find,
+  horizontal scrolling, word wrap
+- [x] Warning for files of 20 MB and more, with *Open anyway*

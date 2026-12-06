@@ -44,6 +44,7 @@
 | 📊 **Status bar** | Type, size, lines, words, characters, encoding, line endings, indentation, tab width and the language of the colors, for the file in front. Hide it with View ▸ Status bar. |
 | 🪟 **Flexible panes** | Switch the sidebar, editor and preview on or off from the View menu. |
 | 🔤 **Rich text** | Edit `.rtf` files as a formatted page, with a toolbar for fonts, colors, alignment and lists. Tabs, tables and pictures are shown and kept. |
+| 🐘 **Big files and many tabs** | Files over 1 MB open read-only in a viewer that reads only the lines on screen (line numbers, Go to line and copy work); from 20 MB a warning says they are not supported, and *Open anyway* still opens them. Past a memory budget, the tabs shown longest ago leave memory and are read again when selected; tabs that do not fit are reached with arrows, the mouse wheel or a list. |
 | 🚧 **Binary files** | Pictures, programs and other non-text files bring up a warning; opened anyway, they are read-only. |
 | ✅ **Spell checking** | Red squiggles, suggestions on right-click and a personal dictionary. |
 | 🎨 **Themes** | System colors, Light, Dark, Sepia, Sepia dark and Dracula. |
