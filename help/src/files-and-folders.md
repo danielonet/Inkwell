@@ -37,7 +37,7 @@ The bar at the bottom of the window tells about the file in front:
 | Part | Means |
 |---|---|
 | Type | The kind of file, as chosen by its name, `BEOS:TYPE` attribute or `#!` line |
-| Size | The text's size in bytes, KB or MB (the file's size, for rich text) |
+| Size | The text's size in bytes, KB or MB (the file's size, for rich text and big files) |
 | Lines, words, characters | Characters count letters, digits, spaces and punctuation, not line breaks |
 | Encoding | ASCII, UTF-8, UTF-8 with a byte order mark, or not valid UTF-8 |
 | Line endings | LF, CRLF, CR or mixed; nothing if the text has no line break |
@@ -46,7 +46,7 @@ The bar at the bottom of the window tells about the file in front:
 | Colors | The language the syntax colors follow, or *Colors off* |
 
 Hide or show the bar with **View ▸ Status bar**. For rich text only the type and
-size are shown. The bar in the picture on the [code and data page](code-and-data.html)
+size are shown; for a big file also the lines and *Large file, read-only*. The bar in the picture on the [code and data page](code-and-data.html)
 shows a CSV file. A tab is always 4 characters wide.
 
 ## Tabs
@@ -58,6 +58,36 @@ shows a CSV file. A tab is always 4 characters wide.
   window asks whether to load it from the disk. **No** keeps your text and marks
   it as unsaved.
 - Saving does not first check whether the file changed on disk.
+- When the tabs do not fit the window, an arrow appears at each end of the tab
+  row. Click one, or turn the mouse wheel over the tabs, to move them; a right
+  click on an arrow lists every tab by name. Selecting a tab scrolls it into view.
+- Inkwell keeps the text of all open files in memory, up to a budget of about
+  128 MB (counting colors and each Markdown preview). Past it, the tabs shown
+  longest ago are taken out of memory. Their names turn gray, and they are read
+  again from the disk when you select them, at the same line. Undo history of a
+  tab that was taken out is lost. A tab with unsaved changes, and the tab in
+  front, are never taken out; if nothing else can go, Inkwell says so once.
+  Rich text tabs stay in memory.
+
+![Many tabs: arrows at the ends of the tab row, and gray names for tabs that are out of memory](images/many-tabs.png)
+
+## Big files
+
+| Size | What happens |
+|---|---|
+| Up to 1 MB | The file opens in the editor, as always |
+| Over 1 MB | It opens read-only in a viewer that reads only the lines on screen, so that opening is quick and memory stays small |
+| 20 MB or more | A warning says such files are not supported. **Open anyway** opens it in the same viewer |
+
+The viewer shows the lines without word wrap; a long line is cut. Scroll with
+the scroll bar, the wheel, the arrow, Page Up, Page Down, Home and End keys.
+Line numbers, **Go to line** (Alt+G) and the theme work as in the editor. Click a
+line, or drag over several, and Alt+C copies them. The status bar counts lines as
+Inkwell reads through the file (*Lines: 120,000+*) and stops adding the plus
+when it has the whole file. There are no colors, spelling, preview or editing in
+the viewer. If the file's size changes on the disk, Inkwell reads through it again.
+
+![A 6 MB file in the viewer, at line 45000](images/big-file.png)
 
 ## Binary files
 

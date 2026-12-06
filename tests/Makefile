@@ -5,9 +5,10 @@ CXXFLAGS ?= -std=c++11 -Wall -Wextra
 STRICT = -Wold-style-cast -Werror=old-style-cast
 CC ?= cc
 MD4C = ../third_party/md4c
-TESTS = markdown_test rtf_test spell_test file_type_test highlight_test tidy_test manual_test text_facts_test
+TESTS = markdown_test rtf_test spell_test file_type_test highlight_test tidy_test manual_test text_facts_test paged_text_test tab_budget_test
 # The sources without Haiku headers, and the share of their lines the tests must run.
-PORTABLE = FileType HelpTopics Highlight Manual MarkdownHtml Rtf RtfHtml Spell Tidy TextFacts
+PORTABLE = FileType HelpTopics Highlight Manual MarkdownHtml PagedText Rtf RtfHtml Spell TabBudget \
+	TextFacts Tidy
 MINIMUM_COVERAGE = 90
 
 all: $(TESTS)
@@ -36,6 +37,12 @@ tidy_test: tidy_test.cpp ../src/Tidy.cpp ../src/Tidy.h ../src/Highlight.cpp ../s
 text_facts_test: text_facts_test.cpp ../src/TextFacts.cpp ../src/TextFacts.h
 	$(CXX) $(CXXFLAGS) $(STRICT) -o $@ text_facts_test.cpp ../src/TextFacts.cpp
 
+paged_text_test: paged_text_test.cpp ../src/PagedText.cpp ../src/PagedText.h
+	$(CXX) $(CXXFLAGS) $(STRICT) -o $@ paged_text_test.cpp ../src/PagedText.cpp
+
+tab_budget_test: tab_budget_test.cpp ../src/TabBudget.cpp ../src/TabBudget.h
+	$(CXX) $(CXXFLAGS) $(STRICT) -o $@ tab_budget_test.cpp ../src/TabBudget.cpp
+
 MANUAL = ../src/Manual.cpp ../src/HelpTopics.cpp ../src/FileType.cpp ../src/Highlight.cpp \
 	../src/Tidy.cpp ../src/MarkdownHtml.cpp
 
@@ -58,6 +65,8 @@ test: style all manual
 	./tidy_test
 	./manual_test
 	./text_facts_test
+	./paged_text_test
+	./tab_budget_test
 
 # Builds the tests again, instrumented, in coverage/.
 coverage: md4c.o md4c-html.o entity.o

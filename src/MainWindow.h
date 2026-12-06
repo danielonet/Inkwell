@@ -63,6 +63,8 @@ private:
 			void				_SetTheme(int32 index);
 			void				_RefreshSpelling();
 			void				_UpdateTabLabels();
+			void				_ShowTabList(BPoint where);
+			void				_EnforceMemoryBudget();
 
 private:
 			BMenuBar*			fMenuBar;
@@ -95,6 +97,8 @@ private:
 			int32					fThemeIndex;
 			BFilePanel*			fFilePanel;
 			BFilePanel*			fFolderPanel;
+			uint64				fShownCount;	// tabs shown so far, to tell which was shown last
+			bool				fBudgetWarned;
 };
 
 

@@ -25,6 +25,7 @@ class BScrollView;
 class BSplitView;
 class LineNumberView;
 class MarkdownView;
+class PagedView;
 class RichTextView;
 
 
@@ -143,10 +144,13 @@ enum ViewMode {
 };
 
 
-/*! One open file: an editor, with a preview for Markdown, or a RichTextView. */
+/*!
+	One open file: an editor, with a preview for Markdown, or a RichTextView. With `paged` it is
+	a read-only PagedView instead, for files too big to load.
+*/
 class EditorView : public BView {
 public:
-	explicit					EditorView(const entry_ref& ref);
+								EditorView(const entry_ref& ref, bool paged = false);
 	virtual						~EditorView();
 
 	virtual	void				AttachedToWindow();
@@ -193,6 +197,21 @@ public:
 	/*! For binary files: they can be looked at, but not changed. */
 			void				SetReadOnly();
 			bool				IsReadOnly() const { return fReadOnly; }
+			bool				IsPaged() const { return fPaged != NULL; }
+			PagedView*			Paged() const { return fPaged; }
+
+	/*! Whether the text is in memory. Tabs of the window are unloaded when memory runs short. */
+			bool				IsLoaded() const { return !fUnloaded; }
+	/*! Plain and Markdown text without unsaved changes; not the tab being shown. */
+			bool				CanUnload();
+	/*! An estimate of the bytes in memory; 0 when unloaded. */
+			int64				MemoryEstimate() const;
+	/*! Drops the text and the preview, keeping the place in the file. */
+			void				Unload();
+	/*! Reads an unloaded file again, at the place where it was left. */
+			status_t			EnsureLoaded();
+			uint64				LastShown() const { return fLastShown; }
+			void				SetLastShown(uint64 when) { fLastShown = when; }
 
 			status_t			Load();
 			status_t			Save();
@@ -220,7 +239,13 @@ private:
 			MarkdownView*		fPreview;		// NULL for non-Markdown files
 			BSplitView*			fSplit;			// NULL for non-Markdown files
 			ViewMode			fMode;
+			PagedView*			fPaged;			// NULL unless the file is too big to load
 			bool				fReadOnly;
+			bool				fUnloaded;
+			bool				fSyntaxOn;
+			int32				fUnloadedLine;
+			BPoint				fUnloadedScroll;
+			uint64				fLastShown;
 			bool				fGutterShown;
 			BMessageRunner*		fPreviewRunner;
 			size_t				fDiskHash;		// of the file as last seen

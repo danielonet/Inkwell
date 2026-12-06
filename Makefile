@@ -22,12 +22,15 @@ SRCS = \
 	src/LineNumberView.cpp \
 	src/MarkdownHtml.cpp \
 	src/MarkdownView.cpp \
+	src/PagedText.cpp \
+	src/PagedView.cpp \
 	src/RichTextView.cpp \
 	src/Rtf.cpp \
 	src/RtfHtml.cpp \
 	src/Settings.cpp \
 	src/Spell.cpp \
 	src/SpellService.cpp \
+	src/TabBudget.cpp \
 	src/TextFacts.cpp \
 	src/Theme.cpp \
 	src/Tidy.cpp \

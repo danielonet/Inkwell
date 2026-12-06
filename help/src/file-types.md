@@ -2,7 +2,9 @@
 
 **Supported:** Files of no known type open as text.
 
-**Not supported:** Colors and Prettify. Binary files open read-only after a warning.
+**Not supported:** Colors and Prettify. Binary files open read-only after a warning. This
+and the other pages hold for files up to 1 MB: bigger files of any type open read-only, without
+colors, in a viewer, and files of 20 MB or more only after a warning.
 
 **Sample:** none comes with Inkwell.
 
