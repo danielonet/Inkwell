@@ -18,6 +18,16 @@
 static int sFailures = 0;
 
 
+static void
+Check(bool ok, const char* what, const char* detail)
+{
+	if (!ok) {
+		printf("FAILED: %s %s\n", what, detail);
+		sFailures++;
+	}
+}
+
+
 // The kind of the first character of `piece` (its nth appearance).
 static void
 Expect(FileType type, const char* text, const char* piece, SyntaxKind kind,
@@ -157,8 +167,58 @@ main()
 	Expect(FILE_CSS, css, "margin", SYNTAX_KEY);
 	Expect(FILE_CSS, css, "2px", SYNTAX_NUMBER);
 
-	Expect(FILE_CSV, "a,b\n1,\"x,y\"", "1", SYNTAX_NUMBER);
+	Expect(FILE_DART, "final x = 'a'; // c", "final", SYNTAX_KEYWORD);
+	Expect(FILE_DART, "final x = 'a'; // c", "'a'", SYNTAX_STRING);
+	Expect(FILE_DART, "List<int> v;", "List", SYNTAX_TYPE);
+	Expect(FILE_JULIA, "#= a\nb =#\nx = 1", "#= a\nb =#", SYNTAX_COMMENT);
+	Expect(FILE_JULIA, "function f()\nend\n@time f()", "@time", SYNTAX_DIRECTIVE);
+	Expect(FILE_JULIA, "x = nothing", "nothing", SYNTAX_NUMBER);
+	Expect(FILE_FORTRAN, "PROGRAM a\n! c\nINTEGER :: i", "PROGRAM", SYNTAX_KEYWORD);
+	Expect(FILE_FORTRAN, "PROGRAM a\n! c\nINTEGER :: i", "! c", SYNTAX_COMMENT);
+	Expect(FILE_FORTRAN, "PROGRAM a\n! c\nINTEGER :: i", "INTEGER", SYNTAX_TYPE);
+	Expect(FILE_COBOL, "MOVE 1 TO X-Y *> c\nEND-IF", "END-IF", SYNTAX_KEYWORD);
+	Expect(FILE_COBOL, "MOVE 1 TO X-Y *> c\nEND-IF", "*> c", SYNTAX_COMMENT);
+	Expect(FILE_COBOL, "X PIC 9 COMP-3 VALUE ZERO", "COMP-3", SYNTAX_TYPE);
+	Expect(FILE_COBOL, "X PIC 9 COMP-3 VALUE ZERO", "ZERO", SYNTAX_NUMBER);
+	Expect(FILE_PASCAL, "{ a } (* b *) // c\nBegin", "{ a }", SYNTAX_COMMENT);
+	Expect(FILE_PASCAL, "{ a } (* b *) // c\nBegin", "(* b *)", SYNTAX_COMMENT);
+	Expect(FILE_PASCAL, "{ a } (* b *) // c\nBegin", "// c", SYNTAX_COMMENT);
+	Expect(FILE_PASCAL, "{ a } (* b *) // c\nBegin", "Begin", SYNTAX_KEYWORD);
+	Expect(FILE_PASCAL, "s := 'it''s'", "'it''s'", SYNTAX_STRING);
+	Expect(FILE_ADA, "-- c\nProcedure P is X : Integer;", "-- c", SYNTAX_COMMENT);
+	Expect(FILE_ADA, "-- c\nProcedure P is X : Integer;", "Procedure", SYNTAX_KEYWORD);
+	Expect(FILE_ADA, "-- c\nProcedure P is X : Integer;", "Integer", SYNTAX_TYPE);
+	Expect(FILE_ADA, "X := Y'Length;", "'Length;", SYNTAX_TEXT);
+	Expect(FILE_HASKELL, "{- a -}\nf x = foldl' g x -- c", "{- a -}", SYNTAX_COMMENT);
+	Expect(FILE_HASKELL, "{- a -}\nf x = foldl' g x -- c", "-- c", SYNTAX_COMMENT);
+	Expect(FILE_HASKELL, "{- a -}\nf x = foldl' g x -- c", "g x", SYNTAX_TEXT);
+	Expect(FILE_HASKELL, "data T = Just Int", "data", SYNTAX_KEYWORD);
+	Expect(FILE_HASKELL, "data T = Just Int", "Int", SYNTAX_TYPE);
+	Expect(FILE_LISP, "#| a |#\n(defun f-g () ; c\n  'x)", "#| a |#", SYNTAX_COMMENT);
+	Expect(FILE_LISP, "#| a |#\n(defun f-g () ; c\n  'x)", "defun", SYNTAX_KEYWORD);
+	Expect(FILE_LISP, "#| a |#\n(defun f-g () ; c\n  'x)", "f-g", SYNTAX_TEXT);
+	Expect(FILE_LISP, "#| a |#\n(defun f-g () ; c\n  'x)", "; c", SYNTAX_COMMENT);
+	Expect(FILE_LISP, "(if x t nil)", "nil", SYNTAX_NUMBER);
+	Expect(FILE_PROLOG, "% c\n:- dynamic a/1.\nf(X) :- X is 1 + 2.", "% c", SYNTAX_COMMENT);
+	Expect(FILE_PROLOG, "% c\n:- dynamic a/1.\nf(X) :- X is 1 + 2.", "dynamic", SYNTAX_KEYWORD);
+	Expect(FILE_PROLOG, "% c\n:- dynamic a/1.\nf(X) :- X is 1 + 2.", "f", SYNTAX_FUNCTION);
+	Expect(FILE_PROLOG, "% c\n:- dynamic a/1.\nf(X) :- X is 1 + 2.", "is", SYNTAX_KEYWORD);
+
+	// Every column has its own color, in all rows.
+	Expect(FILE_CSV, "a,b\n1,\"x,y\"", "a", SYNTAX_KEYWORD);
+	Expect(FILE_CSV, "a,b\n1,\"x,y\"", "b", SYNTAX_STRING);
+	Expect(FILE_CSV, "a,b\n1,\"x,y\"", "1", SYNTAX_KEYWORD);
 	Expect(FILE_CSV, "a,b\n1,\"x,y\"", "\"x,y\"", SYNTAX_STRING);
+	Expect(FILE_CSV, "a,b\n1,2", ",", SYNTAX_COMMENT);
+	Expect(FILE_CSV, "a;b;c\n1;2;3", "3", SYNTAX_FUNCTION);
+	Expect(FILE_CSV, "a;b,c;d\n1;2,3;4", "b,c", SYNTAX_STRING);
+	Expect(FILE_CSV, "a\tb\n1\t\"2\"", "\"2\"", SYNTAX_STRING);
+	Expect(FILE_CSV, "a,b,c,d,e,f,g,h,i\n", "i", SYNTAX_KEYWORD);
+	Check(TableSeparator("a\tb\tc,d", 8) == '\t', "table separator", "tab");
+	Check(TableSeparator("a;b;c,d", 7) == ';', "table separator", "semicolon");
+	Check(TableSeparator("\"a,b,c\";d\n1,2", 14) == ';', "table separator", "quoted");
+	Check(TableSeparator("abc", 3) == ',', "table separator", "none");
+	Check(TableSeparator("", 0) == ',', "table separator", "empty");
 	Expect(FILE_DIFF, "@@ -1 +1 @@\n-a\n+b", "-a", SYNTAX_REMOVED);
 	Expect(FILE_DIFF, "@@ -1 +1 @@\n-a\n+b", "+b", SYNTAX_ADDED);
 

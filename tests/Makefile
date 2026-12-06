@@ -5,9 +5,9 @@ CXXFLAGS ?= -std=c++11 -Wall -Wextra
 STRICT = -Wold-style-cast -Werror=old-style-cast
 CC ?= cc
 MD4C = ../third_party/md4c
-TESTS = markdown_test rtf_test spell_test file_type_test highlight_test tidy_test manual_test
+TESTS = markdown_test rtf_test spell_test file_type_test highlight_test tidy_test manual_test text_facts_test
 # The sources without Haiku headers, and the share of their lines the tests must run.
-PORTABLE = FileType HelpTopics Highlight Manual MarkdownHtml Rtf RtfHtml Spell Tidy
+PORTABLE = FileType HelpTopics Highlight Manual MarkdownHtml Rtf RtfHtml Spell Tidy TextFacts
 MINIMUM_COVERAGE = 90
 
 all: $(TESTS)
@@ -33,6 +33,9 @@ highlight_test: highlight_test.cpp ../src/Highlight.cpp ../src/Highlight.h ../sr
 tidy_test: tidy_test.cpp ../src/Tidy.cpp ../src/Tidy.h ../src/Highlight.cpp ../src/FileType.cpp
 	$(CXX) $(CXXFLAGS) $(STRICT) -O1 -o $@ tidy_test.cpp ../src/Tidy.cpp ../src/Highlight.cpp ../src/FileType.cpp
 
+text_facts_test: text_facts_test.cpp ../src/TextFacts.cpp ../src/TextFacts.h
+	$(CXX) $(CXXFLAGS) $(STRICT) -o $@ text_facts_test.cpp ../src/TextFacts.cpp
+
 MANUAL = ../src/Manual.cpp ../src/HelpTopics.cpp ../src/FileType.cpp ../src/Highlight.cpp \
 	../src/Tidy.cpp ../src/MarkdownHtml.cpp
 
@@ -54,6 +57,7 @@ test: style all manual
 	./highlight_test
 	./tidy_test
 	./manual_test
+	./text_facts_test
 
 # Builds the tests again, instrumented, in coverage/.
 coverage: md4c.o md4c-html.o entity.o

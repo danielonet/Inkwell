@@ -6,7 +6,8 @@ Text files open in the editor with word wrap and spell checking.
 
 Undo, cut, copy and paste; spelling in `.txt`, `.text` and `.rst` files and in
 text files without a telling name; the **Indent with tabs** and **Indent with
-spaces** commands on the tab's right-click menu.
+spaces** commands on the tab's right-click menu; the status bar with the counts
+of lines, words and characters, the encoding and the line endings.
 
 ## Not supported
 

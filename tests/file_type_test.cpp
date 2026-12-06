@@ -80,6 +80,15 @@ main()
 	Name("main.h", FILE_HEADER);
 	Name("app.test.ts", FILE_TYPESCRIPT);
 	Name("analysis.R", FILE_R);
+	Name("app.dart", FILE_DART);
+	Name("model.jl", FILE_JULIA);
+	Name("solver.F90", FILE_FORTRAN);
+	Name("ledger.cbl", FILE_COBOL);
+	Name("unit1.pas", FILE_PASCAL);
+	Name("main.adb", FILE_ADA);
+	Name("Main.hs", FILE_HASKELL);
+	Name("init.el", FILE_LISP);
+	Name("family.pro", FILE_PROLOG);
 	Name("notes.md", FILE_MARKDOWN);
 	Name("notes.mdown", FILE_MARKDOWN);
 	Name("notes.MKD", FILE_MARKDOWN);
@@ -102,6 +111,9 @@ main()
 	Line("#!/usr/bin/env -S LANG=C node --trace", FILE_JAVASCRIPT);
 	Line("#!/usr/bin/perl -w", FILE_PERL);
 	Line("#!/usr/bin/env Rscript", FILE_R);
+	Line("#!/usr/bin/env julia", FILE_JULIA);
+	Line("#!/usr/bin/swipl -q", FILE_PROLOG);
+	Line("#!/usr/bin/env sbcl --script", FILE_LISP);
 	Line("#!/usr/bin/unknown", FILE_UNKNOWN);
 	Line("#!", FILE_UNKNOWN);
 	Line("#!   ", FILE_UNKNOWN);

@@ -20,10 +20,11 @@ Node.js support. See also
 | YAML | yes | | yes | |
 | Makefile | yes | | yes | |
 | Python | yes | | yes | |
-| C, C++, headers, Java, C#, Go, Rust, PHP, Ruby, Swift, Kotlin, Lua, Perl, R, SQL | yes | | | |
+| C, C++, headers, Java, C#, Go, Rust, PHP, Ruby, Swift, Kotlin, Dart, Lua, Perl, R, Julia, Fortran, COBOL, Pascal, Ada, Haskell, Lisp, Prolog, SQL | yes | | | |
 | JavaScript, TypeScript, HTML, CSS | yes | | | |
 | Shell, PowerShell, batch, CMake, Dockerfile | yes | | | |
-| INI, TOML, CSV, diff, `.rdef`, `.recipe` | yes | | | |
+| INI, TOML, diff, `.rdef`, `.recipe` | yes | | | |
+| CSV, TSV | a color for each column | | | Align and compact columns |
 | PDF, pictures, archives, programs | | | | Warning; read-only if opened |
 
 *Indent with tabs* and *Indent with spaces* are on the tab menu of text files,

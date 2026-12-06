@@ -58,7 +58,7 @@ sides of a comparison (`a`, `b`).
 
 | Rule | Inkwell | Why |
 |---|---|---|
-| Haiku types and `BString` | `FileType`, `HelpTopics`, `Highlight`, `Manual`, `MarkdownHtml`, `Rtf`, `RtfHtml`, `Spell` and `Tidy` use `std::string`, `std::vector`, `int`, `size_t` and `uint32_t`, and include no Haiku headers | They are tested on any computer |
+| Haiku types and `BString` | `FileType`, `HelpTopics`, `Highlight`, `Manual`, `MarkdownHtml`, `Rtf`, `RtfHtml`, `Spell`, `TextFacts` and `Tidy` use `std::string`, `std::vector`, `int`, `size_t` and `uint32_t`, and include no Haiku headers | They are tested on any computer |
 | `AutoLocker` | `BAutolock` | `AutoLocker` is a private header |
 | `BObjectList` | `std::vector` and other standard containers are fine | Shared with the portable code |
 | Methods defined outside the class | A class private to one `.cpp` file may define them inside | They are read together |

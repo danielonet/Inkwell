@@ -38,6 +38,7 @@ static const bigtime_t kSpellDelay = 500000;	// 0.5 s after the last edit
 static const size_t kMaxSpellCheckBytes = 2 * 1024 * 1024;
 // Larger files are shown without code colors, to keep typing quick.
 static const int32 kMaxHighlightBytes = 512 * 1024;
+static const int32 kTabColumns = 4;
 static const uint8_t kUnknownKind = 0xFF;	// new text, color not yet set
 
 enum {
@@ -94,6 +95,14 @@ EditorText::SetModified(bool modified)
 }
 
 
+int32
+EditorText::TabColumns() const
+{
+	float width = be_fixed_font->StringWidth("m");
+	return width > 0 ? static_cast<int32>(TabWidth() / width + 0.5f) : 0;
+}
+
+
 void
 EditorText::SetNotifyTarget(const BMessenger& target)
 {
@@ -121,6 +130,7 @@ EditorText::ApplyTheme(const Theme& theme)
 	SetLowColor(theme.background);
 	// The style new text gets (and all of it, in a view without styles).
 	SetFontAndColor(be_fixed_font, B_FONT_ALL, &fTextColor);
+	SetTabWidth(kTabColumns * be_fixed_font->StringWidth("m"));
 	if (fSyntax != FILE_UNKNOWN)
 		_Recolor();
 	Invalidate();
@@ -865,8 +875,9 @@ void
 EditorView::AttachedToWindow()
 {
 	BView::AttachedToWindow();
-	if (fPreview != NULL) {
+	if (fText != NULL)
 		fText->SetChangeTarget(BMessenger(this));
+	if (fPreview != NULL) {
 		// Link clicks are handled by the window (it knows the other tabs).
 		fPreview->SetLinkTarget(BMessenger(Window()));
 	}
@@ -879,6 +890,8 @@ EditorView::MessageReceived(BMessage* message)
 	switch (message->what) {
 		case MSG_TEXT_CHANGED:
 			_SchedulePreviewUpdate();
+			if (Window() != NULL)
+				Window()->PostMessage(MSG_FACTS_CHANGED);
 			break;
 
 		case MSG_PREVIEW_UPDATE:
@@ -1061,6 +1074,23 @@ EditorView::HasProblems() const
 }
 
 
+bool
+EditorView::Measure(facts::TextFacts& result) const
+{
+	if (fText == NULL)
+		return false;
+	result = facts::Measure(fText->Text(), static_cast<size_t>(fText->TextLength()));
+	return true;
+}
+
+
+int32
+EditorView::TabColumns() const
+{
+	return fText != NULL ? fText->TabColumns() : 0;
+}
+
+
 int32
 EditorView::LineCount() const
 {
@@ -1090,6 +1120,22 @@ EditorView::Prettify(tidy::Layout layout, size_t& errorLine)
 		return false;
 	fText->Rewrite(result);
 	return true;
+}
+
+
+void
+EditorView::AlignColumns()
+{
+	if (fText != NULL && !fReadOnly)
+		fText->Rewrite(tidy::AlignColumns(fType, _Text()));
+}
+
+
+void
+EditorView::CompactColumns()
+{
+	if (fText != NULL && !fReadOnly)
+		fText->Rewrite(tidy::CompactColumns(fType, _Text()));
 }
 
 

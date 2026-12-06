@@ -56,6 +56,8 @@ INSTALL()
 	cp preview/* $dataDir/Inkwell/preview
 	mkdir -p $dataDir/Inkwell/samples
 	cp -r samples/* $dataDir/Inkwell/samples
+	# The package keeps the attribute, which git does not.
+	sh $dataDir/Inkwell/samples/beos-type/set-beos-types.sh
 	mkdir -p $docDir/help
 	cp -r help/en $docDir/help
 	addAppDeskbarSymlink $appsDir/Inkwell Inkwell

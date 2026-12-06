@@ -39,6 +39,9 @@ enum SyntaxKind {
 
 bool		CanHighlight(FileType type);
 
+/*! The comma, semicolon or tab the first line of a table uses most; a comma if none. */
+char		TableSeparator(const char* text, size_t length);
+
 /*! Gives every byte its kind; the bytes of one UTF-8 character share it. */
 void		Highlight(FileType type, const char* text, size_t length,
 				std::vector<uint8_t>& kinds);

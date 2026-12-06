@@ -10,6 +10,7 @@ tests/file_type_test
 tests/highlight_test
 tests/tidy_test
 tests/manual_test
+tests/text_facts_test
 tests/*.o
 tests/coverage/
 help/build/

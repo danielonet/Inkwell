@@ -90,11 +90,11 @@
 
 ## csv
 
-**Supported:** Colors that tell the columns apart.
+**Supported:** Every column has its own color, so a value can be followed down its column. The separator is the comma, semicolon or tab that the first line uses most. *Align columns* in the tab menu pads the values to the width of their column, and *Compact columns* takes the padding away again.
 
-**Not supported:** A table view; indentation commands, because white space is data.
+**Not supported:** A table view; sorting; indentation commands, because white space is data.
 
-**Sample:** none comes with Inkwell.
+**Sample:** `samples/data/people.csv`
 
 ## diff
 
@@ -222,7 +222,7 @@
 
 **Not supported:** Completion, error checking, running the file, Prettify.
 
-**Sample:** none comes with Inkwell.
+**Sample:** `samples/code/Greeting.java`
 
 ## html
 
@@ -246,7 +246,7 @@
 
 **Not supported:** Completion, error checking, running the file, Prettify.
 
-**Sample:** none comes with Inkwell.
+**Sample:** `samples/code/greeting.cs`
 
 ## go
 
@@ -254,7 +254,7 @@
 
 **Not supported:** Completion, error checking, running the file, Prettify.
 
-**Sample:** none comes with Inkwell.
+**Sample:** `samples/code/greeting.go`
 
 ## rust
 
@@ -262,7 +262,7 @@
 
 **Not supported:** Completion, error checking, running the file, Prettify.
 
-**Sample:** none comes with Inkwell.
+**Sample:** `samples/code/greeting.rs`
 
 ## php
 
@@ -294,7 +294,7 @@
 
 **Not supported:** Completion, error checking, running the file, Prettify.
 
-**Sample:** none comes with Inkwell.
+**Sample:** `samples/code/greeting.kt`
 
 ## swift
 
@@ -302,7 +302,7 @@
 
 **Not supported:** Completion, error checking, running the file, Prettify.
 
-**Sample:** none comes with Inkwell.
+**Sample:** `samples/code/greeting.swift`
 
 ## lua
 
@@ -310,7 +310,7 @@
 
 **Not supported:** Completion, error checking, running the file, Prettify.
 
-**Sample:** none comes with Inkwell.
+**Sample:** `samples/code/greeting.lua`
 
 ## perl
 
@@ -326,7 +326,79 @@
 
 **Not supported:** Completion, error checking, running the file, Prettify.
 
-**Sample:** none comes with Inkwell.
+**Sample:** `samples/code/greeting.R`
+
+## dart
+
+**Supported:** Colors for keywords, types, strings and comments.
+
+**Not supported:** Completion, error checking, running the file, Prettify.
+
+**Sample:** `samples/code/greeting.dart`
+
+## julia
+
+**Supported:** Colors for keywords, types, macros, strings and comments.
+
+**Not supported:** Completion, error checking, running the file, Prettify.
+
+**Sample:** `samples/code/greeting.jl`
+
+## fortran
+
+**Supported:** Colors for keywords, types, strings and comments, in any case.
+
+**Not supported:** Completion, error checking, running the file, Prettify.
+
+**Sample:** `samples/code/greeting.f90`
+
+## cobol
+
+**Supported:** Colors for keywords, picture clauses, strings and `*>` comments, in any case. Fixed form comments with `*` in column 7 are not colored.
+
+**Not supported:** Completion, error checking, running the file, Prettify.
+
+**Sample:** `samples/code/greeting.cob`
+
+## pascal
+
+**Supported:** Colors for keywords, types, strings and comments in braces, `(* *)` and after `//`.
+
+**Not supported:** Completion, error checking, running the file, Prettify.
+
+**Sample:** `samples/code/greeting.pas`
+
+## ada
+
+**Supported:** Colors for keywords, types, strings and `--` comments, in any case.
+
+**Not supported:** Completion, error checking, running the file, Prettify.
+
+**Sample:** `samples/code/greeting.adb`
+
+## haskell
+
+**Supported:** Colors for keywords, types, strings, and line and block comments.
+
+**Not supported:** Completion, error checking, running the file, Prettify.
+
+**Sample:** `samples/code/greeting.hs`
+
+## lisp
+
+**Supported:** Colors for keywords, strings and comments; also Scheme and Emacs Lisp.
+
+**Not supported:** Completion, error checking, running the file, Prettify.
+
+**Sample:** `samples/code/greeting.lisp`
+
+## prolog
+
+**Supported:** Colors for keywords, predicates, strings and comments.
+
+**Not supported:** Completion, error checking, running the file, Prettify.
+
+**Sample:** `samples/code/greeting.pro`
 
 ## jam
 

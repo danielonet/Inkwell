@@ -8,6 +8,18 @@ constructs may be colored wrongly. Files over 512 KiB stay plain.
 
 ![A source file with syntax colors](images/syntax.png)
 
+Every column of a CSV or TSV file has its own color (a rainbow of eight, then
+again), and the separators are grey. The picture shows a file after **Align
+columns**.
+
+![A CSV file with a color for each column, aligned](images/csv-columns.png)
+
+The file types page of each language lists what is colored. Inkwell knows C,
+C++, Python, JavaScript, TypeScript, Java, C#, Go, Rust, Kotlin, Swift, Dart,
+Lua, Perl, R, Julia, Fortran, COBOL, Pascal, Ada, Haskell, Lisp, Prolog, PHP,
+Ruby, SQL and more; the `samples/code` folder has a small file for most of them
+(Help ▸ Open sample files).
+
 ## Layout commands
 
 Right-click a file's tab.
@@ -16,6 +28,10 @@ Right-click a file's tab.
 
 - **Prettify** lays out JSON (2 spaces, 4 spaces, tabs or minified) and XML. If
   the file is not well formed, nothing changes and the line is named.
+- **Align columns** and **Compact columns** (CSV, TSV) pad every value to the
+  width of its column, with numbers flush right, and take the padding away
+  again. Only spaces around values change. Quoted values may hold separators and
+  line breaks.
 - **Indent with tabs** and **Indent with spaces** convert the indentation at the
   start of lines. A choice that would break the file is greyed out.
 - **Undo** takes a whole change back.

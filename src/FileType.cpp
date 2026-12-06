@@ -60,6 +60,15 @@ const FileTypeInfo kInfo[] = {
 	{FILE_LUA, "LUA", ICON_LABEL, 0x23238E},
 	{FILE_PERL, "PL", ICON_LABEL, 0x39457E},
 	{FILE_R, "R", ICON_LABEL, 0x276DC3},
+	{FILE_DART, "DT", ICON_LABEL, 0x0175C2},
+	{FILE_JULIA, "JL", ICON_LABEL, 0x9558B2},
+	{FILE_FORTRAN, "F90", ICON_LABEL, 0x734F96},
+	{FILE_COBOL, "COB", ICON_LABEL, 0x005CA5},
+	{FILE_PASCAL, "PAS", ICON_LABEL, 0xD9902B},
+	{FILE_ADA, "ADA", ICON_LABEL, 0x02A66B},
+	{FILE_HASKELL, "HS", ICON_LABEL, 0x5E5086},
+	{FILE_LISP, "LSP", ICON_LABEL, 0x3FA88A},
+	{FILE_PROLOG, "PRO", ICON_LABEL, 0x74283C},
 
 	{FILE_JAM, "JAM", ICON_LABEL, 0x8C2F39},
 	{FILE_PACKAGE_INFO, "PKG", ICON_LABEL, 0xE8A317},
@@ -151,6 +160,19 @@ const Match kExtensions[] = {
 	{"kt", FILE_KOTLIN}, {"kts", FILE_KOTLIN}, {"swift", FILE_SWIFT},
 	{"lua", FILE_LUA}, {"pl", FILE_PERL}, {"pm", FILE_PERL},
 	{"r", FILE_R},
+	{"dart", FILE_DART}, {"jl", FILE_JULIA},
+	{"f", FILE_FORTRAN}, {"f77", FILE_FORTRAN}, {"f90", FILE_FORTRAN},
+	{"f95", FILE_FORTRAN}, {"f03", FILE_FORTRAN}, {"f08", FILE_FORTRAN},
+	{"for", FILE_FORTRAN},
+	{"cob", FILE_COBOL}, {"cbl", FILE_COBOL}, {"cobol", FILE_COBOL},
+	{"cpy", FILE_COBOL},
+	{"pas", FILE_PASCAL}, {"pp", FILE_PASCAL}, {"dpr", FILE_PASCAL},
+	{"lpr", FILE_PASCAL},
+	{"adb", FILE_ADA}, {"ads", FILE_ADA}, {"ada", FILE_ADA},
+	{"hs", FILE_HASKELL}, {"lhs", FILE_HASKELL},
+	{"lisp", FILE_LISP}, {"lsp", FILE_LISP}, {"cl", FILE_LISP},
+	{"el", FILE_LISP}, {"scm", FILE_LISP},
+	{"pro", FILE_PROLOG}, {"prolog", FILE_PROLOG},
 
 	{"jam", FILE_JAM}, {"packageinfo", FILE_PACKAGE_INFO},
 	{"catkeys", FILE_CATKEYS}, {"yab", FILE_YAB},
@@ -320,7 +342,8 @@ FileTypeForFirstLine(const std::string& line)
 		{"lua", FILE_LUA}, {"make", FILE_MAKEFILE}, {"pwsh", FILE_POWERSHELL},
 		{"rscript", FILE_R}, {"awk", FILE_AWK}, {"gawk", FILE_AWK},
 		{"tclsh", FILE_TCL}, {"wish", FILE_TCL}, {"yab", FILE_YAB},
-		{"jam", FILE_JAM}
+		{"jam", FILE_JAM}, {"julia", FILE_JULIA}, {"dart", FILE_DART},
+		{"swipl", FILE_PROLOG}, {"sbcl", FILE_LISP}, {"guile", FILE_LISP}
 	};
 	return Find(programs, Lower(program.c_str()));
 }

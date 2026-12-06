@@ -38,8 +38,9 @@
 | 📂 **Files and folders** | Open one file or several, or a whole folder. The sidebar loads folders lazily, follows changes on disk and shows an icon for each kind of file, as the tabs do. Hidden (dot) files appear with View ▸ Show hidden files. |
 | 🗂️ **Tabs** | Every file opens in a tab, closed with its × or a middle click. Unsaved changes are marked and prompted for. A file is only open once: opening it again, also through a link, shows its tab. If another program changes it, Inkwell asks whether to load it again. |
 | 🖍️ **Syntax colors** | Code, scripts and data files such as C++, Python, shell, JSON, YAML and XML are colored to match the theme. |
-| 🧹 **Tidy up** | Right-click a tab to prettify JSON or XML or to indent with tabs or spaces. Indentation that breaks YAML, Makefiles or Python is underlined in red. |
+| 🧹 **Tidy up** | Right-click a tab to prettify JSON or XML, to align the columns of a CSV file, or to indent with tabs or spaces. Indentation that breaks YAML, Makefiles or Python is underlined in red. |
 | 📝 **Markdown** | Live preview with tables, quotes, task lists, syntax-colored code, Mermaid diagrams and simple HTML. Web and mail links open in the preferred app, relative links open in a new tab. |
+| 📊 **Status bar** | Type, size, lines, words, characters, encoding, line endings, indentation, tab width and the language of the colors, for the file in front. Hide it with View ▸ Status bar. |
 | 🪟 **Flexible panes** | Switch the sidebar, editor and preview on or off from the View menu. |
 | 🔤 **Rich text** | Edit `.rtf` files as a formatted page, with a toolbar for fonts, colors, alignment and lists. Tabs, tables and pictures are shown and kept. |
 | 🚧 **Binary files** | Pictures, programs and other non-text files bring up a warning; opened anyway, they are read-only. |
@@ -65,9 +66,10 @@ You can also name files to open: `./objects.*/Inkwell notes.md todo.txt`
 To try the features by hand, open the files in [samples/](samples/), sorted into
 `documents`, `code`, `scripts`, `data`, `haiku`, `mail-and-contacts` and
 `beos-type`. A packaged install has them in `~/config/data/Inkwell/samples/`;
-copy them elsewhere before editing, because packaged files are read-only. In the
-copy, run `sh beos-type/set-beos-types.sh` to give the `beos-type-*` samples
-their file type attribute.
+Help ▸ Open sample files shows them. Copy them elsewhere before editing, because
+packaged files are read-only. The package gives the `beos-type-*` samples their
+file type attribute; in a plain copy of the folder, run
+`sh beos-type/set-beos-types.sh` for that.
 
 From another computer, one command copies the samples to a Haiku machine over
 ssh and sets those attributes:
@@ -118,8 +120,10 @@ tells its server your address and that you opened the file.
 
 Source code, scripts and data files are colored according to their type: C and
 C++, Python, JavaScript, TypeScript, Java, C#, Go, Rust, PHP, Ruby, Swift,
-Kotlin, Lua, Perl, R, SQL, HTML, CSS, shell, PowerShell, batch files, Makefiles,
-CMake, Dockerfiles, JSON, XML, YAML, TOML, INI, CSV and diffs. Of Haiku's own and
+Kotlin, Dart, Lua, Perl, R, Julia, Fortran, COBOL, Pascal, Ada, Haskell, Lisp,
+Prolog, SQL, HTML, CSS, shell, PowerShell, batch files, Makefiles,
+CMake, Dockerfiles, JSON, XML, YAML, TOML, INI, CSV (a color for each column)
+and diffs. Of Haiku's own and
 related formats: `.rdef`, recipes, Jamfiles, `.PackageInfo`, `.catkeys`, yab,
 Rez, assembly, lex and yacc, Autotools, awk, Tcl, `.po`, TeX, calendar, contact
 and mail files. It is a reading aid, not a parser, so unusual constructs may be
@@ -138,6 +142,8 @@ Right-click the tab of a text file:
   npm write it), 4 spaces (as Python's `json.tool` does), tabs, or minified on
   one line. For XML it puts one item per line, indented with tabs. If the file
   is not well formed, nothing changes and the line of the mistake is named.
+- **Align columns** and **Compact columns** for CSV and TSV pad every value to
+  the width of its column, numbers flush right, and take the padding away again.
 - **Indent with tabs** and **Indent with spaces** convert the indentation at the
   start of lines. YAML does not allow tabs, and Makefile recipes need them, so
   the choice that would break the file is greyed out. CSV, diffs, catalogs,
@@ -229,7 +235,7 @@ make -C tests coverage
 
 | Path | Contents |
 |---|---|
-| `src/` | C++ sources (Interface Kit, Locale Kit); `FileType.*`, `Highlight.*`, `HelpTopics.*`, `Manual.*`, `MarkdownHtml.*`, `Rtf*`, `Spell.*` and `Tidy.*` are pure C++ |
+| `src/` | C++ sources (Interface Kit, Locale Kit); `FileType.*`, `Highlight.*`, `HelpTopics.*`, `Manual.*`, `MarkdownHtml.*`, `Rtf*`, `Spell.*`, `TextFacts.*` and `Tidy.*` are pure C++ |
 | `preview/` | The web pages: Markdown preview (with bundled mermaid and highlight.js) and rich text editor |
 | `third_party/` | md4c, the Markdown parser |
 | `tests/` | Unit tests for the pure C++ parts |

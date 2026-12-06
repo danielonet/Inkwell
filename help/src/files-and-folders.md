@@ -17,8 +17,28 @@ changes on disk.
 |---|---|
 | Show or hide the sidebar | View ▸ Sidebar (Alt+0) |
 | Show hidden (dot) files | View ▸ Show hidden files |
+| Show or hide the status bar | View ▸ Status bar |
 
 Inkwell does not remember the last folder after quitting.
+
+## The status bar
+
+The bar at the bottom of the window tells about the file in front:
+
+| Part | Means |
+|---|---|
+| Type | The kind of file, as chosen by its name, `BEOS:TYPE` attribute or `#!` line |
+| Size | The text's size in bytes, KB or MB (the file's size, for rich text) |
+| Lines, words, characters | Characters count letters, digits, spaces and punctuation, not line breaks |
+| Encoding | ASCII, UTF-8, UTF-8 with a byte order mark, or not valid UTF-8 |
+| Line endings | LF, CRLF, CR or mixed; nothing if the text has no line break |
+| Indentation | Tabs, or spaces (with the usual step), or mixed |
+| Tab width | The width of a tab in characters |
+| Colors | The language the syntax colors follow, or *Colors off* |
+
+Hide or show the bar with **View ▸ Status bar**. For rich text only the type and
+size are shown. The bar in the picture on the [code and data page](code-and-data.html)
+shows a CSV file. A tab is always 4 characters wide.
 
 ## Tabs
 

@@ -185,6 +185,23 @@ main()
 		"if a:\n    b\n    c\nif d:\n    e\n", "Python repaired");
 	Same(Problems(FILE_JSON, "{\n\t1}"), "", "tabs are fine elsewhere");
 
+	assert(tidy::CanAlignColumns(FILE_CSV) && !tidy::CanAlignColumns(FILE_JSON));
+	const char* table = "name,age,note\nAnn,7,\"a,b\"\nBartholomew,12.5,x\n";
+	const char* aligned = "name       , age,note\n"
+		"Ann        ,   7,\"a,b\"\n"
+		"Bartholomew,12.5,x\n";
+	Same(tidy::AlignColumns(FILE_CSV, table), aligned, "align columns");
+	Same(tidy::CompactColumns(FILE_CSV, aligned), table, "compact columns");
+	Same(tidy::AlignColumns(FILE_CSV, aligned), aligned, "aligning twice");
+	Same(tidy::AlignColumns(FILE_CSV, "a;b\r\nccc;1\r\n\r\nd;22"),
+		"a  ; b\r\nccc; 1\r\n\r\nd  ;22", "semicolons, CRLF, blank line, no final line end");
+	Same(tidy::AlignColumns(FILE_CSV, "h\n\xC3\xA9\"x\ny\n"), "h\n\xC3\xA9\"x\ny\n",
+		"an open quote runs to the end");
+	Same(tidy::AlignColumns(FILE_CSV, "n\n-1e5\n+.5\n"), "   n\n-1e5\n +.5\n", "numbers");
+	Same(tidy::AlignColumns(FILE_JSON, "a, b"), "a, b", "not a table");
+	Same(tidy::CompactColumns(FILE_JSON, "a ,b"), "a ,b", "not a table");
+	Same(tidy::AlignColumns(FILE_CSV, ""), "", "empty table");
+
 	assert(tidy::CanIndentWithTabs(FILE_JAM) && tidy::CanIndentWithSpaces(FILE_JAM));
 	const FileType exact[] = {FILE_CATKEYS, FILE_CALENDAR, FILE_VCARD, FILE_EMAIL};
 	for (size_t i = 0; i < sizeof(exact) / sizeof(exact[0]); i++)
