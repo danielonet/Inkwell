@@ -34,6 +34,7 @@ Right-click a file's tab.
   line breaks.
 - **Indent with tabs** and **Indent with spaces** convert the indentation at the
   start of lines. A choice that would break the file is greyed out.
+- **Go to line…** asks for a line number and moves there.
 - **Undo** takes a whole change back.
 
 ## Indentation warnings

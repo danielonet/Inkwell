@@ -23,6 +23,7 @@
 class BMessageRunner;
 class BScrollView;
 class BSplitView;
+class LineNumberView;
 class MarkdownView;
 class RichTextView;
 
@@ -33,7 +34,8 @@ enum {
 	MSG_TEXT_CHANGED		= 'edtc',	// every edit, sent to the change target
 	MSG_PREVIEW_UPDATE		= 'edpu',
 	MSG_SPELLING_CHANGED	= 'edsc',	// personal word added: recheck all tabs
-	MSG_FACTS_CHANGED		= 'edfc'	// the window's status bar needs counting again
+	MSG_FACTS_CHANGED		= 'edfc',	// the window's status bar needs counting again
+	MSG_ASK_LINE			= 'edgl'	// sent to the window: ask for a line to go to
 };
 
 
@@ -69,6 +71,8 @@ public:
 
 	/*! The width of a tab in characters. */
 			int32				TabColumns() const;
+	/*! The line numbers beside the text, kept in step with it. */
+			void				SetGutter(LineNumberView* gutter) { fGutter = gutter; }
 
 	/*! Whether indentation that breaks the file is underlined. */
 			bool				HasProblems() const { return !fProblems.empty(); }
@@ -100,6 +104,7 @@ private:
 			const spell::Range*	_MisspellingAt(int32 offset) const;
 			void				_ShowSuggestions(BPoint where,
 									const spell::Range& range);
+			void				_ShowContextMenu(BPoint where);
 
 private:
 			bool				fModified;
@@ -126,6 +131,7 @@ private:
 			std::string			fOtherText;		// before the last rewrite
 			bool				fCanSwap;		// Undo returns to fOtherText
 			bool				fRewriting;
+			LineNumberView*		fGutter;
 };
 
 
@@ -175,6 +181,9 @@ public:
 			int32				TabColumns() const;
 	/*! False, with the line, if the file is not well formed. */
 			bool				Prettify(tidy::Layout layout, size_t& errorLine);
+	/*! 1 is the first line; beyond the last goes to the last. */
+			void				GoToLine(int32 line);
+			void				SetLineNumbers(bool show);
 			void				AlignColumns();
 			void				CompactColumns();
 			void				IndentWithTabs();
@@ -206,11 +215,13 @@ private:
 			FileType			fType;
 			EditorText*			fText;			// NULL for rich text
 			BScrollView*		fTextScroll;
+			LineNumberView*		fGutter;		// NULL for rich text
 			RichTextView*		fRich;			// NULL for other files
 			MarkdownView*		fPreview;		// NULL for non-Markdown files
 			BSplitView*			fSplit;			// NULL for non-Markdown files
 			ViewMode			fMode;
 			bool				fReadOnly;
+			bool				fGutterShown;
 			BMessageRunner*		fPreviewRunner;
 			size_t				fDiskHash;		// of the file as last seen
 };

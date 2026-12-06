@@ -46,6 +46,7 @@ private:
 			void				_UpdateStatusBar();
 			void				_ScheduleStatusBar();
 			void				_ShowStatusBar(bool show);
+			void				_AskLine();
 			void				_SaveCurrent();
 			void				_CheckDisk();
 			BMenu*				_BuildHelpMenu();
@@ -70,6 +71,8 @@ private:
 			BScrollView*		fSidebarScroll;
 			BMenuItem*			fSidebarItem;
 			BMenuItem*			fStatusItem;
+			BMenuItem*			fNumbersItem;
+			BMenuItem*			fGoToLineItem;
 			BView*				fStatusPane;
 			bool				fStatusShown;
 			BStringView*		fStatusBar;

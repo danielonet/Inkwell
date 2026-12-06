@@ -11,6 +11,7 @@ SRCS = \
 	src/SidebarView.cpp \
 	src/SplashWindow.cpp \
 	src/DocumentInfoWindow.cpp \
+	src/GoToLineWindow.cpp \
 	src/EditorView.cpp \
 	src/FileIcons.cpp \
 	src/FileType.cpp \
@@ -18,6 +19,7 @@ SRCS = \
 	src/HelpFiles.cpp \
 	src/HelpTopics.cpp \
 	src/Highlight.cpp \
+	src/LineNumberView.cpp \
 	src/MarkdownHtml.cpp \
 	src/MarkdownView.cpp \
 	src/RichTextView.cpp \
