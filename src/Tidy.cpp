@@ -857,4 +857,189 @@ FixProblems(FileType type, const std::string& text)
 }
 
 
+// #pragma mark - tables
+
+
+namespace {
+
+struct Row {
+	std::vector<std::string>	fields;
+	bool						crlf;
+};
+
+
+// Rows and fields, split at what is outside quotes. `finalLine` tells whether
+// the last row ended with a line end.
+std::vector<Row>
+SplitTable(const std::string& text, char separator, bool& finalLine)
+{
+	std::vector<Row> rows;
+	Row row;
+	row.crlf = false;
+	std::string field;
+	bool quoted = false;
+	finalLine = false;
+	for (size_t i = 0; i < text.size(); i++) {
+		char c = text[i];
+		finalLine = false;
+		if (c == '"')
+			quoted = !quoted;
+		if (!quoted && c == separator) {
+			row.fields.push_back(field);
+			field.clear();
+		} else if (!quoted && c == '\n') {
+			if (!field.empty() && field[field.size() - 1] == '\r') {
+				field.erase(field.size() - 1);
+				row.crlf = true;
+			}
+			row.fields.push_back(field);
+			rows.push_back(row);
+			row.fields.clear();
+			row.crlf = false;
+			field.clear();
+			finalLine = true;
+		} else
+			field += c;
+	}
+	if (!finalLine && (!field.empty() || !row.fields.empty())) {
+		row.fields.push_back(field);
+		rows.push_back(row);
+	}
+	return rows;
+}
+
+
+std::string
+Trimmed(const std::string& field)
+{
+	size_t begin = field.find_first_not_of(' ');
+	if (begin == std::string::npos)
+		return std::string();
+	return field.substr(begin, field.find_last_not_of(' ') + 1 - begin);
+}
+
+
+// Characters rather than bytes.
+size_t
+Width(const std::string& text)
+{
+	size_t width = 0;
+	for (size_t i = 0; i < text.size(); i++) {
+		if ((static_cast<unsigned char>(text[i]) & 0xC0) != 0x80)
+			width++;
+	}
+	return width;
+}
+
+
+bool
+IsNumber(const std::string& text)
+{
+	size_t i = text.find_first_of("+-") == 0 ? 1 : 0;
+	size_t digits = 0;
+	for (; i < text.size() && (isdigit(static_cast<unsigned char>(text[i]))
+			|| text[i] == '.'); i++) {
+		if (text[i] != '.')
+			digits++;
+	}
+	if (digits > 0 && i < text.size() && (text[i] == 'e' || text[i] == 'E')) {
+		i++;
+		if (i < text.size() && (text[i] == '+' || text[i] == '-'))
+			i++;
+		digits = 0;
+		for (; i < text.size() && isdigit(static_cast<unsigned char>(text[i])); i++)
+			digits++;
+	}
+	return digits > 0 && i == text.size();
+}
+
+
+std::string
+JoinTable(const std::vector<Row>& rows, char separator, bool finalLine)
+{
+	std::string out;
+	for (size_t r = 0; r < rows.size(); r++) {
+		for (size_t f = 0; f < rows[r].fields.size(); f++) {
+			if (f > 0)
+				out += separator;
+			out += rows[r].fields[f];
+		}
+		if (r + 1 < rows.size() || finalLine)
+			out += rows[r].crlf ? "\r\n" : "\n";
+	}
+	return out;
+}
+
+
+}	// namespace
+
+
+bool
+CanAlignColumns(FileType type)
+{
+	return type == FILE_CSV;
+}
+
+
+std::string
+CompactColumns(FileType type, const std::string& text)
+{
+	if (!CanAlignColumns(type))
+		return text;
+	char separator = TableSeparator(text.data(), text.size());
+	bool finalLine;
+	std::vector<Row> rows = SplitTable(text, separator, finalLine);
+	for (size_t r = 0; r < rows.size(); r++) {
+		for (size_t f = 0; f < rows[r].fields.size(); f++)
+			rows[r].fields[f] = Trimmed(rows[r].fields[f]);
+	}
+	return JoinTable(rows, separator, finalLine);
+}
+
+
+std::string
+AlignColumns(FileType type, const std::string& text)
+{
+	if (!CanAlignColumns(type))
+		return text;
+	char separator = TableSeparator(text.data(), text.size());
+	bool finalLine;
+	std::vector<Row> rows = SplitTable(text, separator, finalLine);
+
+	// How wide each column is, and whether all below its name are numbers.
+	std::vector<size_t> widths;
+	std::vector<int> numbers;		// 0 no values yet, 1 numbers, -1 not
+	for (size_t r = 0; r < rows.size(); r++) {
+		std::vector<std::string>& fields = rows[r].fields;
+		for (size_t f = 0; f < fields.size(); f++) {
+			fields[f] = Trimmed(fields[f]);
+			if (f >= widths.size()) {
+				widths.push_back(0);
+				numbers.push_back(0);
+			}
+			if (fields.size() == 1 && fields[f].empty())
+				continue;
+			if (Width(fields[f]) > widths[f])
+				widths[f] = Width(fields[f]);
+			if (r > 0 && !fields[f].empty() && numbers[f] >= 0)
+				numbers[f] = IsNumber(fields[f]) ? 1 : -1;
+		}
+	}
+
+	for (size_t r = 0; r < rows.size(); r++) {
+		std::vector<std::string>& fields = rows[r].fields;
+		for (size_t f = 0; f < fields.size(); f++) {
+			size_t pad = widths[f] - Width(fields[f]);
+			if (fields.size() == 1 && fields[f].empty())
+				pad = 0;
+			if (numbers[f] > 0)
+				fields[f].insert(0, pad, ' ');
+			else if (f + 1 < fields.size())
+				fields[f].append(pad, ' ');
+		}
+	}
+	return JoinTable(rows, separator, finalLine);
+}
+
+
 }	// namespace tidy

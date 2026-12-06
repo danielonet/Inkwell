@@ -21,13 +21,16 @@
 #include <Menu.h>
 #include <MenuBar.h>
 #include <MenuItem.h>
+#include <MessageRunner.h>
 #include <Mime.h>
 #include <Node.h>
 #include <Path.h>
 #include <PopUpMenu.h>
 #include <Roster.h>
 #include <ScrollView.h>
+#include <SeparatorView.h>
 #include <String.h>
+#include <StringView.h>
 #include <TabView.h>
 
 #include "DocumentInfoWindow.h"
@@ -41,6 +44,7 @@
 #include "Settings.h"
 #include "SidebarView.h"
 #include "SpellService.h"
+#include "TextFacts.h"
 #include "Theme.h"
 #include "UnsupportedWindow.h"
 
@@ -56,6 +60,8 @@ enum {
 	MSG_CLOSE_TAB		= 'clst',
 	MSG_TAB_MENU		= 'tbmn',
 	MSG_PRETTIFY		= 'prty',
+	MSG_ALIGN_COLUMNS	= 'alcl',
+	MSG_COMPACT_COLUMNS	= 'cpcl',
 	MSG_INDENT_TABS		= 'intb',
 	MSG_INDENT_SPACES	= 'insp',
 	MSG_FIX_TAB_INDENT	= 'fxtb',
@@ -73,6 +79,8 @@ enum {
 	MSG_SET_LANGUAGE	= 'stlg',
 	MSG_REDO			= 'redo',
 	MSG_CHECK_DISK		= 'ckdk',
+	MSG_TOGGLE_STATUS	= 'tgst',
+	MSG_STATUS_UPDATE	= 'stup',
 	MSG_HELP_PAGE		= 'hlpg',
 	MSG_HELP_TYPE		= 'hlty',
 	MSG_OPEN_SAMPLES	= 'opsm',
@@ -264,6 +272,11 @@ MainWindow::MainWindow()
 	fTabView(NULL),
 	fSidebarScroll(NULL),
 	fSidebarItem(NULL),
+	fStatusItem(NULL),
+	fStatusPane(NULL),
+	fStatusShown(true),
+	fStatusBar(NULL),
+	fStatusRunner(NULL),
 	fHiddenItem(NULL),
 	fWarnItem(NULL),
 	fSyntaxItem(NULL),
@@ -294,12 +307,26 @@ MainWindow::MainWindow()
 
 	fTabView = new DocumentTabView();
 
+	// The facts about the file in front, below everything else.
+	fStatusBar = new BStringView("status", "");
+	fStatusBar->SetTruncation(B_TRUNCATE_END);
+	fStatusBar->SetExplicitMinSize(BSize(0, B_SIZE_UNSET));
+	fStatusBar->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
+	fStatusPane = new BView("status pane", 0);
+	BLayoutBuilder::Group<>(fStatusPane, B_VERTICAL, 0)
+		.Add(new BSeparatorView(B_HORIZONTAL))
+		.AddGroup(B_HORIZONTAL, 0)
+			.SetInsets(B_USE_SMALL_INSETS, 2, B_USE_SMALL_INSETS, 2)
+			.Add(fStatusBar)
+		.End();
+
 	BLayoutBuilder::Group<>(this, B_VERTICAL, 0)
 		.Add(fMenuBar)
 		.AddSplit(B_HORIZONTAL, 0)
 			.Add(fSidebarScroll, 1)
 			.Add(fTabView, 3)
-		.End();
+		.End()
+		.Add(fStatusPane);
 
 	// "Bigger" also without Shift on layouts where + is above =.
 	AddShortcut('=', B_COMMAND_KEY, FormatMessage("bigger"));
@@ -318,12 +345,14 @@ MainWindow::MainWindow()
 		B_DIRECTORY_NODE, false, new BMessage(MSG_FOLDER_CHOSEN));
 
 	_SetSidebarShown(Settings::GetBool("sidebar", true));
+	_ShowStatusBar(Settings::GetBool("status_bar", true));
 	_UpdateViewControls();
 }
 
 
 MainWindow::~MainWindow()
 {
+	delete fStatusRunner;
 	delete fFilePanel;
 	delete fFolderPanel;
 	// Only now: a quitting application closes the panels' windows itself.
@@ -382,6 +411,8 @@ MainWindow::MessageReceived(BMessage* message)
 		}
 
 		case MSG_PRETTIFY:
+		case MSG_ALIGN_COLUMNS:
+		case MSG_COMPACT_COLUMNS:
 		case MSG_INDENT_TABS:
 		case MSG_INDENT_SPACES:
 		case MSG_FIX_TAB_INDENT:
@@ -453,6 +484,7 @@ MainWindow::MessageReceived(BMessage* message)
 				if (editor != NULL)
 					editor->SetSyntaxColors(on);
 			}
+			_UpdateStatusBar();
 			break;
 		}
 
@@ -586,6 +618,21 @@ MainWindow::MessageReceived(BMessage* message)
 			_UpdateTabLabels();
 			break;
 
+		case MSG_FACTS_CHANGED:
+			_ScheduleStatusBar();
+			break;
+
+		case MSG_STATUS_UPDATE:
+			delete fStatusRunner;
+			fStatusRunner = NULL;
+			_UpdateStatusBar();
+			break;
+
+		case MSG_TOGGLE_STATUS:
+			_ShowStatusBar(fStatusItem == NULL || !fStatusItem->IsMarked());
+			Settings::SetBool("status_bar", fStatusItem->IsMarked());
+			break;
+
 		default:
 			BWindow::MessageReceived(message);
 			break;
@@ -708,6 +755,9 @@ MainWindow::_BuildMenuBar()
 	fSidebarItem = new BMenuItem(B_TRANSLATE("Sidebar"),
 		new BMessage(MSG_TOGGLE_SIDEBAR), '0');
 	viewMenu->AddItem(fSidebarItem);
+	fStatusItem = new BMenuItem(B_TRANSLATE("Status bar"),
+		new BMessage(MSG_TOGGLE_STATUS));
+	viewMenu->AddItem(fStatusItem);
 	fHiddenItem = new BMenuItem(B_TRANSLATE("Show hidden files"),
 		new BMessage(MSG_TOGGLE_HIDDEN));
 	viewMenu->AddItem(fHiddenItem);
@@ -1098,6 +1148,147 @@ MainWindow::_UpdateViewControls()
 	// The only visible pane can't be switched off.
 	fEditorItem->SetEnabled(markdown && showPreview);
 	fPreviewItem->SetEnabled(markdown && showEditor);
+	_UpdateStatusBar();
+}
+
+
+void
+MainWindow::_ShowStatusBar(bool show)
+{
+	fStatusItem->SetMarked(show);
+	if (show == fStatusShown)
+		return;
+	fStatusShown = show;
+	if (show) {
+		fStatusPane->Show();
+		_UpdateStatusBar();
+	} else
+		fStatusPane->Hide();
+	// Without this the window keeps the room for the bar.
+	GetLayout()->InvalidateLayout();
+}
+
+
+// Typing fires many edits; count once they pause.
+void
+MainWindow::_ScheduleStatusBar()
+{
+	if (fStatusRunner != NULL || !fStatusShown)
+		return;
+
+	BMessage update(MSG_STATUS_UPDATE);
+	fStatusRunner = new BMessageRunner(BMessenger(this), &update, 300000, 1);
+	if (fStatusRunner->InitCheck() != B_OK) {
+		delete fStatusRunner;
+		fStatusRunner = NULL;
+	}
+}
+
+
+static BString
+Number(const char* label, size_t value)
+{
+	BString text(label);
+	text.ReplaceFirst("%d", BString() << static_cast<int32>(value));
+	return text;
+}
+
+
+// What is known about the file in front: its type, size, counts, encoding,
+// line endings, indentation, and the language of its colors.
+void
+MainWindow::_UpdateStatusBar()
+{
+	if (!fStatusShown)
+		return;
+	const EditorView* editor = _CurrentEditor();
+	if (editor == NULL) {
+		fStatusBar->SetText("");
+		return;
+	}
+
+	BString text(help::TypeTitle(editor->Type()));
+	const char* const kSeparator = "  " B_UTF8_BULLET "  ";
+	facts::TextFacts counts;
+	if (!editor->Measure(counts)) {
+		// Rich text is edited in a web page; only the file is known.
+		BFile file(&editor->Ref(), B_READ_ONLY);
+		off_t size;
+		if (file.InitCheck() == B_OK && file.GetSize(&size) == B_OK) {
+			text << kSeparator
+				<< facts::FormatSize(static_cast<uint64_t>(size)).c_str();
+		}
+		fStatusBar->SetText(text);
+		return;
+	}
+
+	text << kSeparator << facts::FormatSize(counts.bytes).c_str();
+	text << kSeparator << Number(B_TRANSLATE("Lines: %d"), counts.lines);
+	text << kSeparator << Number(B_TRANSLATE("Words: %d"), counts.words);
+	text << kSeparator << Number(B_TRANSLATE("Characters: %d"), counts.characters);
+
+	switch (counts.encoding) {
+		case facts::ENCODING_ASCII:
+			text << kSeparator << B_TRANSLATE("ASCII");
+			break;
+		case facts::ENCODING_UTF8:
+			text << kSeparator << B_TRANSLATE("UTF-8");
+			break;
+		case facts::ENCODING_UTF8_BOM:
+			text << kSeparator << B_TRANSLATE("UTF-8 with BOM");
+			break;
+		case facts::ENCODING_INVALID:
+			text << kSeparator << B_TRANSLATE("Not valid UTF-8");
+			break;
+	}
+
+	switch (counts.lineEnding) {
+		case facts::ENDING_NONE:
+			break;
+		case facts::ENDING_LF:
+			text << kSeparator << B_TRANSLATE_COMMENT("LF", "Unix line endings");
+			break;
+		case facts::ENDING_CRLF:
+			text << kSeparator
+				<< B_TRANSLATE_COMMENT("CRLF", "Windows line endings");
+			break;
+		case facts::ENDING_CR:
+			text << kSeparator
+				<< B_TRANSLATE_COMMENT("CR", "Old Mac line endings");
+			break;
+		case facts::ENDING_MIXED:
+			text << kSeparator << B_TRANSLATE("Mixed line endings");
+			break;
+	}
+
+	switch (counts.indentation) {
+		case facts::INDENT_NONE:
+			break;
+		case facts::INDENT_TABS:
+			text << kSeparator << B_TRANSLATE("Indent with tabs");
+			break;
+		case facts::INDENT_SPACES:
+			text << kSeparator;
+			if (counts.indentWidth > 0) {
+				text << Number(B_TRANSLATE("Indent with %d spaces"),
+					counts.indentWidth);
+			} else
+				text << B_TRANSLATE("Indent with spaces");
+			break;
+		case facts::INDENT_MIXED:
+			text << kSeparator << B_TRANSLATE("Mixed indentation");
+			break;
+	}
+	text << kSeparator << Number(B_TRANSLATE("Tab width: %d"), editor->TabColumns());
+
+	if (CanHighlight(editor->Type())) {
+		text << kSeparator;
+		if (fSyntaxItem->IsMarked())
+			text << B_TRANSLATE("Colors: ") << help::TypeTitle(editor->Type());
+		else
+			text << B_TRANSLATE("Colors off");
+	}
+	fStatusBar->SetText(text);
 }
 
 
@@ -1249,6 +1440,12 @@ MainWindow::_ShowTabMenu(int32 index, BPoint where)
 			AddTabItem(menu, B_TRANSLATE("Prettify"), MSG_PRETTIFY, index,
 				editable && tidy::CanPrettify(type));
 		}
+		if (tidy::CanAlignColumns(type)) {
+			AddTabItem(menu, B_TRANSLATE("Align columns"), MSG_ALIGN_COLUMNS,
+				index, editable);
+			AddTabItem(menu, B_TRANSLATE("Compact columns"),
+				MSG_COMPACT_COLUMNS, index, editable);
+		}
 		AddTabItem(menu, B_TRANSLATE("Indent with tabs"), MSG_INDENT_TABS,
 			index, editable && tidy::CanIndentWithTabs(type));
 		AddTabItem(menu, B_TRANSLATE("Indent with spaces"),
@@ -1289,6 +1486,12 @@ MainWindow::_Tidy(int32 index, uint32 command, int32 layout)
 			}
 			break;
 		}
+		case MSG_ALIGN_COLUMNS:
+			editor->AlignColumns();
+			break;
+		case MSG_COMPACT_COLUMNS:
+			editor->CompactColumns();
+			break;
 		case MSG_INDENT_TABS:
 			editor->IndentWithTabs();
 			break;

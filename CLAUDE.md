@@ -20,9 +20,12 @@ Native Haiku text editor in C++11.
 - All C++ follows @doc/coding-standards.md. Read it before writing code.
 - Document only classes and public methods, in one or two lines.
 - `FileType`, `HelpTopics`, `Highlight`, `Manual`, `MarkdownHtml`, `Rtf`,
-  `RtfHtml`, `Spell` and `Tidy` include no Haiku headers, and their changes need
+  `RtfHtml`, `Spell`, `TextFacts` and `Tidy` include no Haiku headers, and their changes need
   unit tests.
 - Add new sources to the root `Makefile` and `tests/Makefile`.
 - Update `README.md`, `doc/building-on-haiku.md` and `help/src/` when behavior
-  changes.
+  changes. Before finishing a change, check the help: the page of each file type
+  (`file-types.md`), the pages that mention the menu, setting or command, the
+  shortcuts, the troubleshooting table, and the screenshots that no longer match
+  (retake them on Haiku). Say in your report which help pages you changed.
 - Check anything visible by running it on Haiku.

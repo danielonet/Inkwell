@@ -46,6 +46,19 @@ std::string	IndentWithTabs(FileType type, const std::string& text);
 std::string	IndentWithSpaces(FileType type, const std::string& text);
 
 
+/*! CSV and TSV. */
+bool	CanAlignColumns(FileType type);
+
+/*!
+	Pads the values of a table to the width of their column; columns of numbers end flush right.
+	Only spaces around values change.
+*/
+std::string	AlignColumns(FileType type, const std::string& text);
+
+/*! Takes the spaces around the values away again. */
+std::string	CompactColumns(FileType type, const std::string& text);
+
+
 enum ProblemKind {
 	TAB_IN_YAML,			// YAML does not allow tabs for indentation
 	SPACES_IN_RECIPE,		// a Makefile recipe line needs a tab

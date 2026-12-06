@@ -26,4 +26,5 @@ preferences.
 | About Inkwell… | Version, developer and license |
 
 The samples of an installed Inkwell are read-only. Copy one to your own folder
-before editing it.
+before editing it. The `beos-type` samples are found by their `BEOS:TYPE`
+attribute, which the package sets.

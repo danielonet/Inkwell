@@ -13,7 +13,7 @@ and data files.
 | [Markdown](markdown.html) | Editor with a live preview, tables, task lists and diagrams |
 | [Rich text](rich-text.html) | Edit `.rtf` files as a formatted page |
 | [Plain text](plain-text.html) | Simple writing with spell checking |
-| [Code and data files](code-and-data.html) | Syntax colors, layout commands and indentation warnings |
+| [Code and data files](code-and-data.html) | Syntax colors for many languages, CSV columns, layout commands and indentation warnings |
 | [Spelling](spelling.html) | Suggestions, a personal dictionary and more languages |
 | [Themes](themes.html) | Light, dark, sepia and Dracula colors |
 | [Keyboard shortcuts](shortcuts.html) | Everything on one page |

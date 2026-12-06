@@ -26,6 +26,7 @@ SRCS = \
 	src/Settings.cpp \
 	src/Spell.cpp \
 	src/SpellService.cpp \
+	src/TextFacts.cpp \
 	src/Theme.cpp \
 	src/Tidy.cpp \
 	src/UnsupportedWindow.cpp \

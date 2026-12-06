@@ -16,6 +16,7 @@
 
 #include "Highlight.h"
 #include "Spell.h"
+#include "TextFacts.h"
 #include "Theme.h"
 #include "Tidy.h"
 
@@ -31,7 +32,8 @@ enum {
 	MSG_MODIFIED_CHANGED	= 'edmc',
 	MSG_TEXT_CHANGED		= 'edtc',	// every edit, sent to the change target
 	MSG_PREVIEW_UPDATE		= 'edpu',
-	MSG_SPELLING_CHANGED	= 'edsc'	// personal word added: recheck all tabs
+	MSG_SPELLING_CHANGED	= 'edsc',	// personal word added: recheck all tabs
+	MSG_FACTS_CHANGED		= 'edfc'	// the window's status bar needs counting again
 };
 
 
@@ -64,6 +66,9 @@ public:
 	/*! Call once, before the theme and the text are set. */
 			void				SetFileType(FileType type);
 			void				SetColoring(bool on);
+
+	/*! The width of a tab in characters. */
+			int32				TabColumns() const;
 
 	/*! Whether indentation that breaks the file is underlined. */
 			bool				HasProblems() const { return !fProblems.empty(); }
@@ -165,8 +170,13 @@ public:
 	/*! Lines of text, not counting word wrap; -1 for rich text. */
 			int32				LineCount() const;
 			bool				HasProblems() const;
+	/*! Counts the text for the status bar; false for rich text. */
+			bool				Measure(facts::TextFacts& result) const;
+			int32				TabColumns() const;
 	/*! False, with the line, if the file is not well formed. */
 			bool				Prettify(tidy::Layout layout, size_t& errorLine);
+			void				AlignColumns();
+			void				CompactColumns();
 			void				IndentWithTabs();
 			void				IndentWithSpaces();
 			void				FixIndentation();

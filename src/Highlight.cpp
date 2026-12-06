@@ -186,6 +186,29 @@ struct Language {
 	const char*	blockEnd;
 	const char*	quotes;
 	unsigned	flags;
+	const char*	blockStart2;	// a second kind of block comment, or NULL
+	const char*	blockEnd2;
+
+	Language()
+		:
+		keywords(""), types(""), constants(""), lineComment(NULL),
+		lineComment2(NULL), blockStart(NULL), blockEnd(NULL), quotes(""),
+		flags(0), blockStart2(NULL), blockEnd2(NULL)
+	{
+	}
+
+	Language(const char* keywords, const char* types, const char* constants,
+		const char* lineComment, const char* lineComment2,
+		const char* blockStart, const char* blockEnd, const char* quotes,
+		unsigned flags, const char* blockStart2 = NULL,
+		const char* blockEnd2 = NULL)
+		:
+		keywords(keywords), types(types), constants(constants),
+		lineComment(lineComment), lineComment2(lineComment2),
+		blockStart(blockStart), blockEnd(blockEnd), quotes(quotes),
+		flags(flags), blockStart2(blockStart2), blockEnd2(blockEnd2)
+	{
+	}
 };
 
 
@@ -203,7 +226,8 @@ enum {
 	MULTILINE_STRINGS = 1 << 10,
 	LINE_COMMANDS	= 1 << 11,	// keywords only begin lines (Dockerfile)
 	PERCENTS		= 1 << 12,	// %NAME% (batch files)
-	REM_COMMENTS	= 1 << 13	// lines starting with "rem"
+	REM_COMMENTS	= 1 << 13,	// lines starting with "rem"
+	DASHED_WORDS	= 1 << 14	// end-if, call-with-current-continuation
 };
 
 
@@ -398,6 +422,94 @@ const char* const kTclWords
 	"for foreach global if incr lappend lindex list proc puts return set source "
 	"string switch unset upvar variable while";
 
+const char* const kDartWords
+	= "abstract as assert async await base break case catch class const continue "
+	"covariant default deferred do dynamic else enum export extends extension "
+	"external factory final finally for get hide if implements import in "
+	"interface is late library mixin new on operator part required rethrow "
+	"return sealed set show static super switch sync this throw try typedef var "
+	"void when while with yield";
+const char* const kDartTypes
+	= "bool double Duration Future int Iterable List Map Never Null num Object "
+	"Set Stream String";
+
+const char* const kJuliaWords
+	= "abstract baremodule begin break catch const continue do else elseif end "
+	"export finally for function global if import in isa let local macro module "
+	"mutable primitive quote return struct try type using where while";
+const char* const kJuliaTypes
+	= "Any Array Bool Char Complex Dict Float16 Float32 Float64 Int Int8 Int16 "
+	"Int32 Int64 Matrix Nothing Number Rational Set String Symbol Tuple UInt "
+	"UInt8 UInt16 UInt32 UInt64 Vector";
+
+const char* const kFortranWords
+	= "allocatable allocate and associate call case class close common contains "
+	"continue cycle data deallocate default dimension do else elseif end endif "
+	"enddo endprogram exit external format function go goto if implicit in "
+	"inout intent interface kind module namelist none not nullify only open or "
+	"parameter pointer print private program public read recursive result "
+	"return rewind save select stop subroutine target then to type use where "
+	"while write";
+const char* const kFortranTypes
+	= "character complex double integer logical precision real";
+
+const char* const kCobolWords
+	= "accept add address advancing after all and at author by call cancel close "
+	"compute continue copy data delete display divide division else end-add "
+	"end-call end-compute end-evaluate end-if end-multiply end-perform end-read "
+	"end-subtract end-write environment evaluate exit file file-control fd "
+	"from giving go goback identification if in input into invalid is key "
+	"linkage local-storage move multiply not occurs of open or organization "
+	"output perform procedure program-id read redefines section select "
+	"sequential set stop subtract then through times to until using value "
+	"varying when working-storage write";
+const char* const kCobolTypes
+	= "binary comp comp-1 comp-2 comp-3 packed-decimal pic picture usage";
+const char* const kCobolConstants
+	= "high-value high-values low-value low-values quote quotes space spaces "
+	"zero zeroes zeros";
+
+const char* const kPascalWords
+	= "and array as asm begin case class const constructor destructor div do "
+	"downto else end except exports file finalization finally for function goto "
+	"if implementation in inherited initialization inline interface is label "
+	"library mod not object of on operator or packed private procedure program "
+	"property protected public raise record repeat set shl shr then to try type "
+	"unit until uses var while with xor";
+const char* const kPascalTypes
+	= "boolean byte cardinal char double extended integer int64 longint "
+	"pointer real shortint single smallint string text word";
+
+const char* const kAdaWords
+	= "abort abs abstract accept access aliased all and array at begin body case "
+	"constant declare delay delta digits do else elsif end entry exception exit "
+	"for function generic goto if in interface is limited loop mod new not null "
+	"of or others out overriding package pragma private procedure protected "
+	"raise range record rem renames requeue return reverse select separate some "
+	"subtype synchronized tagged task terminate then type until use when while "
+	"with xor";
+const char* const kAdaTypes
+	= "boolean character duration float integer natural positive string "
+	"wide_string";
+
+const char* const kHaskellWords
+	= "as case class data default deriving do else family forall foreign hiding "
+	"if import in infix infixl infixr instance let module newtype of qualified "
+	"then type where";
+const char* const kHaskellTypes
+	= "Bool Char Double Either Float Int Integer IO Maybe Ordering String";
+
+const char* const kLispWords
+	= "and begin case cond declare defclass defconstant define define-syntax "
+	"defmacro defmethod defgeneric defpackage defparameter defstruct "
+	"deftype defun defvar do dolist dotimes flet function if in-package labels "
+	"lambda let let* letrec loop not or progn quote require return setf setq "
+	"unless when";
+
+const char* const kPrologWords
+	= "discontiguous dynamic ensure_loaded initialization is mod module not "
+	"rem table use_module";
+
 const char* const kPoWords = "msgctxt msgid msgid_plural msgstr";
 
 
@@ -481,6 +593,45 @@ LanguageFor(FileType type, Language& language)
 		case FILE_R:
 			language = Language{kRWords, "", "TRUE FALSE NULL NA Inf", "#",
 				NULL, NULL, NULL, "\"'", cLike};
+			return true;
+		case FILE_DART:
+			language = Language{kDartWords, kDartTypes, "true false null", "//",
+				NULL, "/*", "*/", "\"'",
+				cLike | CAPITAL_TYPES | DECORATORS | TRIPLE_QUOTES};
+			return true;
+		case FILE_JULIA:
+			language = Language{kJuliaWords, kJuliaTypes,
+				"true false nothing missing pi Inf NaN", "#", NULL, "#=", "=#",
+				"\"", cLike | DECORATORS | TRIPLE_QUOTES};
+			return true;
+		case FILE_FORTRAN:
+			language = Language{kFortranWords, kFortranTypes, "true false", "!",
+				NULL, NULL, NULL, "\"'", cLike | ANY_CASE};
+			return true;
+		case FILE_COBOL:
+			language = Language{kCobolWords, kCobolTypes, kCobolConstants, "*>",
+				NULL, NULL, NULL, "\"'", ANY_CASE | DASHED_WORDS};
+			return true;
+		case FILE_PASCAL:
+			language = Language{kPascalWords, kPascalTypes, "true false nil",
+				"//", NULL, "{", "}", "'", cLike | ANY_CASE, "(*", "*)"};
+			return true;
+		case FILE_ADA:
+			language = Language{kAdaWords, kAdaTypes, "true false", "--", NULL,
+				NULL, NULL, "\"", ANY_CASE};
+			return true;
+		case FILE_HASKELL:
+			language = Language{kHaskellWords, kHaskellTypes,
+				"True False Nothing", "--", NULL, "{-", "-}", "\"",
+				CAPITAL_TYPES};
+			return true;
+		case FILE_LISP:
+			language = Language{kLispWords, "", "t nil", ";", NULL, "#|", "|#",
+				"\"", ANY_CASE | DASHED_WORDS};
+			return true;
+		case FILE_PROLOG:
+			language = Language{kPrologWords, "", "true false fail", "%", NULL,
+				"/*", "*/", "\"'", CALLS};
 			return true;
 		case FILE_SHELL:
 		case FILE_RECIPE:
@@ -651,6 +802,14 @@ HighlightCode(Source& source, const Language& language, bool makefile)
 			i = end;
 			continue;
 		}
+		if (language.blockStart2 != NULL
+			&& source.Has(i, language.blockStart2)) {
+			size_t end = source.Past(i + strlen(language.blockStart2),
+				language.blockEnd2);
+			source.Paint(i, end, SYNTAX_COMMENT);
+			i = end;
+			continue;
+		}
 
 		bool comment = (language.lineComment != NULL
 				&& source.Has(i, language.lineComment))
@@ -814,7 +973,7 @@ HighlightCode(Source& source, const Language& language, bool makefile)
 			while (IsWord(source.At(end)))
 				end++;
 			// Shell and CMake names may hold dashes: apt-get is not "apt".
-			if ((flags & (DOLLARS | HERE_DOCUMENTS)) != 0) {
+			if ((flags & (DOLLARS | HERE_DOCUMENTS | DASHED_WORDS)) != 0) {
 				while (source.At(end) == '-' && IsWord(source.At(end + 1))) {
 					for (end++; IsWord(source.At(end)); end++)
 						;
@@ -1270,18 +1429,27 @@ HighlightMarkup(Source& source, bool html)
 }
 
 
-// The first row names the columns; quoted text and numbers stand out.
+// The columns of a CSV file take turns in these colors.
+const SyntaxKind kRainbow[] = {SYNTAX_KEYWORD, SYNTAX_STRING, SYNTAX_FUNCTION,
+	SYNTAX_VARIABLE, SYNTAX_TYPE, SYNTAX_TAG, SYNTAX_NUMBER, SYNTAX_KEY};
+
+
+// The first row names the columns; quoted text and numbers stand out. With
+// `rainbow`, every column has a color of its own instead.
 void
-HighlightTable(Source& source, const char* separators)
+HighlightTable(Source& source, const char* separators, bool rainbow)
 {
 	const std::string ends = std::string(separators) + "\n\r";
+	const size_t colors = sizeof(kRainbow) / sizeof(kRainbow[0]);
 	bool header = true;
+	size_t column = 0;
 	size_t i = 0;
 	while (i < source.length) {
 		char c = source.text[i];
 		bool atField = i == 0 || ends.find(source.text[i - 1]) != std::string::npos;
 		if (c == '\n') {
 			header = false;
+			column = 0;
 			i++;
 		} else if (c == '"' && atField) {
 			size_t end = i + 1;
@@ -1295,10 +1463,12 @@ HighlightTable(Source& source, const char* separators)
 				}
 				end++;
 			}
-			source.Paint(i, end, header ? SYNTAX_KEY : SYNTAX_STRING);
+			source.Paint(i, end, rainbow ? kRainbow[column % colors]
+				: header ? SYNTAX_KEY : SYNTAX_STRING);
 			i = end;
 		} else if (c != '\0' && strchr(separators, c) != NULL) {
 			source.Paint(i, i + 1, SYNTAX_COMMENT);
+			column++;
 			i++;
 		} else {
 			size_t end = i + 1;
@@ -1306,7 +1476,9 @@ HighlightTable(Source& source, const char* separators)
 				&& ends.find(source.text[end]) == std::string::npos) {
 				end++;
 			}
-			if (header)
+			if (rainbow)
+				source.Paint(i, end, kRainbow[column % colors]);
+			else if (header)
 				source.Paint(i, end, SYNTAX_KEY);
 			else if (IsDigit(c) || ((c == '-' || c == '+' || c == '.')
 					&& IsDigit(source.At(i + 1))))
@@ -1480,6 +1652,29 @@ CanHighlight(FileType type)
 }
 
 
+char
+TableSeparator(const char* text, size_t length)
+{
+	size_t tabs = 0;
+	size_t commas = 0;
+	size_t semicolons = 0;
+	bool quoted = false;
+	for (size_t i = 0; i < length && (quoted || text[i] != '\n'); i++) {
+		if (text[i] == '"')
+			quoted = !quoted;
+		else if (!quoted && text[i] == '\t')
+			tabs++;
+		else if (!quoted && text[i] == ',')
+			commas++;
+		else if (!quoted && text[i] == ';')
+			semicolons++;
+	}
+	if (tabs > commas && tabs > semicolons)
+		return '\t';
+	return semicolons > commas ? ';' : ',';
+}
+
+
 void
 Highlight(FileType type, const char* text, size_t length,
 	std::vector<uint8_t>& kinds)
@@ -1506,10 +1701,13 @@ Highlight(FileType type, const char* text, size_t length,
 			HighlightSettings(source, type == FILE_TOML);
 			break;
 		case FILE_CSV:
-			HighlightTable(source, ",;\t");
+		{
+			const char separator[2] = {TableSeparator(text, length), '\0'};
+			HighlightTable(source, separator, true);
 			break;
+		}
 		case FILE_CATKEYS:
-			HighlightTable(source, "\t");
+			HighlightTable(source, "\t", false);
 			break;
 		case FILE_PACKAGE_INFO:
 			HighlightPackageInfo(source);

@@ -15,7 +15,9 @@ class BFilePanel;
 class BMenu;
 class BMenuBar;
 class BMenuItem;
+class BMessageRunner;
 class BScrollView;
+class BStringView;
 class BTabView;
 class SidebarView;
 
@@ -41,6 +43,9 @@ private:
 			void				_TogglePane(bool editorPane);
 			void				_SetSidebarShown(bool show);
 			void				_UpdateViewControls();
+			void				_UpdateStatusBar();
+			void				_ScheduleStatusBar();
+			void				_ShowStatusBar(bool show);
 			void				_SaveCurrent();
 			void				_CheckDisk();
 			BMenu*				_BuildHelpMenu();
@@ -64,6 +69,11 @@ private:
 			BTabView*			fTabView;
 			BScrollView*		fSidebarScroll;
 			BMenuItem*			fSidebarItem;
+			BMenuItem*			fStatusItem;
+			BView*				fStatusPane;
+			bool				fStatusShown;
+			BStringView*		fStatusBar;
+			BMessageRunner*		fStatusRunner;
 			BMenuItem*			fHiddenItem;	// dot files in the sidebar
 			BMenuItem*			fWarnItem;		// before opening binary files
 			BMenuItem*			fSyntaxItem;	// code colors

@@ -11,6 +11,7 @@ Alt is Haiku's command key unless you changed it.
 | Quit | Alt+Q |
 | Undo, cut, copy, paste, select all | Alt+Z, Alt+X, Alt+C, Alt+V, Alt+A |
 | Show or hide the sidebar | Alt+0 |
+| Show or hide the status bar | View ▸ Status bar (no shortcut) |
 | Markdown: show or hide the editor, the preview | Alt+1, Alt+2 |
 
 ## Rich text only
