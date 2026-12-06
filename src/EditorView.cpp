@@ -1080,6 +1080,7 @@ EditorView::EditorView(const entry_ref& ref, bool paged)
 	fRef(ref),
 	fType(FileIcons::TypeOf(ref)),
 	fText(NULL),
+	fWrapBar(NULL),
 	fTextScroll(NULL),
 	fGutter(NULL),
 	fRich(NULL),
@@ -1088,6 +1089,7 @@ EditorView::EditorView(const entry_ref& ref, bool paged)
 	fMode(VIEW_EDITOR),
 	fPaged(NULL),
 	fReadOnly(false),
+	fWordWrap(true),
 	fUnloaded(false),
 	fSyntaxOn(false),
 	fUnloadedLine(0),
@@ -1119,18 +1121,24 @@ EditorView::EditorView(const entry_ref& ref, bool paged)
 	fText->SetFontAndColor(be_fixed_font);
 	fText->SetFileType(fType);
 
-	fTextScroll = new BScrollView("editor scroll", fText,
-		B_WILL_DRAW | B_FRAME_EVENTS, true, true, B_FANCY_BORDER);
-	// Shown only without word wrap.
-	fTextScroll->ScrollBar(B_HORIZONTAL)->Hide();
 
 	// The text with its line numbers on the left.
 	fGutter = new LineNumberView(fText);
 	fText->SetGutter(fGutter);
+	fTextScroll = new BScrollView("editor scroll", fText, B_WILL_DRAW | B_FRAME_EVENTS, false,
+		true, B_FANCY_BORDER);
+
+	// A bar below the text for lines that run on: it only takes room without word wrap.
+	fWrapBar = new BScrollBar("editor hscroll", fText, 0, 0, B_HORIZONTAL);
+	fWrapBar->Hide();
+	BView* column = new BView("editor column", 0);
+	BLayoutBuilder::Group<>(column, B_VERTICAL, 0)
+		.Add(fTextScroll)
+		.Add(fWrapBar);
 	BView* editorPane = new BView("editor pane", 0);
 	BLayoutBuilder::Group<>(editorPane, B_HORIZONTAL, 0)
 		.Add(fGutter)
-		.Add(fTextScroll);
+		.Add(column);
 
 	if (fType == FILE_MARKDOWN) {
 		fPreview = new MarkdownView("preview");
@@ -1431,13 +1439,14 @@ EditorView::SetWordWrap(bool wrap)
 {
 	if (fText == NULL)
 		return;
+	if (wrap == fWordWrap)
+		return;
+	fWordWrap = wrap;
 	fText->SetWordWrap(wrap);
-	BScrollBar* bar = fTextScroll->ScrollBar(B_HORIZONTAL);
-	if (wrap && !bar->IsHidden())
-		bar->Hide();
-	else if (!wrap && bar->IsHidden())
-		bar->Show();
-	fText->ScrollTo(0, fText->Bounds().top);
+	if (wrap && !fWrapBar->IsHidden())
+		fWrapBar->Hide();
+	else if (!wrap && fWrapBar->IsHidden())
+		fWrapBar->Show();
 	fText->Invalidate();
 	if (fGutter != NULL)
 		fGutter->Invalidate();

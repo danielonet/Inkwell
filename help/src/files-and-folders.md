@@ -114,7 +114,7 @@ shows a CSV file. A tab is always 4 characters wide.
   front, are never taken out; if nothing else can go, Inkwell says so once.
   Rich text tabs stay in memory.
 
-![Many tabs: arrows at the ends of the tab row, and gray names for tabs that are out of memory](images/many-tabs.png)
+![Many tabs: arrows at the ends of the tab row](images/many-tabs.png)
 
 ## Big files
 

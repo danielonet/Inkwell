@@ -22,6 +22,7 @@
 #include "Tidy.h"
 
 class BMessageRunner;
+class BScrollBar;
 class BScrollView;
 class BSplitView;
 class LineNumberView;
@@ -284,6 +285,7 @@ private:
 			entry_ref			fRef;
 			FileType			fType;
 			EditorText*			fText;			// NULL for rich text
+			BScrollBar*			fWrapBar;		// shown without word wrap
 			BScrollView*		fTextScroll;
 			LineNumberView*		fGutter;		// NULL for rich text
 			RichTextView*		fRich;			// NULL for other files
@@ -292,6 +294,7 @@ private:
 			ViewMode			fMode;
 			PagedView*			fPaged;			// NULL unless the file is too big to load
 			bool				fReadOnly;
+			bool				fWordWrap;
 			bool				fUnloaded;
 			bool				fSyntaxOn;
 			int32				fUnloadedLine;
