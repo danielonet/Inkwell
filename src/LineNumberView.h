@@ -6,6 +6,7 @@
 #define LINE_NUMBER_VIEW_H
 
 
+#include <Font.h>
 #include <View.h>
 
 #include "Theme.h"
@@ -23,6 +24,8 @@ public:
 			void				ApplyTheme(const Theme& theme);
 	/*! Call when the text, its scrolling or its size changed. */
 			void				Refresh();
+	/*! The font of the text; the numbers follow its size. */
+			void				SetTextFont(const BFont& font);
 
 private:
 			void				_UpdateWidth();
@@ -32,6 +35,7 @@ private:
 			rgb_color			fBackground;
 			rgb_color			fNumber;
 			int32				fDigits;
+			BFont				fFont;
 };
 
 

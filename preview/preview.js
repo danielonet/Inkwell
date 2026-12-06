@@ -126,8 +126,8 @@ function addCopyButton(code) {
 	wrapper.appendChild(button);
 }
 
-// colors: "background text link quote panel line dark"
-window.inkwellUpdate = function (html, base, colors) {
+// colors: "background text link quote panel line dark"; zoom: percent
+window.inkwellUpdate = function (html, base, colors, zoom) {
 	var mine = ++generation;
 	var c = colors.split(' ');
 	var root = document.documentElement;
@@ -140,6 +140,7 @@ window.inkwellUpdate = function (html, base, colors) {
 			configureMermaid();
 	}
 	root.className = dark ? 'dark' : '';
+	document.body.style.zoom = String((parseInt(zoom, 10) || 100) / 100);
 
 	// Parse into an inert document so pictures load only once, from the
 	// right folder.

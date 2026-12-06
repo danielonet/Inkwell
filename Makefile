@@ -10,12 +10,16 @@ SRCS = \
 	src/MainWindow.cpp \
 	src/SidebarView.cpp \
 	src/SplashWindow.cpp \
+	src/BarIcons.cpp \
+	src/PrintText.cpp \
 	src/DocumentInfoWindow.cpp \
 	src/GoToLineWindow.cpp \
+	src/EditBar.cpp \
 	src/EditorView.cpp \
 	src/FileActions.cpp \
 	src/FileIcons.cpp \
 	src/FileType.cpp \
+	src/FindWindow.cpp \
 	src/FormatBar.cpp \
 	src/HelpFiles.cpp \
 	src/HelpTopics.cpp \
@@ -34,6 +38,7 @@ SRCS = \
 	src/SpellService.cpp \
 	src/TabBudget.cpp \
 	src/TextFacts.cpp \
+	src/TextSearch.cpp \
 	src/Theme.cpp \
 	src/Tidy.cpp \
 	src/UnsupportedWindow.cpp \
