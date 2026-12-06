@@ -8,6 +8,7 @@
 
 #include <string.h>
 
+#include <algorithm>
 #include <functional>
 #include <string>
 
@@ -1057,6 +1058,18 @@ bool
 EditorView::HasProblems() const
 {
 	return fText != NULL && fText->HasProblems();
+}
+
+
+int32
+EditorView::LineCount() const
+{
+	if (fText == NULL)
+		return -1;
+	std::string text = _Text();
+	// A last line without a line break counts too.
+	bool open = !text.empty() && text[text.size() - 1] != '\n';
+	return static_cast<int32>(std::count(text.begin(), text.end(), '\n')) + (open ? 1 : 0);
 }
 
 

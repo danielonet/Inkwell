@@ -3,7 +3,7 @@
 Inkwell follows the
 [Haiku coding guidelines](https://www.haiku-os.org/development/coding-guidelines).
 This page lists the rules that matter most here, and where Inkwell differs.
-It covers the C++ in `src/` and `tests/`, not `preview/` or `third_party/`.
+It covers the C++ in `src/`, `tests/` and `tools/`, not `preview/` or `third_party/`.
 
 `make -C tests test` checks part of this (`tests/check_style.py`, and
 `-Wold-style-cast` for the portable sources). The rest is checked in review.
@@ -58,7 +58,7 @@ sides of a comparison (`a`, `b`).
 
 | Rule | Inkwell | Why |
 |---|---|---|
-| Haiku types and `BString` | `FileType`, `Highlight`, `MarkdownHtml`, `Rtf`, `RtfHtml`, `Spell` and `Tidy` use `std::string`, `std::vector`, `int`, `size_t` and `uint32_t`, and include no Haiku headers | They are tested on any computer |
+| Haiku types and `BString` | `FileType`, `HelpTopics`, `Highlight`, `Manual`, `MarkdownHtml`, `Rtf`, `RtfHtml`, `Spell` and `Tidy` use `std::string`, `std::vector`, `int`, `size_t` and `uint32_t`, and include no Haiku headers | They are tested on any computer |
 | `AutoLocker` | `BAutolock` | `AutoLocker` is a private header |
 | `BObjectList` | `std::vector` and other standard containers are fine | Shared with the portable code |
 | Methods defined outside the class | A class private to one `.cpp` file may define them inside | They are read together |

@@ -45,7 +45,8 @@
 | 🚧 **Binary files** | Pictures, programs and other non-text files bring up a warning; opened anyway, they are read-only. |
 | ✅ **Spell checking** | Red squiggles, suggestions on right-click and a personal dictionary. |
 | 🎨 **Themes** | System colors, Light, Dark, Sepia, Sepia dark and Dracula. |
-| 👋 **Welcome window** | Version and credits at startup. Tick *Don't show this at startup* to skip it; File ▸ About Inkwell brings it back. |
+| ❓ **Help** | An illustrated, searchable manual with a page for each file type, opened in your browser from the Help menu; links for bugs and requests; a Document information window to paste into a report. |
+| 👋 **Welcome window** | Version and credits at startup. Tick *Don't show this at startup* to skip it; Help ▸ About Inkwell brings it back. |
 
 ## Quick start
 
@@ -187,6 +188,14 @@ Choose one under View ▸ Theme. Themes apply to the editor, the preview and the
 sidebar, not to the menus, tabs or window frames. Your choice is saved in
 `~/config/settings/Inkwell_settings`.
 
+## User manual
+
+**Help ▸ User manual…** opens it; **Help ▸ Help for … files…** opens the page
+for the file in front. `make` builds it into `help/en/` (`make -C help` builds
+only the manual). The texts are in `help/src/`; the file type pages also get
+their names, icons and abilities from the code, and the tests fail if a type
+has no text, a link leads nowhere or a picture has no description.
+
 ## Dictionaries
 
 English (en_US) is bundled. Dictionaries are standard Hunspell pairs
@@ -206,7 +215,7 @@ Ispell and WordNet notices) is in
 ### Tests
 
 The Markdown conversion, the RTF reader/writer, the spell checker, file type
-detection, syntax colors and the layout commands have no Haiku dependencies and can be tested
+detection, syntax colors, the layout commands and the manual generator have no Haiku dependencies and can be tested
 anywhere. The first command also checks the [coding standards](doc/coding-standards.md)
 and needs Python 3. The second measures how much of that code the tests run, with
 `gcov`. GitHub Actions runs both on every pull request.
@@ -220,14 +229,15 @@ make -C tests coverage
 
 | Path | Contents |
 |---|---|
-| `src/` | C++ sources (Interface Kit, Locale Kit); `FileType.*`, `Highlight.*`, `MarkdownHtml.*`, `Rtf*`, `Spell.*` and `Tidy.*` are pure C++ |
+| `src/` | C++ sources (Interface Kit, Locale Kit); `FileType.*`, `Highlight.*`, `HelpTopics.*`, `Manual.*`, `MarkdownHtml.*`, `Rtf*`, `Spell.*` and `Tidy.*` are pure C++ |
 | `preview/` | The web pages: Markdown preview (with bundled mermaid and highlight.js) and rich text editor |
 | `third_party/` | md4c, the Markdown parser |
 | `tests/` | Unit tests for the pure C++ parts |
 | `doc/` | Installation, build and usage guide |
 | `dictionaries/` | Bundled en_US Hunspell dictionary and its license |
+| `help/` | The user manual: texts in `src/`, pictures in `images/` |
 | `samples/` | Files for checking the app by hand |
-| `tools/` | Helper scripts, such as copying the samples to a Haiku machine |
+| `tools/` | The manual generator, and helper scripts such as copying the samples to a Haiku machine |
 | `artwork/` | Painted icon PNGs, the welcome picture `splash.jpg`, and `make_icon.py`, which generates the vector (HVIF) app icon |
 | `packaging/` | Draft HaikuPorts recipe |
 | `locales/` | Translation catalogs (`.catkeys`), added later |
