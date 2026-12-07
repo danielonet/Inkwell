@@ -24,10 +24,11 @@ LineNumberView::LineNumberView(BTextView* text)
 	fText(text),
 	fBackground(ui_color(B_PANEL_BACKGROUND_COLOR)),
 	fNumber(ui_color(B_PANEL_TEXT_COLOR)),
-	fDigits(0)
+	fDigits(0),
+	fFont(*be_fixed_font)
 {
 	SetViewColor(B_TRANSPARENT_COLOR);
-	SetFont(be_fixed_font);
+	SetFont(&fFont);
 	_UpdateWidth();
 }
 
@@ -38,6 +39,16 @@ LineNumberView::ApplyTheme(const Theme& theme)
 	fBackground = Blend(theme.background, theme.text, 0.06f);
 	fNumber = Blend(theme.background, theme.text, 0.55f);
 	Invalidate();
+}
+
+
+void
+LineNumberView::SetTextFont(const BFont& font)
+{
+	fFont = font;
+	SetFont(&fFont);
+	fDigits = 0;		// the width is figured again
+	Refresh();
 }
 
 
@@ -68,7 +79,7 @@ LineNumberView::_UpdateWidth()
 		return;
 
 	fDigits = count;
-	float width = ceilf(be_fixed_font->StringWidth("0") * count) + 2 * kPadding;
+	float width = ceilf(fFont.StringWidth("0") * count) + 2 * kPadding;
 	SetExplicitMinSize(BSize(width, 0));
 	SetExplicitMaxSize(BSize(width, B_SIZE_UNLIMITED));
 	SetExplicitPreferredSize(BSize(width, B_SIZE_UNSET));
@@ -89,7 +100,7 @@ LineNumberView::Draw(BRect updateRect)
 		return;
 
 	font_height height;
-	be_fixed_font->GetHeight(&height);
+	fFont.GetHeight(&height);
 	float ascent = ceilf(height.ascent);
 
 	// The first line in view, and the number of the paragraph it belongs to.
@@ -103,7 +114,7 @@ LineNumberView::Draw(BRect updateRect)
 			number++;
 	}
 
-	SetFont(be_fixed_font);
+	SetFont(&fFont);
 	SetHighColor(fNumber);
 	SetLowColor(fBackground);
 	float right = Bounds().right - kPadding;
@@ -121,6 +132,6 @@ LineNumberView::Draw(BRect updateRect)
 
 		char label[16];
 		snprintf(label, sizeof(label), "%d", static_cast<int>(number));
-		DrawString(label, BPoint(right - be_fixed_font->StringWidth(label), top.y + ascent));
+		DrawString(label, BPoint(right - fFont.StringWidth(label), top.y + ascent));
 	}
 }

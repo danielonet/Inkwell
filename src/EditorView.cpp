@@ -6,6 +6,7 @@
 
 #include "EditorView.h"
 
+#include <math.h>
 #include <string.h>
 
 #include <algorithm>
@@ -20,6 +21,8 @@
 #include <MessageRunner.h>
 #include <Path.h>
 #include <PopUpMenu.h>
+#include <Region.h>
+#include <ScrollBar.h>
 #include <ScrollView.h>
 #include <SplitView.h>
 #include <Window.h>
@@ -32,6 +35,7 @@
 #include "RichTextView.h"
 #include "SpellService.h"
 #include "TabBudget.h"
+#include "TextSearch.h"
 
 #undef B_TRANSLATION_CONTEXT
 #define B_TRANSLATION_CONTEXT "EditorView"
@@ -73,8 +77,13 @@ EditorText::EditorText(const char* name)
 	fHighlightPending(false),
 	fPaintPending(false),
 	fCanSwap(false),
+	fSwapIsRedo(false),
 	fRewriting(false),
-	fGutter(NULL)
+	fGutter(NULL),
+	fFont(*be_fixed_font),
+	fZoom(100),
+	fShowSpaces(false),
+	fShowBreaks(false)
 {
 	Theme theme = ThemeAt(THEME_SYSTEM);
 	for (int32 i = 0; i < SYNTAX_COUNT; i++)
@@ -103,8 +112,38 @@ EditorText::SetModified(bool modified)
 int32
 EditorText::TabColumns() const
 {
-	float width = be_fixed_font->StringWidth("m");
+	float width = fFont.StringWidth("m");
 	return width > 0 ? static_cast<int32>(TabWidth() / width + 0.5f) : 0;
+}
+
+
+void
+EditorText::SetZoom(int percent)
+{
+	if (percent == fZoom)
+		return;
+	fZoom = percent;
+	fFont = *be_fixed_font;
+	fFont.SetSize(be_fixed_font->Size() * static_cast<float>(percent) / 100.0f);
+	SetFontAndColor(&fFont, B_FONT_ALL, &fTextColor);
+	SetTabWidth(kTabColumns * fFont.StringWidth("m"));
+	// The font went into every run, and with it the colors.
+	if (fSyntax != FILE_UNKNOWN)
+		_Recolor();
+	if (fGutter != NULL)
+		fGutter->SetTextFont(fFont);
+	Invalidate();
+}
+
+
+void
+EditorText::SetInvisibles(bool tabsAndSpaces, bool lineBreaks)
+{
+	if (tabsAndSpaces == fShowSpaces && lineBreaks == fShowBreaks)
+		return;
+	fShowSpaces = tabsAndSpaces;
+	fShowBreaks = lineBreaks;
+	Invalidate();
 }
 
 
@@ -134,8 +173,8 @@ EditorText::ApplyTheme(const Theme& theme)
 	SetViewColor(theme.background);
 	SetLowColor(theme.background);
 	// The style new text gets (and all of it, in a view without styles).
-	SetFontAndColor(be_fixed_font, B_FONT_ALL, &fTextColor);
-	SetTabWidth(kTabColumns * be_fixed_font->StringWidth("m"));
+	SetFontAndColor(&fFont, B_FONT_ALL, &fTextColor);
+	SetTabWidth(kTabColumns * fFont.StringWidth("m"));
 	if (fSyntax != FILE_UNKNOWN)
 		_Recolor();
 	Invalidate();
@@ -381,7 +420,7 @@ EditorText::_Paint()
 		if (i > from && fWanted[i] == fWanted[i - 1])
 			continue;
 		runs->runs[run].offset = i - from;
-		runs->runs[run].font = *be_fixed_font;
+		runs->runs[run].font = fFont;
 		runs->runs[run].color = fWanted[i] == SYNTAX_TEXT
 			? fTextColor : fSyntaxColors[fWanted[i]];
 		run++;
@@ -452,10 +491,22 @@ EditorText::Rewrite(const std::string& result)
 	_Replace(result);
 	fOtherText.swap(before);
 	fCanSwap = true;
+	fSwapIsRedo = false;
 }
 
 
 // The user's own edits end the chance to take a rewrite back.
+bool
+EditorText::UndoAvailable(bool* isRedo) const
+{
+	if (fCanSwap) {
+		*isRedo = fSwapIsRedo;
+		return true;
+	}
+	return UndoState(isRedo) != B_UNDO_UNAVAILABLE;
+}
+
+
 void
 EditorText::_ForgetRewrite()
 {
@@ -521,6 +572,77 @@ EditorText::_Replace(const std::string& result)
 	}
 	Select(static_cast<int32>(cursor), static_cast<int32>(cursor));
 	ScrollTo(scrolled);
+}
+
+
+// #pragma mark - EditorText: finding
+
+
+bool
+EditorText::FindText(const std::string& needle, bool forward, bool matchCase, bool* wrapped)
+{
+	std::string text(Text(), static_cast<size_t>(TextLength()));
+	int32 start;
+	int32 end;
+	GetSelection(&start, &end);
+	size_t at = textsearch::Find(text, needle, static_cast<size_t>(forward ? end : start),
+		forward, matchCase, true, wrapped);
+	if (at == textsearch::kNotFound)
+		return false;
+
+	Select(static_cast<int32>(at), static_cast<int32>(at + needle.size()));
+	ScrollToSelection();
+	// An inactive window does not redraw the old and the new selection by itself.
+	Invalidate();
+	return true;
+}
+
+
+bool
+EditorText::ReplaceSelection(const std::string& needle, const std::string& replacement,
+	bool matchCase)
+{
+	if (!IsEditable() || needle.empty())
+		return false;
+	int32 start;
+	int32 end;
+	GetSelection(&start, &end);
+	if (end - start != static_cast<int32>(needle.size()))
+		return false;
+	std::string selected(Text() + start, static_cast<size_t>(end - start));
+	if (textsearch::Find(selected, needle, 0, true, matchCase, false, NULL) != 0)
+		return false;
+
+	// By offset: after Delete() of a selection, Insert() cannot be relied on to continue at the
+	// same place.
+	Delete(start, end);
+	Insert(start, replacement.data(), static_cast<int32>(replacement.size()));
+	Select(start + static_cast<int32>(replacement.size()),
+		start + static_cast<int32>(replacement.size()));
+	return true;
+}
+
+
+int32
+EditorText::ReplaceAll(const std::string& needle, const std::string& replacement, bool matchCase)
+{
+	if (!IsEditable())
+		return 0;
+	std::string text(Text(), static_cast<size_t>(TextLength()));
+	std::vector<size_t> starts = textsearch::FindAll(text, needle, matchCase);
+	if (starts.empty())
+		return 0;
+
+	std::string result;
+	size_t from = 0;
+	for (size_t i = 0; i < starts.size(); i++) {
+		result.append(text, from, starts[i] - from);
+		result += replacement;
+		from = starts[i] + needle.size();
+	}
+	result.append(text, from, std::string::npos);
+	Rewrite(result);
+	return static_cast<int32>(starts.size());
 }
 
 
@@ -622,6 +744,82 @@ EditorText::Draw(BRect updateRect)
 		_DrawSquiggle(static_cast<int32>(fProblems[i].begin), static_cast<int32>(fProblems[i].end),
 			updateRect);
 	}
+	if (fShowSpaces || fShowBreaks)
+		_DrawInvisibles(updateRect);
+	_DrawInactiveSelection(updateRect);
+}
+
+
+// A search finds from a window beside this one, which does not draw the selection by itself.
+void
+EditorText::_DrawInactiveSelection(BRect updateRect)
+{
+	int32 start;
+	int32 end;
+	GetSelection(&start, &end);
+	if (end <= start || (Window() != NULL && Window()->IsActive()))
+		return;
+
+	BRegion region;
+	GetTextRegion(start, end, &region);
+	BRegion visible(updateRect);
+	region.IntersectWith(&visible);
+	PushState();
+	SetDrawingMode(B_OP_ALPHA);
+	SetBlendingMode(B_CONSTANT_ALPHA, B_ALPHA_OVERLAY);
+	rgb_color color = fTextColor;
+	color.alpha = 110;
+	SetHighColor(color);
+	FillRegion(&region);
+	PopState();
+}
+
+
+// Small marks in a faint color over the tabs, spaces and line breaks that can be seen.
+void
+EditorText::_DrawInvisibles(BRect updateRect)
+{
+	int32 length = TextLength();
+	if (length == 0)
+		return;
+	int32 first = OffsetAt(BPoint(0, updateRect.top));
+	int32 last = OffsetAt(BPoint(Bounds().right, updateRect.bottom));
+	if (last < first || last >= length)
+		last = length - 1;
+
+	const char* text = Text();
+	PushState();
+	SetFont(&fFont);
+	SetDrawingMode(B_OP_OVER);
+	SetHighColor(mix_color(fTextColor, ViewColor(), 140));
+	for (int32 i = first; i <= last; i++) {
+		char c = text[i];
+		bool space = c == ' ' || c == '\t';
+		bool lineBreak = c == '\n' || c == '\r';
+		if ((!space || !fShowSpaces) && (!lineBreak || !fShowBreaks))
+			continue;
+
+		float height;
+		BPoint at = PointAt(i, &height);
+		BPoint next = PointAt(i + 1);
+		// A mark at the end of a wrapped line has no room measured by the next character.
+		float width = next.y == at.y && next.x > at.x ? next.x - at.x : fFont.StringWidth("m");
+		const char* mark = c == '\t' ? "\xE2\x86\x92" : c == ' ' ? "\xC2\xB7"
+			: c == '\n' ? "\xC2\xB6" : "\xE2\x86\x90";
+		_DrawMark(mark, BPoint(at.x, at.y), width);
+	}
+	PopState();
+}
+
+
+void
+EditorText::_DrawMark(const char* mark, BPoint at, float width)
+{
+	font_height metrics;
+	fFont.GetHeight(&metrics);
+	float markWidth = fFont.StringWidth(mark);
+	float x = at.x + (width > markWidth ? (width - markWidth) / 2 : 0);
+	DrawString(mark, BPoint(floorf(x), at.y + ceilf(metrics.ascent)));
 }
 
 
@@ -789,6 +987,7 @@ EditorText::MessageReceived(BMessage* message)
 				std::string current(Text(), static_cast<size_t>(TextLength()));
 				_Replace(fOtherText);
 				fOtherText.swap(current);
+				fSwapIsRedo = !fSwapIsRedo;
 			} else
 				BTextView::MessageReceived(message);
 			break;
@@ -881,6 +1080,7 @@ EditorView::EditorView(const entry_ref& ref, bool paged)
 	fRef(ref),
 	fType(FileIcons::TypeOf(ref)),
 	fText(NULL),
+	fWrapBar(NULL),
 	fTextScroll(NULL),
 	fGutter(NULL),
 	fRich(NULL),
@@ -889,6 +1089,7 @@ EditorView::EditorView(const entry_ref& ref, bool paged)
 	fMode(VIEW_EDITOR),
 	fPaged(NULL),
 	fReadOnly(false),
+	fWordWrap(true),
 	fUnloaded(false),
 	fSyntaxOn(false),
 	fUnloadedLine(0),
@@ -920,16 +1121,24 @@ EditorView::EditorView(const entry_ref& ref, bool paged)
 	fText->SetFontAndColor(be_fixed_font);
 	fText->SetFileType(fType);
 
-	fTextScroll = new BScrollView("editor scroll", fText,
-		B_WILL_DRAW | B_FRAME_EVENTS, false, true, B_FANCY_BORDER);
 
 	// The text with its line numbers on the left.
 	fGutter = new LineNumberView(fText);
 	fText->SetGutter(fGutter);
+	fTextScroll = new BScrollView("editor scroll", fText, B_WILL_DRAW | B_FRAME_EVENTS, false,
+		true, B_FANCY_BORDER);
+
+	// A bar below the text for lines that run on: it only takes room without word wrap.
+	fWrapBar = new BScrollBar("editor hscroll", fText, 0, 0, B_HORIZONTAL);
+	fWrapBar->Hide();
+	BView* column = new BView("editor column", 0);
+	BLayoutBuilder::Group<>(column, B_VERTICAL, 0)
+		.Add(fTextScroll)
+		.Add(fWrapBar);
 	BView* editorPane = new BView("editor pane", 0);
 	BLayoutBuilder::Group<>(editorPane, B_HORIZONTAL, 0)
 		.Add(fGutter)
-		.Add(fTextScroll);
+		.Add(column);
 
 	if (fType == FILE_MARKDOWN) {
 		fPreview = new MarkdownView("preview");
@@ -1172,6 +1381,116 @@ EditorView::HasProblems() const
 
 
 void
+EditorView::SetZoom(int percent)
+{
+	if (fText != NULL)
+		fText->SetZoom(percent);
+	if (fPreview != NULL)
+		fPreview->SetZoom(percent);
+}
+
+
+void
+EditorView::SetInvisibles(bool tabsAndSpaces, bool lineBreaks)
+{
+	if (fText != NULL)
+		fText->SetInvisibles(tabsAndSpaces, lineBreaks);
+}
+
+
+bool
+EditorView::FindText(const std::string& needle, bool forward, bool matchCase, bool* wrapped)
+{
+	if (fText == NULL || needle.empty())
+		return false;
+	return fText->FindText(needle, forward, matchCase, wrapped);
+}
+
+
+bool
+EditorView::ReplaceSelection(const std::string& needle, const std::string& replacement,
+	bool matchCase)
+{
+	return fText != NULL && fText->ReplaceSelection(needle, replacement, matchCase);
+}
+
+
+int32
+EditorView::ReplaceAll(const std::string& needle, const std::string& replacement, bool matchCase)
+{
+	return fText != NULL ? fText->ReplaceAll(needle, replacement, matchCase) : 0;
+}
+
+
+std::string
+EditorView::SelectedText() const
+{
+	if (fText == NULL)
+		return std::string();
+	int32 start;
+	int32 end;
+	fText->GetSelection(&start, &end);
+	return std::string(fText->Text() + start, static_cast<size_t>(end - start));
+}
+
+
+void
+EditorView::SetWordWrap(bool wrap)
+{
+	if (fText == NULL)
+		return;
+	if (wrap == fWordWrap)
+		return;
+	fWordWrap = wrap;
+	fText->SetWordWrap(wrap);
+	if (wrap && !fWrapBar->IsHidden())
+		fWrapBar->Hide();
+	else if (!wrap && fWrapBar->IsHidden())
+		fWrapBar->Show();
+	fText->Invalidate();
+	if (fGutter != NULL)
+		fGutter->Invalidate();
+}
+
+
+std::string
+EditorView::PlainText() const
+{
+	return fText != NULL ? _Text() : std::string();
+}
+
+
+bool
+EditorView::UndoState(bool* isRedo) const
+{
+	*isRedo = false;
+	if (fText == NULL)
+		return false;
+	return fText->UndoAvailable(isRedo);
+}
+
+
+bool
+EditorView::HasSelection() const
+{
+	if (fText == NULL)
+		return false;
+	int32 start;
+	int32 end;
+	fText->GetSelection(&start, &end);
+	return end > start;
+}
+
+
+void
+EditorView::DeleteSelection()
+{
+	if (fText != NULL && fText->IsEditable() && HasSelection())
+		fText->Delete();
+}
+
+
+void
 EditorView::GoToLine(int32 line)
 {
 	if (fPaged != NULL) {
@@ -1322,6 +1641,21 @@ EditorView::SetReadOnly()
 status_t
 EditorView::Save()
 {
+	return _WriteTo(fRef, true);
+}
+
+
+status_t
+EditorView::SaveCopy(const entry_ref& target)
+{
+	return _WriteTo(target, false);
+}
+
+
+// Writes the text to `ref`. The document counts as saved only when that is its own file.
+status_t
+EditorView::_WriteTo(const entry_ref& ref, bool isOwnFile)
+{
 	if (fReadOnly)
 		return B_READ_ONLY;
 
@@ -1337,7 +1671,7 @@ EditorView::Save()
 	const char* data = fRich != NULL ? rich.data() : fText->Text();
 	size_t length = fRich != NULL ? rich.size() : static_cast<size_t>(fText->TextLength());
 
-	BFile file(&fRef, B_WRITE_ONLY | B_CREATE_FILE);
+	BFile file(&ref, B_WRITE_ONLY | B_CREATE_FILE);
 	status_t status = file.InitCheck();
 	if (status != B_OK)
 		return status;
@@ -1361,6 +1695,8 @@ EditorView::Save()
 	status = file.SetSize(length);
 	if (status != B_OK)
 		return status;
+	if (!isOwnFile)
+		return B_OK;
 	fDiskHash = std::hash<std::string>()(std::string(data, length));
 
 	if (fRich != NULL)

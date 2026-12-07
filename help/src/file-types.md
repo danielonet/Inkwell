@@ -12,7 +12,7 @@ colors, in a viewer, and files of 20 MB or more only after a warning.
 
 **Supported:** Writing with word wrap; spelling.
 
-**Not supported:** Search and replace, other encodings than UTF-8.
+**Not supported:** Other encodings than UTF-8.
 
 **Sample:** none comes with Inkwell.
 

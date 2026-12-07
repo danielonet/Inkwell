@@ -8,6 +8,17 @@ a selection, in the folder of the current tab. The type of the file follows its 
 so name it `notes.md` for Markdown or `main.py` for Python. If the file already
 exists, it is opened and left as it is. The new file shows up in the sidebar.
 
+**File ▸ Save as…** (Alt+Shift+S) writes the text of the current tab, with its unsaved
+changes, to a file you name, and shows that file in the tab. The old file stays as it was
+on the disk. If the new file is open in another tab, close that tab first. It is not
+offered for read-only files, which includes big files.
+
+**File ▸ Save all** (Alt+Option+S) saves every tab with unsaved changes. **File ▸ Revert to
+saved** loads the tab's file from the disk again and drops unsaved changes, after asking.
+
+**File ▸ Open recent** lists the last 10 files you opened, newest first; **Clear list** empties
+it. Files that are gone are left out.
+
 **File ▸ Rename file…** renames the file of the current tab. A file with unsaved
 changes must be saved first. Its tab is opened again under the new name, which also
 changes how it is shown if the ending changed. Inkwell never replaces another file:
@@ -82,7 +93,10 @@ shows a CSV file. A tab is always 4 characters wide.
 ## Tabs
 
 - Close a tab with its ×, a middle click, or Alt+W. Inkwell asks before closing
-  unsaved changes.
+  unsaved changes. **File ▸ Close all tabs** (Alt+Shift+W) closes them all; saying
+  Cancel to a question stops it.
+- The **Window** menu lists the open files, with **Next tab** and **Previous tab**
+  (Alt+Page Down, Alt+Page Up).
 - A file is only open once. Opening it again, also through a link, shows its tab.
 - Rest the pointer on a tab for two seconds to see the file's full path in a bubble.
 - If another program changes an open file, selecting its tab or returning to the
@@ -100,7 +114,7 @@ shows a CSV file. A tab is always 4 characters wide.
   front, are never taken out; if nothing else can go, Inkwell says so once.
   Rich text tabs stay in memory.
 
-![Many tabs: arrows at the ends of the tab row, and gray names for tabs that are out of memory](images/many-tabs.png)
+![Many tabs: arrows at the ends of the tab row](images/many-tabs.png)
 
 ## Big files
 

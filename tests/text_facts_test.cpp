@@ -93,6 +93,15 @@ main()
 	Check(FormatSize(3 * 1024 * 1024) == "3.0 MB", "size in megabytes");
 	Check(FormatSize(5ULL * 1024 * 1024 * 1024) == "5.0 GB", "size in gigabytes");
 
+	Check(NextZoom(100, true) == 110, "zoom in from 100");
+	Check(NextZoom(100, false) == 90, "zoom out from 100");
+	Check(NextZoom(105, true) == 110, "zoom in from between steps");
+	Check(NextZoom(105, false) == 100, "zoom out from between steps");
+	Check(NextZoom(400, true) == 400, "zoom in stops at 400");
+	Check(NextZoom(50, false) == 50, "zoom out stops at 50");
+	Check(NextZoom(10, true) == 50, "zoom in from far below");
+	Check(NextZoom(1000, false) == 400, "zoom out from far above");
+
 	Check(DecodePercent("") == "", "decode empty");
 	Check(DecodePercent("plain") == "plain", "decode plain");
 	Check(DecodePercent("a%20b%0Ac") == "a b\nc", "decode space and newline");

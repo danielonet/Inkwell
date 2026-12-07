@@ -20,6 +20,8 @@
 #include <PopUpMenu.h>
 #include <Window.h>
 
+#include "BarIcons.h"
+
 #undef B_TRANSLATION_CONTEXT
 #define B_TRANSLATION_CONTEXT "FormatBar"
 
@@ -787,41 +789,16 @@ FormatBar::_DrawIcon(int32 item, BRect frame, rgb_color ink)
 
 		case kUndo:
 		case kRedo:
+		case kCut:
+		case kCopy:
+		case kPaste:
 		{
-			bool undo = icon == kUndo;
-			SetPenSize(1.6f);
-			StrokeArc(point(8, 10), 5.5f * unit, 5 * unit, 0, 180);
-			SetPenSize(1);
-			float x = undo ? 2.5f : 13.5f;
-			FillTriangle(point(x - 3, 8), point(x + 3, 8), point(x, 13));
+			baricons::Icon shared = icon == kUndo ? baricons::ICON_UNDO
+				: icon == kRedo ? baricons::ICON_REDO : icon == kCut ? baricons::ICON_CUT
+				: icon == kCopy ? baricons::ICON_COPY : baricons::ICON_PASTE;
+			baricons::Draw(this, shared, frame, fButton, ink, behind);
 			break;
 		}
-
-		case kCut:
-			StrokeLine(point(4, 1.5f), point(10.5f, 11));
-			StrokeLine(point(12, 1.5f), point(5.5f, 11));
-			StrokeEllipse(point(4, 12.5f), 2.2f * unit, 2.2f * unit);
-			StrokeEllipse(point(12, 12.5f), 2.2f * unit, 2.2f * unit);
-			break;
-
-		case kCopy:
-			StrokeRect(area(2, 1.5f, 10, 11.5f));
-			SetHighColor(behind);
-			FillRect(area(6, 5, 14, 15));
-			SetHighColor(ink);
-			StrokeRect(area(6, 5, 14, 15));
-			break;
-
-		case kPaste:
-			StrokeRoundRect(area(2, 2.5f, 12, 14.5f), 2, 2);
-			FillRect(area(5, 1, 9, 4));
-			SetHighColor(behind);
-			FillRect(area(7, 7, 15, 15.5f));
-			SetHighColor(ink);
-			StrokeRect(area(7, 7, 15, 15.5f));
-			StrokeLine(point(9, 10), point(13, 10));
-			StrokeLine(point(9, 12.5f), point(13, 12.5f));
-			break;
 	}
 
 	SetPenSize(1);

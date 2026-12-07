@@ -40,9 +40,11 @@
 #include <TabView.h>
 
 #include "DocumentInfoWindow.h"
+#include "EditBar.h"
 #include "EditorView.h"
 #include "FileActions.h"
 #include "FileIcons.h"
+#include "FindWindow.h"
 #include "FormatBar.h"
 #include "GoToLineWindow.h"
 #include "HelpFiles.h"
@@ -51,6 +53,7 @@
 #include "NameWindow.h"
 #include "PagedText.h"
 #include "PagedView.h"
+#include "PrintText.h"
 #include "RichTextView.h"
 #include "Settings.h"
 #include "SidebarView.h"
@@ -83,6 +86,19 @@ enum {
 	MSG_OPEN_FILES		= 'opfl',
 	MSG_NEW_FILE		= 'nwfl',
 	MSG_NEW_FILE_CHOSEN	= 'nwfc',
+	MSG_SAVE_AS			= 'svas',
+	MSG_SAVE_AS_CHOSEN	= 'svac',
+	MSG_REVERT			= 'rvrt',
+	MSG_SAVE_ALL		= 'svll',
+	MSG_CLOSE_ALL		= 'clll',
+	MSG_OPEN_RECENT		= 'oprc',
+	MSG_CLEAR_RECENT	= 'clrc',
+	MSG_NEXT_TAB		= 'nxtb',
+	MSG_PREVIOUS_TAB	= 'pvtb',
+	MSG_DELETE_SELECTION = 'dlsl',
+	MSG_TOGGLE_TOOLBAR	= 'tgtb',
+	MSG_SELECT_TAB		= 'sltb',
+	MSG_BAR_TICK		= 'brtk',
 	MSG_NEW_FOLDER		= 'nwfd',
 	MSG_NEW_FOLDER_NAMED = 'nfdn',
 	MSG_RENAME_FILE		= 'rnfl',
@@ -557,6 +573,35 @@ MainWindow::MainWindow()
 	fNumbersItem(NULL),
 	fGoToLineItem(NULL),
 	fNewFolderItem(NULL),
+	fSaveAsItem(NULL),
+	fRevertItem(NULL),
+	fSaveAllItem(NULL),
+	fCloseAllItem(NULL),
+	fRecentMenu(NULL),
+	fWindowMenu(NULL),
+	fDeleteItem(NULL),
+	fFindItem(NULL),
+	fFindNextItem(NULL),
+	fFindPreviousItem(NULL),
+	fToolbarItem(NULL),
+	fZoomInItem(NULL),
+	fZoomOutItem(NULL),
+	fZoomResetItem(NULL),
+	fSpacesItem(NULL),
+	fBreaksItem(NULL),
+	fWrapItem(NULL),
+	fPrintItem(NULL),
+	fPageSetupItem(NULL),
+	fPrintSettings(NULL),
+	fWordWrap(true),
+	fEditBar(NULL),
+	fBarRunner(NULL),
+	fFindWindow(NULL),
+	fFindText(),
+	fFindCase(false),
+	fZoom(100),
+	fShowSpaces(false),
+	fShowBreaks(false),
 	fRenameFileItem(NULL),
 	fDeleteFileItem(NULL),
 	fRenameFolderItem(NULL),
@@ -584,6 +629,7 @@ MainWindow::MainWindow()
 	fFilePanel(NULL),
 	fFolderPanel(NULL),
 	fNewFilePanel(NULL),
+	fSaveAsPanel(NULL),
 	fShownCount(0),
 	fBudgetWarned(false)
 {
@@ -611,13 +657,30 @@ MainWindow::MainWindow()
 			.Add(fStatusBar)
 		.End();
 
+	// The buttons of every file but rich text, which has a toolbar of its own.
+	fEditBar = new EditBar();
+	fEditBar->SetTarget(BMessenger(this));
+
 	BLayoutBuilder::Group<>(this, B_VERTICAL, 0)
 		.Add(fMenuBar)
+		.Add(fEditBar)
 		.AddSplit(B_HORIZONTAL, 0)
 			.Add(fSidebarScroll, 1)
 			.Add(fTabView, 3)
 		.End()
 		.Add(fStatusPane);
+
+	int zoom = atoi(Settings::GetString("zoom").String());
+	fZoom = zoom >= 50 && zoom <= 400 ? zoom : 100;
+	fShowSpaces = Settings::GetBool("show_spaces", false);
+	fShowBreaks = Settings::GetBool("show_breaks", false);
+	fToolbarItem->SetMarked(Settings::GetBool("toolbar", true));
+	fSpacesItem->SetMarked(fShowSpaces);
+	fBreaksItem->SetMarked(fShowBreaks);
+	fWordWrap = Settings::GetBool("word_wrap", true);
+	fWrapItem->SetMarked(fWordWrap);
+	BMessage tick(MSG_BAR_TICK);
+	fBarRunner = new BMessageRunner(BMessenger(this), &tick, 250000);
 
 	// "Bigger" also without Shift on layouts where + is above =.
 	AddShortcut('=', B_COMMAND_KEY, FormatMessage("bigger"));
@@ -638,6 +701,9 @@ MainWindow::MainWindow()
 	fNewFilePanel = new BFilePanel(B_SAVE_PANEL, &target, NULL, B_FILE_NODE,
 		false, new BMessage(MSG_NEW_FILE_CHOSEN));
 
+	fSaveAsPanel = new BFilePanel(B_SAVE_PANEL, &target, NULL, B_FILE_NODE,
+		false, new BMessage(MSG_SAVE_AS_CHOSEN));
+
 	_SetSidebarShown(Settings::GetBool("sidebar", true));
 	_ShowStatusBar(Settings::GetBool("status_bar", true));
 	_UpdateViewControls();
@@ -646,10 +712,15 @@ MainWindow::MainWindow()
 
 MainWindow::~MainWindow()
 {
+	if (fFindWindow != NULL && fFindWindow->Lock())
+		fFindWindow->Quit();
 	delete fStatusRunner;
+	delete fBarRunner;
+	delete fPrintSettings;
 	delete fFilePanel;
 	delete fFolderPanel;
 	delete fNewFilePanel;
+	delete fSaveAsPanel;
 	// Only now: a quitting application closes the panels' windows itself.
 	be_app->PostMessage(B_QUIT_REQUESTED);
 }
@@ -726,6 +797,14 @@ MainWindow::MessageReceived(BMessage* message)
 
 		case MSG_NEW_FILE:
 			_ShowNewFilePanel(message);
+			break;
+
+		case MSG_SAVE_AS:
+			_ShowSaveAsPanel();
+			break;
+
+		case MSG_SAVE_AS_CHOSEN:
+			_SaveAs(message);
 			break;
 
 		case MSG_NEW_FOLDER:
@@ -950,20 +1029,165 @@ MainWindow::MessageReceived(BMessage* message)
 
 		case B_UNDO:
 		case MSG_REDO:
+		case B_REDO:
 		case B_CUT:
 		case B_COPY:
 		case B_PASTE:
 		case B_SELECT_ALL:
 		{
-			uint32 what = message->what == MSG_REDO
-				? static_cast<uint32>(B_REDO) : message->what;
+			bool redo = message->what == MSG_REDO || message->what == B_REDO;
+			uint32 what = redo ? static_cast<uint32>(B_REDO) : message->what;
 			const EditorView* editor = _CurrentEditor();
 			if (editor != NULL && editor->IsRtf()) {
 				editor->RichText()->Edit(what);
-			} else if (CurrentFocus() != NULL && message->what != MSG_REDO) {
+			} else if (CurrentFocus() != NULL) {
+				// A text has one step that Undo and Redo both toggle.
+				bool isRedo = false;
+				if (redo && (editor == NULL || !editor->UndoState(&isRedo) || !isRedo))
+					break;
 				// Handled at once, ahead of keys that are already waiting.
-				BMessage forward(what);
+				BMessage forward(redo ? static_cast<uint32>(B_UNDO) : what);
 				CurrentFocus()->MessageReceived(&forward);
+			}
+			break;
+		}
+
+		case MSG_DELETE_SELECTION:
+		{
+			EditorView* editor = _CurrentEditor();
+			if (editor != NULL)
+				editor->DeleteSelection();
+			break;
+		}
+
+		case MSG_FIND:
+			_ShowFind();
+			break;
+
+		case MSG_FIND_NEXT:
+		case MSG_FIND_PREVIOUS:
+		{
+			if (fFindText.empty()) {
+				_ShowFind();
+				break;
+			}
+			BMessage find(MSG_FIND_ACTION);
+			find.AddString("action", message->what == MSG_FIND_NEXT ? "next" : "previous");
+			find.AddString("find", fFindText.c_str());
+			find.AddString("replace", "");
+			find.AddBool("case", fFindCase);
+			_FindAction(&find);
+			break;
+		}
+
+		case MSG_FIND_ACTION:
+			_FindAction(message);
+			break;
+
+		case MSG_FIND_CLOSED:
+			fFindWindow = NULL;
+			break;
+
+		case MSG_ZOOM_IN:
+			_SetZoom(facts::NextZoom(fZoom, true));
+			break;
+
+		case MSG_ZOOM_OUT:
+			_SetZoom(facts::NextZoom(fZoom, false));
+			break;
+
+		case MSG_ZOOM_RESET:
+			_SetZoom(100);
+			break;
+
+		case MSG_TOGGLE_SPACES:
+		case MSG_TOGGLE_BREAKS:
+		{
+			if (message->what == MSG_TOGGLE_SPACES)
+				fShowSpaces = !fShowSpaces;
+			else
+				fShowBreaks = !fShowBreaks;
+			Settings::SetBool("show_spaces", fShowSpaces);
+			Settings::SetBool("show_breaks", fShowBreaks);
+			fSpacesItem->SetMarked(fShowSpaces);
+			fBreaksItem->SetMarked(fShowBreaks);
+			for (int32 i = 0; i < fTabView->CountTabs(); i++) {
+				EditorView* editor = dynamic_cast<EditorView*>(fTabView->TabAt(i)->View());
+				if (editor != NULL)
+					editor->SetInvisibles(fShowSpaces, fShowBreaks);
+			}
+			_UpdateEditBar();
+			break;
+		}
+
+		case MSG_TOGGLE_WRAP:
+			fWordWrap = !fWordWrap;
+			Settings::SetBool("word_wrap", fWordWrap);
+			fWrapItem->SetMarked(fWordWrap);
+			for (int32 i = 0; i < fTabView->CountTabs(); i++) {
+				EditorView* editor = dynamic_cast<EditorView*>(fTabView->TabAt(i)->View());
+				if (editor != NULL)
+					editor->SetWordWrap(fWordWrap);
+			}
+			_UpdateEditBar();
+			break;
+
+		case MSG_PRINT:
+			_Print(false);
+			break;
+
+		case MSG_PAGE_SETUP:
+			_Print(true);
+			break;
+
+		case MSG_TOGGLE_TOOLBAR:
+			fToolbarItem->SetMarked(!fToolbarItem->IsMarked());
+			Settings::SetBool("toolbar", fToolbarItem->IsMarked());
+			_UpdateEditBar();
+			break;
+
+		case MSG_BAR_TICK:
+			_UpdateEditBar();
+			break;
+
+		case MSG_REVERT:
+			_Revert();
+			break;
+
+		case MSG_SAVE_ALL:
+			_SaveAll();
+			break;
+
+		case MSG_CLOSE_ALL:
+			_CloseAllTabs();
+			break;
+
+		case MSG_NEXT_TAB:
+			_SelectTabBy(1);
+			break;
+
+		case MSG_PREVIOUS_TAB:
+			_SelectTabBy(-1);
+			break;
+
+		case MSG_OPEN_RECENT:
+		{
+			entry_ref ref;
+			if (message->FindRef("refs", &ref) == B_OK)
+				_OpenFile(ref);
+			break;
+		}
+
+		case MSG_CLEAR_RECENT:
+			Settings::SetString("recent", "");
+			break;
+
+		case MSG_SELECT_TAB:
+		{
+			int32 tab;
+			if (message->FindInt32("tab", &tab) == B_OK && tab >= 0
+				&& tab < fTabView->CountTabs()) {
+				fTabView->Select(tab);
 			}
 			break;
 		}
@@ -1092,6 +1316,8 @@ MainWindow::MenusBeginning()
 	BWindow::MenusBeginning();
 
 	_UpdateViewControls();
+	_FillRecentMenu();
+	_FillWindowMenu();
 
 	for (int32 i = 0; i < fThemeMenu->CountItems(); i++)
 		fThemeMenu->ItemAt(i)->SetMarked(i == fThemeIndex);
@@ -1107,6 +1333,9 @@ MainWindow::MenusBeginning()
 			&& spelling.CurrentLanguage() == id);
 	}
 }
+
+
+static const size_t kRecentFiles = 10;
 
 
 static const char*
@@ -1144,10 +1373,31 @@ MainWindow::_BuildMenuBar()
 		new BMessage(MSG_OPEN_FILES), 'O'));
 	fileMenu->AddItem(new BMenuItem(B_TRANSLATE("Open folder" B_UTF8_ELLIPSIS),
 		new BMessage(MSG_OPEN_FOLDER), 'O', B_SHIFT_KEY));
+	fRecentMenu = new BMenu(B_TRANSLATE("Open recent"));
+	fileMenu->AddItem(fRecentMenu);
 	fileMenu->AddItem(new BMenuItem(B_TRANSLATE("Save"),
 		new BMessage(MSG_SAVE), 'S'));
+	fSaveAsItem = new BMenuItem(B_TRANSLATE("Save as" B_UTF8_ELLIPSIS),
+		new BMessage(MSG_SAVE_AS), 'S', B_SHIFT_KEY);
+	fileMenu->AddItem(fSaveAsItem);
+	fSaveAllItem = new BMenuItem(B_TRANSLATE("Save all"), new BMessage(MSG_SAVE_ALL), 'S',
+		B_OPTION_KEY);
+	fileMenu->AddItem(fSaveAllItem);
+	fRevertItem = new BMenuItem(B_TRANSLATE("Revert to saved"), new BMessage(MSG_REVERT));
+	fileMenu->AddItem(fRevertItem);
+	fileMenu->AddSeparatorItem();
+	fPageSetupItem = new BMenuItem(B_TRANSLATE("Page setup" B_UTF8_ELLIPSIS),
+		new BMessage(MSG_PAGE_SETUP));
+	fileMenu->AddItem(fPageSetupItem);
+	fPrintItem = new BMenuItem(B_TRANSLATE("Print" B_UTF8_ELLIPSIS), new BMessage(MSG_PRINT),
+		'P');
+	fileMenu->AddItem(fPrintItem);
+	fileMenu->AddSeparatorItem();
 	fileMenu->AddItem(new BMenuItem(B_TRANSLATE("Close tab"),
 		new BMessage(MSG_CLOSE_TAB), 'W'));
+	fCloseAllItem = new BMenuItem(B_TRANSLATE("Close all tabs"),
+		new BMessage(MSG_CLOSE_ALL), 'W', B_SHIFT_KEY);
+	fileMenu->AddItem(fCloseAllItem);
 	fileMenu->AddSeparatorItem();
 	fRenameFileItem = new BMenuItem(B_TRANSLATE("Rename file" B_UTF8_ELLIPSIS),
 		new BMessage(MSG_RENAME_FILE));
@@ -1182,8 +1432,20 @@ MainWindow::_BuildMenuBar()
 		new BMessage(B_COPY), 'C'));
 	editMenu->AddItem(new BMenuItem(B_TRANSLATE("Paste"),
 		new BMessage(B_PASTE), 'V'));
+	fDeleteItem = new BMenuItem(B_TRANSLATE("Delete"), new BMessage(MSG_DELETE_SELECTION));
+	editMenu->AddItem(fDeleteItem);
 	editMenu->AddItem(new BMenuItem(B_TRANSLATE("Select all"),
 		new BMessage(B_SELECT_ALL), 'A'));
+	editMenu->AddSeparatorItem();
+	fFindItem = new BMenuItem(B_TRANSLATE("Find and replace" B_UTF8_ELLIPSIS),
+		new BMessage(MSG_FIND), 'F');
+	editMenu->AddItem(fFindItem);
+	fFindNextItem = new BMenuItem(B_TRANSLATE("Find next"), new BMessage(MSG_FIND_NEXT), 'F',
+		B_SHIFT_KEY);
+	editMenu->AddItem(fFindNextItem);
+	fFindPreviousItem = new BMenuItem(B_TRANSLATE("Find previous"),
+		new BMessage(MSG_FIND_PREVIOUS), 'F', B_SHIFT_KEY | B_OPTION_KEY);
+	editMenu->AddItem(fFindPreviousItem);
 	editMenu->AddSeparatorItem();
 	fGoToLineItem = new BMenuItem(B_TRANSLATE("Go to line" B_UTF8_ELLIPSIS),
 		new BMessage(MSG_ASK_LINE), 'G');
@@ -1194,6 +1456,8 @@ MainWindow::_BuildMenuBar()
 	fSidebarItem = new BMenuItem(B_TRANSLATE("Sidebar"),
 		new BMessage(MSG_TOGGLE_SIDEBAR), '0');
 	viewMenu->AddItem(fSidebarItem);
+	fToolbarItem = new BMenuItem(B_TRANSLATE("Toolbar"), new BMessage(MSG_TOGGLE_TOOLBAR));
+	viewMenu->AddItem(fToolbarItem);
 	fStatusItem = new BMenuItem(B_TRANSLATE("Status bar"),
 		new BMessage(MSG_TOGGLE_STATUS));
 	viewMenu->AddItem(fStatusItem);
@@ -1223,6 +1487,22 @@ MainWindow::_BuildMenuBar()
 	fSyntaxItem = new BMenuItem(B_TRANSLATE("Syntax colors"),
 		new BMessage(MSG_TOGGLE_SYNTAX));
 	viewMenu->AddItem(fSyntaxItem);
+	fWrapItem = new BMenuItem(B_TRANSLATE("Word wrap"), new BMessage(MSG_TOGGLE_WRAP));
+	viewMenu->AddItem(fWrapItem);
+	fSpacesItem = new BMenuItem(B_TRANSLATE("Show tabs and spaces"),
+		new BMessage(MSG_TOGGLE_SPACES));
+	viewMenu->AddItem(fSpacesItem);
+	fBreaksItem = new BMenuItem(B_TRANSLATE("Show line breaks"),
+		new BMessage(MSG_TOGGLE_BREAKS));
+	viewMenu->AddItem(fBreaksItem);
+	viewMenu->AddSeparatorItem();
+	fZoomInItem = new BMenuItem(B_TRANSLATE("Zoom in"), new BMessage(MSG_ZOOM_IN));
+	viewMenu->AddItem(fZoomInItem);
+	fZoomOutItem = new BMenuItem(B_TRANSLATE("Zoom out"), new BMessage(MSG_ZOOM_OUT));
+	viewMenu->AddItem(fZoomOutItem);
+	fZoomResetItem = new BMenuItem(B_TRANSLATE("Normal size"), new BMessage(MSG_ZOOM_RESET));
+	viewMenu->AddItem(fZoomResetItem);
+	viewMenu->AddSeparatorItem();
 
 	fThemeMenu = new BMenu(B_TRANSLATE("Theme"));
 	for (int32 i = 0; i < ThemeCount(); i++) {
@@ -1297,6 +1577,13 @@ MainWindow::_BuildMenuBar()
 	}
 	spellingMenu->AddItem(fLanguageMenu);
 	bar->AddItem(spellingMenu);
+
+	fWindowMenu = new BMenu(B_TRANSLATE("Window"));
+	fWindowMenu->AddItem(new BMenuItem(B_TRANSLATE("Next tab"), new BMessage(MSG_NEXT_TAB),
+		B_PAGE_DOWN));
+	fWindowMenu->AddItem(new BMenuItem(B_TRANSLATE("Previous tab"),
+		new BMessage(MSG_PREVIOUS_TAB), B_PAGE_UP));
+	bar->AddItem(fWindowMenu);
 
 	bar->AddItem(_BuildHelpMenu());
 
@@ -1468,6 +1755,7 @@ MainWindow::_OpenFile(const entry_ref& ref, bool unsupportedAccepted)
 	editor->SetWebImages(fWebImages);
 	editor->SetSyntaxColors(fSyntaxItem->IsMarked());
 	editor->SetLineNumbers(fNumbersItem->IsMarked());
+	_ApplyViewSettings(editor);
 	status_t status = editor->Load();
 	if (status != B_OK) {
 		delete editor;
@@ -1480,6 +1768,7 @@ MainWindow::_OpenFile(const entry_ref& ref, bool unsupportedAccepted)
 
 	editor->SetNotifyTarget(BMessenger(this));
 	editor->SetMode(fPreferredMode);
+	_AddRecent(ref);
 	if (binary)
 		editor->SetReadOnly();
 	fTabView->AddTab(editor, new DocumentTab(FileIcons::TypeOf(ref)));
@@ -1536,6 +1825,66 @@ MainWindow::_ShowNewFilePanel(const BMessage* message)
 		fNewFilePanel->SetPanelDirectory(&folder);
 	fNewFilePanel->SetButtonLabel(B_DEFAULT_BUTTON, B_TRANSLATE("Create"));
 	fNewFilePanel->Show();
+}
+
+
+// Asks for a new name and place for the current file, which starts out as its own.
+void
+MainWindow::_ShowSaveAsPanel()
+{
+	const EditorView* editor = _CurrentEditor();
+	if (editor == NULL || editor->IsReadOnly() || editor->IsPaged())
+		return;
+
+	entry_ref folder;
+	if (fileactions::ParentOf(editor->Ref(), &folder) == B_OK)
+		fSaveAsPanel->SetPanelDirectory(&folder);
+	fSaveAsPanel->SetSaveText(editor->Ref().name);
+	fSaveAsPanel->SetButtonLabel(B_DEFAULT_BUTTON, B_TRANSLATE("Save"));
+	fSaveAsPanel->Show();
+}
+
+
+// Writes the tab's text, with any unsaved changes, to the chosen file, and shows that file
+// in its place. The old file stays as it was on the disk.
+void
+MainWindow::_SaveAs(const BMessage* message)
+{
+	entry_ref folder;
+	const char* name;
+	EditorView* editor = _CurrentEditor();
+	if (editor == NULL || message->FindRef("directory", &folder) != B_OK
+		|| message->FindString("name", &name) != B_OK) {
+		return;
+	}
+
+	entry_ref target;
+	BDirectory directory(&folder);
+	if (BEntry(&directory, name).GetRef(&target) != B_OK) {
+		ShowError(B_TRANSLATE("Could not save the file."));
+		return;
+	}
+
+	if (target == editor->Ref()) {
+		_SaveCurrent();
+		return;
+	}
+
+	// Another tab showing that file would go stale under the write.
+	for (int32 i = 0; i < fTabView->CountTabs(); i++) {
+		const EditorView* other = dynamic_cast<EditorView*>(fTabView->TabAt(i)->View());
+		if (other != NULL && other != editor && IsSameFile(other->Ref(), target)) {
+			ShowError(B_TRANSLATE("That file is open in another tab. Close the tab first."));
+			return;
+		}
+	}
+
+	if (editor->SaveCopy(target) != B_OK) {
+		ShowError(B_TRANSLATE("Could not save the file."));
+		return;
+	}
+	_CloseTab(fTabView->Selection(), true);
+	_OpenFile(target);
 }
 
 
@@ -1852,7 +2201,25 @@ MainWindow::_UpdateViewControls()
 	// Rich text commands. Set here too, so that their shortcuts work without
 	// the menu having been opened since the last tab change.
 	bool rtf = editor != NULL && editor->IsRtf();
-	fRedoItem->SetEnabled(rtf);
+	bool text = editor != NULL && !editor->IsRtf() && !editor->IsPaged();
+	bool isRedo = false;
+	bool canUndo = text && editor->UndoState(&isRedo);
+	fRedoItem->SetEnabled(rtf || (canUndo && isRedo));
+	fDeleteItem->SetEnabled(text && !editor->IsReadOnly() && editor->HasSelection());
+	fFindItem->SetEnabled(text);
+	fFindNextItem->SetEnabled(text);
+	fFindPreviousItem->SetEnabled(text);
+	fZoomInItem->SetEnabled(editor != NULL && !editor->IsRtf());
+	fZoomOutItem->SetEnabled(editor != NULL && !editor->IsRtf());
+	fZoomResetItem->SetEnabled(editor != NULL && !editor->IsRtf());
+	fSpacesItem->SetEnabled(text);
+	fBreaksItem->SetEnabled(text);
+	fWrapItem->SetEnabled(text);
+	fPrintItem->SetEnabled(text && !editor->IsPaged());
+	fPageSetupItem->SetEnabled(text && !editor->IsPaged());
+	fRevertItem->SetEnabled(editor != NULL && !editor->IsRtf() && !editor->IsPaged());
+	fCloseAllItem->SetEnabled(fTabView->CountTabs() > 0);
+	fSaveAllItem->SetEnabled(fTabView->CountTabs() > 0);
 	for (int32 i = 0; i < fFormatMenu->CountItems(); i++)
 		fFormatMenu->ItemAt(i)->SetEnabled(rtf);
 
@@ -1865,6 +2232,7 @@ MainWindow::_UpdateViewControls()
 
 	entry_ref folder;
 	fNewFolderItem->SetEnabled(_DefaultFolder(&folder));
+	fSaveAsItem->SetEnabled(editor != NULL && !editor->IsReadOnly() && !editor->IsPaged());
 	fRenameFileItem->SetEnabled(editor != NULL);
 	fDeleteFileItem->SetEnabled(editor != NULL);
 	bool folderSelected = _SelectedFolder(&folder);
@@ -2501,4 +2869,310 @@ MainWindow::_RefreshSpelling()
 		if (editor != NULL)
 			editor->UpdateSpelling();
 	}
+}
+
+
+// What the buttons of the bar show, and whether it is shown at all.
+void
+MainWindow::_UpdateEditBar()
+{
+	const EditorView* editor = _CurrentEditor();
+	bool text = editor != NULL && !editor->IsRtf();
+	bool wanted = text && fToolbarItem->IsMarked();
+	if (wanted == fEditBar->IsHidden())
+		wanted ? fEditBar->Show() : fEditBar->Hide();
+	if (!wanted)
+		return;
+
+	bool editable = !editor->IsPaged() && !editor->IsReadOnly();
+	bool isRedo = false;
+	bool canUndo = editor->UndoState(&isRedo);
+	EditBarState state;
+	state.canUndo = canUndo && !isRedo;
+	state.canRedo = canUndo && isRedo;
+	state.canCut = editable && editor->HasSelection();
+	state.canCopy = !editor->IsPaged() && editor->HasSelection();
+	state.canPaste = editable;
+	state.canFind = !editor->IsPaged();
+	state.canZoom = !editor->IsPaged();
+	state.zoom = fZoom;
+	state.showSpaces = fShowSpaces;
+	state.showBreaks = fShowBreaks;
+	state.wordWrap = fWordWrap;
+	state.canPrint = !editor->IsPaged();
+	fEditBar->SetState(state);
+}
+
+
+void
+MainWindow::_SetZoom(int percent)
+{
+	if (percent == fZoom)
+		return;
+	fZoom = percent;
+	Settings::SetString("zoom", BString() << percent);
+	for (int32 i = 0; i < fTabView->CountTabs(); i++) {
+		EditorView* editor = dynamic_cast<EditorView*>(fTabView->TabAt(i)->View());
+		if (editor != NULL)
+			editor->SetZoom(fZoom);
+	}
+	_UpdateEditBar();
+}
+
+
+// A tab that is new starts like the others.
+void
+MainWindow::_ApplyViewSettings(EditorView* editor)
+{
+	editor->SetZoom(fZoom);
+	editor->SetInvisibles(fShowSpaces, fShowBreaks);
+	editor->SetWordWrap(fWordWrap);
+}
+
+
+void
+MainWindow::_ShowFind()
+{
+	EditorView* editor = _CurrentEditor();
+	if (editor == NULL || editor->IsRtf() || editor->IsPaged())
+		return;
+
+	std::string selected = editor->SelectedText();
+	if (selected.empty() || selected.find('\n') != std::string::npos)
+		selected = fFindText;
+	else
+		fFindText = selected;
+
+	if (fFindWindow == NULL) {
+		fFindWindow = new FindWindow(this, fFindText.c_str());
+		fFindWindow->Show();
+	} else {
+		fFindWindow->Reopen(fFindText.c_str());
+	}
+}
+
+
+void
+MainWindow::_FindAction(const BMessage* message)
+{
+	const char* action = NULL;
+	const char* find = NULL;
+	const char* replace = "";
+	if (message->FindString("action", &action) != B_OK
+		|| message->FindString("find", &find) != B_OK) {
+		return;
+	}
+	message->FindString("replace", &replace);
+	bool matchCase = message->GetBool("case", false);
+	fFindText = find;
+	fFindCase = matchCase;
+
+	EditorView* editor = _CurrentEditor();
+	if (editor == NULL || editor->IsRtf() || editor->IsPaged()) {
+		_FindStatus(B_TRANSLATE("Nothing to search here."));
+		return;
+	}
+	if (fFindText.empty())
+		return;
+
+	bool wrapped = false;
+	BString status;
+	if (strcmp(action, "all") == 0) {
+		int32 count = editor->ReplaceAll(fFindText, replace, matchCase);
+		if (count > 0) {
+			status.SetToFormat(B_TRANSLATE("%d replaced."), static_cast<int>(count));
+		} else {
+			status = B_TRANSLATE("Not found.");
+		}
+	} else {
+		bool forward = strcmp(action, "previous") != 0;
+		if (strcmp(action, "replace") == 0)
+			editor->ReplaceSelection(fFindText, replace, matchCase);
+		if (!editor->FindText(fFindText, forward, matchCase, &wrapped))
+			status = B_TRANSLATE("Not found.");
+		else if (wrapped)
+			status = B_TRANSLATE("Started again from the other end.");
+	}
+	_FindStatus(status.String());
+}
+
+
+void
+MainWindow::_FindStatus(const char* text)
+{
+	if (fFindWindow == NULL)
+		return;
+	BMessage status(MSG_FIND_STATUS);
+	status.AddString("text", text);
+	fFindWindow->PostMessage(&status);
+}
+
+
+// Prints the text of the tab in front, or only asks for the page. Markdown prints as its source.
+void
+MainWindow::_Print(bool setupOnly)
+{
+	EditorView* editor = _CurrentEditor();
+	if (editor == NULL || editor->IsRtf() || editor->IsPaged())
+		return;
+
+	status_t status = setupOnly ? PageSetup(&fPrintSettings)
+		: PrintText(editor->Ref().name, editor->PlainText(), &fPrintSettings);
+	if (status != B_OK && status != B_CANCELED) {
+		ShowError(B_TRANSLATE("Could not print. Is a printer set up? Add one, such as PDF Writer, "
+			"in the Printers preferences."));
+	}
+}
+
+
+void
+MainWindow::_Revert()
+{
+	EditorView* editor = _CurrentEditor();
+	if (editor == NULL || editor->IsRtf() || editor->IsPaged())
+		return;
+
+	if (editor->CheckModified()) {
+		BString text;
+		text.SetToFormat(B_TRANSLATE("Go back to the saved version of \"%s\"? Your unsaved "
+			"changes will be lost."), editor->Ref().name);
+		BAlert* alert = new BAlert(B_TRANSLATE("Revert to saved"), text.String(),
+			B_TRANSLATE("Cancel"), B_TRANSLATE("Revert"), NULL, B_WIDTH_AS_USUAL,
+			B_WARNING_ALERT);
+		alert->SetShortcut(0, B_ESCAPE);
+		alert->SetDefaultButton(alert->ButtonAt(0));
+		if (alert->Go() != 1)
+			return;
+	}
+	if (editor->Reload() != B_OK)
+		ShowError(B_TRANSLATE("Could not open the file."));
+}
+
+
+// Stops at the first tab whose unsaved changes the user keeps.
+void
+MainWindow::_CloseAllTabs()
+{
+	for (int32 i = fTabView->CountTabs() - 1; i >= 0; i--) {
+		int32 before = fTabView->CountTabs();
+		_CloseTab(i);
+		if (fTabView->CountTabs() == before)
+			return;
+	}
+}
+
+
+void
+MainWindow::_SaveAll()
+{
+	for (int32 i = 0; i < fTabView->CountTabs(); i++) {
+		EditorView* editor = dynamic_cast<EditorView*>(fTabView->TabAt(i)->View());
+		if (editor == NULL || editor->IsReadOnly() || !editor->CheckModified())
+			continue;
+		if (editor->Save() != B_OK) {
+			fTabView->Select(i);
+			ShowError(B_TRANSLATE("Could not save the file."));
+			return;
+		}
+	}
+}
+
+
+// The last files opened, newest first, as paths one to a line.
+void
+MainWindow::_AddRecent(const entry_ref& ref)
+{
+	BPath path(&ref);
+	if (path.InitCheck() != B_OK)
+		return;
+
+	std::vector<std::string> paths;
+	paths.push_back(path.Path());
+	BString saved = Settings::GetString("recent");
+	size_t start = 0;
+	std::string all = saved.String();
+	while (start < all.size() && paths.size() < kRecentFiles) {
+		size_t end = all.find('\n', start);
+		if (end == std::string::npos)
+			end = all.size();
+		std::string line = all.substr(start, end - start);
+		if (!line.empty() && line != paths[0])
+			paths.push_back(line);
+		start = end + 1;
+	}
+
+	std::string joined;
+	for (size_t i = 0; i < paths.size(); i++)
+		joined += (i > 0 ? "\n" : "") + paths[i];
+	Settings::SetString("recent", joined.c_str());
+}
+
+
+void
+MainWindow::_FillRecentMenu()
+{
+	while (fRecentMenu->CountItems() > 0)
+		delete fRecentMenu->RemoveItem(static_cast<int32>(0));
+
+	std::string all = Settings::GetString("recent").String();
+	size_t start = 0;
+	while (start < all.size()) {
+		size_t end = all.find('\n', start);
+		if (end == std::string::npos)
+			end = all.size();
+		std::string line = all.substr(start, end - start);
+		start = end + 1;
+
+		entry_ref ref;
+		if (line.empty() || get_ref_for_path(line.c_str(), &ref) != B_OK
+			|| !BEntry(&ref).Exists()) {
+			continue;
+		}
+		BMessage* open = new BMessage(MSG_OPEN_RECENT);
+		open->AddRef("refs", &ref);
+		fRecentMenu->AddItem(new BMenuItem(ref.name, open));
+	}
+
+	if (fRecentMenu->CountItems() == 0) {
+		BMenuItem* none = new BMenuItem(B_TRANSLATE("No recent files"), NULL);
+		none->SetEnabled(false);
+		fRecentMenu->AddItem(none);
+		return;
+	}
+	fRecentMenu->AddSeparatorItem();
+	fRecentMenu->AddItem(new BMenuItem(B_TRANSLATE("Clear list"),
+		new BMessage(MSG_CLEAR_RECENT)));
+}
+
+
+// The next and previous tab stay; the open files follow them.
+void
+MainWindow::_FillWindowMenu()
+{
+	while (fWindowMenu->CountItems() > 2)
+		delete fWindowMenu->RemoveItem(2);
+
+	int32 count = fTabView->CountTabs();
+	if (count > 0)
+		fWindowMenu->AddSeparatorItem();
+	for (int32 i = 0; i < count; i++) {
+		const EditorView* editor = dynamic_cast<EditorView*>(fTabView->TabAt(i)->View());
+		if (editor == NULL)
+			continue;
+		BMessage* select = new BMessage(MSG_SELECT_TAB);
+		select->AddInt32("tab", i);
+		BMenuItem* item = new BMenuItem(editor->Ref().name, select);
+		item->SetMarked(i == fTabView->Selection());
+		fWindowMenu->AddItem(item);
+	}
+}
+
+
+void
+MainWindow::_SelectTabBy(int32 step)
+{
+	int32 count = fTabView->CountTabs();
+	if (count < 2)
+		return;
+	fTabView->Select((fTabView->Selection() + step + count) % count);
 }

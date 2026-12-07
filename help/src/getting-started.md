@@ -6,7 +6,7 @@
    **File ▸ Open files…** (Alt+O), or a folder with **File ▸ Open folder…**
    (Alt+Shift+O).
 3. Type. A bullet (•) before a tab's name marks unsaved changes.
-4. Save with Alt+S.
+4. Save with Alt+S, or with **File ▸ Save as…** (Alt+Shift+S) under another name.
 
 The **Alt** key is Haiku's command key unless you changed it in the Keymap
 preferences.

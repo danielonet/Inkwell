@@ -6,6 +6,7 @@
 #define MAIN_WINDOW_H
 
 
+#include <string>
 #include <vector>
 
 #include <String.h>
@@ -14,6 +15,8 @@
 #include "EditorView.h"
 
 class BFilePanel;
+class EditBar;
+class FindWindow;
 class BMenu;
 class BMenuBar;
 class BMenuItem;
@@ -45,12 +48,28 @@ private:
 			void				_ShowNewFilePanel(const BMessage* message);
 			bool				_DefaultFolder(entry_ref* folder) const;
 			bool				_SelectedFolder(entry_ref* folder) const;
+			void				_ShowSaveAsPanel();
+			void				_SaveAs(const BMessage* message);
 			void				_AskNewFolder(const BMessage* message);
 			void				_MakeFolder(const BMessage* message);
 			void				_AskRename(const entry_ref& ref);
 			void				_RenameTo(const BMessage* message);
 			void				_AskDelete(const entry_ref& ref);
 			void				_ShowSidebarMenu(BPoint where);
+			void				_UpdateEditBar();
+			void				_SetZoom(int percent);
+			void				_ApplyViewSettings(EditorView* editor);
+			void				_ShowFind();
+			void				_FindAction(const BMessage* message);
+			void				_FindStatus(const char* text);
+			void				_Print(bool setupOnly);
+			void				_Revert();
+			void				_CloseAllTabs();
+			void				_SaveAll();
+			void				_AddRecent(const entry_ref& ref);
+			void				_FillRecentMenu();
+			void				_FillWindowMenu();
+			void				_SelectTabBy(int32 step);
 			void				_TabsInside(const entry_ref& item, std::vector<int32>* tabs,
 									bool* modified) const;
 			void				_SetViewMode(ViewMode mode);
@@ -90,6 +109,35 @@ private:
 			BMenuItem*			fNumbersItem;
 			BMenuItem*			fGoToLineItem;
 			BMenuItem*			fNewFolderItem;
+			BMenuItem*			fSaveAsItem;
+			BMenuItem*			fRevertItem;
+			BMenuItem*			fSaveAllItem;
+			BMenuItem*			fCloseAllItem;
+			BMenu*				fRecentMenu;
+			BMenu*				fWindowMenu;
+			BMenuItem*			fDeleteItem;
+			BMenuItem*			fFindItem;
+			BMenuItem*			fFindNextItem;
+			BMenuItem*			fFindPreviousItem;
+			BMenuItem*			fToolbarItem;
+			BMenuItem*			fZoomInItem;
+			BMenuItem*			fZoomOutItem;
+			BMenuItem*			fZoomResetItem;
+			BMenuItem*			fSpacesItem;
+			BMenuItem*			fBreaksItem;
+			BMenuItem*			fWrapItem;
+			BMenuItem*			fPrintItem;
+			BMenuItem*			fPageSetupItem;
+			BMessage*			fPrintSettings;
+			bool				fWordWrap;
+			EditBar*			fEditBar;
+			BMessageRunner*		fBarRunner;
+			FindWindow*			fFindWindow;
+			std::string			fFindText;
+			bool				fFindCase;
+			int					fZoom;
+			bool				fShowSpaces;
+			bool				fShowBreaks;
 			BMenuItem*			fRenameFileItem;
 			BMenuItem*			fDeleteFileItem;
 			BMenuItem*			fRenameFolderItem;
@@ -117,6 +165,7 @@ private:
 			BFilePanel*			fFilePanel;
 			BFilePanel*			fFolderPanel;
 			BFilePanel*			fNewFilePanel;
+			BFilePanel*			fSaveAsPanel;
 			uint64				fShownCount;	// tabs shown so far, to tell which was shown last
 			bool				fBudgetWarned;
 };

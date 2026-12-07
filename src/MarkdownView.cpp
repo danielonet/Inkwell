@@ -19,7 +19,8 @@
 
 MarkdownView::MarkdownView(const char* name)
 	:
-	WebHost(name, "preview.html")
+	WebHost(name, "preview.html"),
+	fZoom(100)
 {
 	SetTheme(ThemeAt(THEME_SYSTEM));
 }
@@ -53,6 +54,16 @@ MarkdownView::SetTheme(const Theme& theme)
 		<< Hex(Blend(theme.background, theme.text, 0.25f)) << ' '
 		<< (dark ? "1" : "0");
 	SetViewColor(theme.background);
+	_Send();
+}
+
+
+void
+MarkdownView::SetZoom(int percent)
+{
+	if (percent == fZoom)
+		return;
+	fZoom = percent;
 	_Send();
 }
 
@@ -127,5 +138,8 @@ MarkdownView::_Send()
 	arguments.push_back(fHtml);
 	arguments.push_back(fBase.String());
 	arguments.push_back(fColors.String());
+	BString zoom;
+	zoom << static_cast<int32>(fZoom);
+	arguments.push_back(zoom.String());
 	Call("inkwellUpdate", arguments, 0);
 }

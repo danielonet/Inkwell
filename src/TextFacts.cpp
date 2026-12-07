@@ -212,6 +212,26 @@ FormatSize(uint64_t bytes)
 }
 
 
+int
+NextZoom(int percent, bool larger)
+{
+	static const int kSteps[] = {50, 60, 70, 80, 90, 100, 110, 125, 150, 175, 200, 250, 300, 400};
+	const int count = static_cast<int>(sizeof(kSteps) / sizeof(kSteps[0]));
+	if (larger) {
+		for (int i = 0; i < count; i++) {
+			if (kSteps[i] > percent)
+				return kSteps[i];
+		}
+		return kSteps[count - 1];
+	}
+	for (int i = count - 1; i >= 0; i--) {
+		if (kSteps[i] < percent)
+			return kSteps[i];
+	}
+	return kSteps[0];
+}
+
+
 static int
 HexValue(char c)
 {

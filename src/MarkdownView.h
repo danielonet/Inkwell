@@ -31,6 +31,8 @@ public:
 			void				SetLinkTarget(const BMessenger& target);
 	/*! Where relative picture paths start. */
 			void				SetFolder(const char* path);
+	/*! The size of the text in percent. */
+			void				SetZoom(int percent);
 	/*! Whether pictures may be fetched with https. Off at first. */
 			void				SetWebImages(bool allowed);
 
@@ -45,6 +47,7 @@ private:
 			std::string			fHtml;
 			BString				fBase;		// file: URL of the folder
 			BString				fColors;
+			int					fZoom;
 };
 
 

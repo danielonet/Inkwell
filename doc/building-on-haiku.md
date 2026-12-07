@@ -100,6 +100,13 @@ project's README).
 
 | Action | How |
 |---|---|
+| Save under another name | File ▸ Save as… (Alt+Shift+S); the tab then shows the new file |
+| Toolbar | Every file but rich text has a bar under the menus: undo, redo, find, find next, zoom in and out with the percent (click it for 100%), cut, copy, paste, and marks for tabs and spaces and for line breaks. View ▸ Toolbar hides it |
+| Find and replace | Edit ▸ Find and replace… (Alt+F) opens a window beside the text with Next, Previous, Replace, Replace all (one undo step) and Match case; Alt+Shift+F and Alt+Shift+Option+F find the next and previous match |
+| Word wrap, printing | View ▸ Word wrap switches wrapping off (a scroll bar then moves along long lines). File ▸ Print… (Alt+P) and Page setup… use the printers of Haiku's Printers preferences; for a PDF add *PDF Writer* with *Print To File* and make it the default. Rich text and big files are not printed |
+| Zoom | View ▸ Zoom in, Zoom out, Normal size, or the toolbar: 50% to 400% for all tabs, also the line numbers and a Markdown preview |
+| Tabs, spaces and line breaks | View ▸ Show tabs and spaces (→ ·) and Show line breaks (¶ ←) draw marks over the text without changing it |
+| More File menu items | Open recent (the last 10 files), Save all (Alt+Option+S), Revert to saved, Close all tabs (Alt+Shift+W); the Window menu lists the tabs, with Next and Previous (Alt+Page Down, Alt+Page Up) |
 | Create a new file | File ▸ New file… (Alt+N); choose the folder and the name, and the empty file opens in a tab |
 | Make, rename or delete a folder, rename or delete a file | Right-click it in the sidebar, or use the File menu; deleting moves to the Trash |
 | Open one or more files | File ▸ Open files… (Alt+O); Shift-click to select several |
@@ -119,7 +126,7 @@ project's README).
 | Many tabs | The open files may use about 128 MB (estimated); then the tabs shown longest ago are unloaded (name grayed) and read again when selected. Tabs with unsaved changes, rich text tabs and the tab in front stay. Tabs that do not fit the window have arrows at both ends of the tab row; the mouse wheel over the tabs scrolls them, a right click on an arrow lists them |
 | Hidden files | View ▸ Show hidden files lists names that start with a dot (off at first) |
 | Tell files apart | Each sidebar entry and tab has an icon for its type, chosen by name; if the name says nothing, by the `BEOS:TYPE` attribute or a script's `#!` line. To try this, use Help ▸ Open sample files in a packaged install (the package sets the attribute), or copy `samples/` and run `sh beos-type/set-beos-types.sh` in the copy, or from another computer run `tools/copy-samples-to-vm.sh user@host` |
-| Save / close tab / quit | Alt+S / Alt+W / Alt+Q; a tab also closes with its × or a middle click |
+| Save / save as / close tab / quit | Alt+S / Alt+Shift+S / Alt+W / Alt+Q; a tab also closes with its × or a middle click |
 | Markdown panes | Open a `.md` file; View ▸ Editor (Alt+1) and View ▸ Preview (Alt+2) show or hide each pane. A check mark shows what is visible; the last visible pane can't be hidden |
 | Pictures from the web | View ▸ Load web images (off at first): lets the preview fetch `https` pictures. Their servers then learn your address and that you opened the file |
 | Follow a link in the preview | Click it. Web and mail links open in your default app; links to other files open in a new tab |

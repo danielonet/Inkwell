@@ -10,6 +10,7 @@
 #include <vector>
 
 #include <Entry.h>
+#include <Font.h>
 #include <Messenger.h>
 #include <TextView.h>
 #include <View.h>
@@ -21,6 +22,7 @@
 #include "Tidy.h"
 
 class BMessageRunner;
+class BScrollBar;
 class BScrollView;
 class BSplitView;
 class LineNumberView;
@@ -72,11 +74,29 @@ public:
 
 	/*! The width of a tab in characters. */
 			int32				TabColumns() const;
+	/*! The size of the text in percent of the usual one. */
+			void				SetZoom(int percent);
+			int					Zoom() const { return fZoom; }
+			const BFont&		TextFont() const { return fFont; }
+	/*! Marks for tabs and spaces, and for line breaks (LF and CR). */
+			void				SetInvisibles(bool tabsAndSpaces, bool lineBreaks);
+
+	/*! Selects the next match, from the selection on; false if there is none. */
+			bool				FindText(const std::string& needle, bool forward, bool matchCase,
+									bool* wrapped);
+	/*! Replaces the selection if it is a match. */
+			bool				ReplaceSelection(const std::string& needle,
+									const std::string& replacement, bool matchCase);
+	/*! As one step that Undo takes back; returns how many were replaced. */
+			int32				ReplaceAll(const std::string& needle,
+									const std::string& replacement, bool matchCase);
 	/*! The line numbers beside the text, kept in step with it. */
 			void				SetGutter(LineNumberView* gutter) { fGutter = gutter; }
 
 	/*! Whether indentation that breaks the file is underlined. */
 			bool				HasProblems() const { return !fProblems.empty(); }
+	/*! What Undo would do: false if nothing; `isRedo` says it would take an Undo back. */
+			bool				UndoAvailable(bool* isRedo) const;
 	/*! Replaces the whole text as one step, which Undo takes back. */
 			void				Rewrite(const std::string& result);
 
@@ -106,6 +126,9 @@ private:
 			void				_ShowSuggestions(BPoint where,
 									const spell::Range& range);
 			void				_ShowContextMenu(BPoint where);
+			void				_DrawInvisibles(BRect updateRect);
+			void				_DrawInactiveSelection(BRect updateRect);
+			void				_DrawMark(const char* mark, BPoint at, float width);
 
 private:
 			bool				fModified;
@@ -130,9 +153,14 @@ private:
 
 			std::vector<tidy::Problem> fProblems;
 			std::string			fOtherText;		// before the last rewrite
-			bool				fCanSwap;		// Undo returns to fOtherText
+			bool				fCanSwap;
+			bool				fSwapIsRedo;	// Undo would bring the change back
 			bool				fRewriting;
 			LineNumberView*		fGutter;
+			BFont				fFont;
+			int					fZoom;
+			bool				fShowSpaces;
+			bool				fShowBreaks;
 };
 
 
@@ -188,6 +216,27 @@ public:
 	/*! 1 is the first line; beyond the last goes to the last. */
 			void				GoToLine(int32 line);
 			void				SetLineNumbers(bool show);
+
+	/*! The size of the text, and of a Markdown preview, in percent. */
+			void				SetZoom(int percent);
+			void				SetInvisibles(bool tabsAndSpaces, bool lineBreaks);
+	/*! Without word wrap a long line runs on, and a scroll bar moves along it. */
+			void				SetWordWrap(bool wrap);
+	/*! The text, for printing; empty for rich text. */
+			std::string			PlainText() const;
+	/*! Plain and Markdown text only. The others return false or 0. */
+			bool				FindText(const std::string& needle, bool forward, bool matchCase,
+									bool* wrapped);
+			bool				ReplaceSelection(const std::string& needle,
+									const std::string& replacement, bool matchCase);
+			int32				ReplaceAll(const std::string& needle,
+									const std::string& replacement, bool matchCase);
+	/*! The selected text, for filling in the find field. */
+			std::string			SelectedText() const;
+	/*! What Undo would do: false if nothing; `isRedo` says it would take an Undo back. */
+			bool				UndoState(bool* isRedo) const;
+			bool				HasSelection() const;
+			void				DeleteSelection();
 			void				AlignColumns();
 			void				CompactColumns();
 			void				IndentWithTabs();
@@ -215,6 +264,8 @@ public:
 
 			status_t			Load();
 			status_t			Save();
+	/*! Writes the text to another file, leaving this document and its file as they are. */
+			status_t			SaveCopy(const entry_ref& target);
 
 	/*! Whether the file on disk now holds something new. Says so once. */
 			bool				CheckDiskChange();
@@ -228,11 +279,13 @@ private:
 			void				_UpdatePreview();
 
 			std::string			_Text() const;
+			status_t			_WriteTo(const entry_ref& ref, bool isOwnFile);
 
 private:
 			entry_ref			fRef;
 			FileType			fType;
 			EditorText*			fText;			// NULL for rich text
+			BScrollBar*			fWrapBar;		// shown without word wrap
 			BScrollView*		fTextScroll;
 			LineNumberView*		fGutter;		// NULL for rich text
 			RichTextView*		fRich;			// NULL for other files
@@ -241,6 +294,7 @@ private:
 			ViewMode			fMode;
 			PagedView*			fPaged;			// NULL unless the file is too big to load
 			bool				fReadOnly;
+			bool				fWordWrap;
 			bool				fUnloaded;
 			bool				fSyntaxOn;
 			int32				fUnloadedLine;

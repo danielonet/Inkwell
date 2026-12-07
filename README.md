@@ -43,6 +43,7 @@
 | 🔢 **Line numbers** | Shown beside text files, one number for each line even when it wraps; hide them with View ▸ Line numbers. **Edit ▸ Go to line…** (Alt+G, also in the tab menu and the right-click menu of the text) jumps to a line. |
 | 📊 **Status bar** | Type, size, lines, words, characters, encoding, line endings, indentation, tab width and the language of the colors, for the file in front. Hide it with View ▸ Status bar. |
 | 🪟 **Flexible panes** | Switch the sidebar, editor and preview on or off from the View menu. |
+| 🧰 **Toolbar, find and zoom** | Every file but rich text has a toolbar: undo, redo, find, zoom with its percent, cut, copy, paste, word wrap, print (to PDF with Haiku's PDF Writer printer) and marks for tabs, spaces and line breaks. Find and replace, Save all, Revert to saved, Open recent and a Window menu fill the menus. |
 | 🔤 **Rich text** | Edit `.rtf` files as a formatted page, with a toolbar for fonts, colors, alignment and lists. Tabs, tables and pictures are shown and kept. |
 | 🐘 **Big files and many tabs** | Files over 1 MB open read-only in a viewer that reads only the lines on screen (line numbers, Go to line and copy work); from 20 MB a warning says they are not supported, and *Open anyway* still opens them. Past a memory budget, the tabs shown longest ago leave memory and are read again when selected; tabs that do not fit are reached with arrows, the mouse wheel or a list. |
 | 🚧 **Binary files** | Pictures, programs and other non-text files bring up a warning; opened anyway, they are read-only. |
@@ -96,9 +97,13 @@ Installation, usage and troubleshooting are covered in
 | New file / new folder | ⌘N / ⌘⇧N |
 | Open files | ⌘O |
 | Open folder | ⌘⇧O |
-| Save / close tab / quit | ⌘S / ⌘W / ⌘Q |
+| Save / save as / close tab / quit | ⌘S / ⌘⇧S / ⌘W / ⌘Q |
 | Undo / cut / copy / paste / select all | ⌘Z / ⌘X / ⌘C / ⌘V / ⌘A |
-| Redo (rich text) | ⌘⇧Z |
+| Redo | ⌘⇧Z |
+| Find and replace / find next / find previous | ⌘F / ⌘⇧F / ⌘⇧⌥F |
+| Save all / close all tabs | ⌘⌥S / ⌘⇧W |
+| Print | ⌘P |
+| Next / previous tab | ⌘Page Down / ⌘Page Up |
 | Show or hide the sidebar | ⌘0 |
 | Markdown: show or hide the editor / preview | ⌘1 / ⌘2 |
 | RTF: bold / italic / underline | ⌘B / ⌘I / ⌘U |

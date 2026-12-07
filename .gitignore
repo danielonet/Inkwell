@@ -13,6 +13,7 @@ tests/manual_test
 tests/text_facts_test
 tests/paged_text_test
 tests/tab_budget_test
+tests/text_search_test
 tests/*.o
 tests/coverage/
 help/build/
