@@ -40,6 +40,7 @@
 | 🖍️ **Syntax colors** | Code, scripts and data files such as C++, Python, shell, JSON, YAML and XML are colored to match the theme. |
 | 🧹 **Tidy up** | Right-click a tab to prettify JSON or XML, to align the columns of a CSV file, or to indent with tabs or spaces. Indentation that breaks YAML, Makefiles or Python is underlined in red. |
 | 📝 **Markdown** | Live preview with tables, quotes, task lists, syntax-colored code, Mermaid diagrams and simple HTML. Web and mail links open in the preferred app, relative links open in a new tab. A Copy button on each code block puts its text on the clipboard. |
+| 📖 **Reading mode** | Markdown and rich text files opened from Tracker show only the document, read-only, without the sidebar, toolbars or status bar. The pencil at the top right of the page brings the editor back, and the eye that replaces it goes back to reading; View ▸ Reading mode (⌘3) does the same. |
 | 🔢 **Line numbers** | Shown beside text files, one number for each line even when it wraps; hide them with View ▸ Line numbers. **Edit ▸ Go to line…** (Alt+G, also in the tab menu and the right-click menu of the text) jumps to a line. |
 | 📊 **Status bar** | Type, size, lines, words, characters, encoding, line endings, indentation, tab width and the language of the colors, for the file in front. Hide it with View ▸ Status bar. |
 | 🪟 **Flexible panes** | Switch the sidebar, editor and preview on or off from the View menu. |
@@ -106,6 +107,7 @@ Installation, usage and troubleshooting are covered in
 | Next / previous tab | ⌘Page Down / ⌘Page Up |
 | Show or hide the sidebar | ⌘0 |
 | Markdown: show or hide the editor / preview | ⌘1 / ⌘2 |
+| Markdown and rich text: reading mode on or off | ⌘3 |
 | RTF: bold / italic / underline | ⌘B / ⌘I / ⌘U |
 | RTF: bigger / smaller | ⌘+ / ⌘- |
 | RTF: align left / center / right / justify | ⌘L / ⌘E / ⌘R / ⌘J |
@@ -123,6 +125,21 @@ supported.
 Pictures are loaded from disk. **View ▸ Load web images** also fetches pictures
 over `https`, such as badges. It is off at first, because fetching a picture
 tells its server your address and that you opened the file.
+
+### Reading mode
+
+A Markdown or `.rtf` file opened from Tracker (double-click, or drop it on
+Inkwell's icon) is shown for reading: just the preview or the page, read-only,
+in a centered column, with no sidebar, toolbar or status bar. Text can still be
+selected and copied, and links followed with a click.
+
+Click the pencil at the top right of the page to edit: the bars come back, and
+a Markdown file shows its text beside the preview. The pencil turns into an
+eye; click it to read again. **View ▸ Reading mode** (⌘3) switches any Markdown
+or rich text tab, also one opened from the File menu or the command line,
+which open for editing. Each tab keeps its own mode, and the window shows the
+bars of the tab in front. Opening a folder leaves reading mode, to show the
+sidebar.
 
 ### Syntax colors
 
@@ -169,7 +186,7 @@ appears only for `.rtf` files, which have no layout commands on their tab.
 An `.rtf` file opens as a formatted page that you edit directly (drawn by
 WebKit). Paragraph alignment, indents, spacing and tab stops, fonts, sizes,
 colors and highlighting, strikethrough, superscript and subscript, capitals,
-links (⌘-click follows one), tables with borders and shading, and PNG and JPEG
+links (⌘-click follows one, or a click in reading mode), tables with borders and shading, and PNG and JPEG
 pictures are shown and saved. Headers, footers and document information are
 not shown but are written back.
 

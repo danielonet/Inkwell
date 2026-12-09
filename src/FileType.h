@@ -86,6 +86,9 @@ std::vector<std::string> NamesOfType(FileType type);
 /*! Whether the start of a file shows it is not text. Not for rich text. */
 bool				LooksBinary(const char* data, size_t length);
 
+/*! Whether files of the type can be shown for reading only, without the editor and the bars. */
+bool				HasReadingMode(FileType type);
+
 /*! What is wrong with a name typed for a new or renamed file or folder. */
 enum NameProblem {
 	NAME_OK = 0,

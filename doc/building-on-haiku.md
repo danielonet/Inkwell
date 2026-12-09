@@ -101,7 +101,7 @@ project's README).
 | Action | How |
 |---|---|
 | Save under another name | File ▸ Save as… (Alt+Shift+S); the tab then shows the new file |
-| Toolbar | Every file but rich text has a bar under the menus: undo, redo, find, find next, zoom in and out with the percent (click it for 100%), cut, copy, paste, and marks for tabs and spaces and for line breaks. View ▸ Toolbar hides it |
+| Toolbar | Every file but rich text has a bar under the menus, except in reading mode: undo, redo, find, find next, zoom in and out with the percent (click it for 100%), cut, copy, paste, and marks for tabs and spaces and for line breaks. View ▸ Toolbar hides it |
 | Find and replace | Edit ▸ Find and replace… (Alt+F) opens a window beside the text with Next, Previous, Replace, Replace all (one undo step) and Match case; Alt+Shift+F and Alt+Shift+Option+F find the next and previous match |
 | Word wrap, printing | View ▸ Word wrap switches wrapping off (a scroll bar then moves along long lines). File ▸ Print… (Alt+P) and Page setup… use the printers of Haiku's Printers preferences; for a PDF add *PDF Writer* with *Print To File* and make it the default. Rich text and big files are not printed |
 | Zoom | View ▸ Zoom in, Zoom out, Normal size, or the toolbar: 50% to 400% for all tabs, also the line numbers and a Markdown preview |
@@ -113,7 +113,8 @@ project's README).
 | Open a folder | File ▸ Open folder… (Alt+Shift+O) |
 | Show or hide the sidebar | View ▸ Sidebar (Alt+0) |
 | Open a file from the sidebar | Double-click it in the sidebar; it opens in a tab |
-| Open a file from Tracker | Right-click it, *Open with…*, Inkwell. After an update, start Inkwell once so that new file types appear there |
+| Open a file from Tracker | Double-click it if Inkwell is its preferred application, or right-click it, *Open with…*, Inkwell. After an update, start Inkwell once so that new file types appear there. Markdown and rich text files opened this way are shown in reading mode |
+| Reading mode | Only the preview or the rich text page, read-only, in a centered column, without the sidebar, toolbars or status bar. The pencil at the top right of the page brings the bars and the editor back (a Markdown file shows its text beside the preview) and turns into an eye, which goes back to reading. View ▸ Reading mode (Alt+3) does the same for any Markdown or rich text tab. Each tab keeps its mode; opening a folder leaves it |
 | Open the same file again | Its tab comes to the front; no second tab opens, also when you go through a link to it |
 | Change an open file elsewhere | Selecting its tab, or returning to the window, asks whether to load it from the disk (Yes / No) |
 | Line numbers, Go to line | Text files show line numbers (View ▸ Line numbers hides them). Edit ▸ Go to line… (Alt+G), the tab menu and the right-click menu of the text ask for a line and go there |
@@ -130,7 +131,7 @@ project's README).
 | Markdown panes | Open a `.md` file; View ▸ Editor (Alt+1) and View ▸ Preview (Alt+2) show or hide each pane. A check mark shows what is visible; the last visible pane can't be hidden |
 | Pictures from the web | View ▸ Load web images (off at first): lets the preview fetch `https` pictures. Their servers then learn your address and that you opened the file |
 | Follow a link in the preview | Click it. Web and mail links open in your default app; links to other files open in a new tab |
-| Rich text | Open an `.rtf` file and edit the formatted page. Alt-click follows a link. See [Rich text](../README.md#rich-text) for what is not kept |
+| Rich text | Open an `.rtf` file and edit the formatted page. Alt-click follows a link (in reading mode, a click). See [Rich text](../README.md#rich-text) for what is not kept |
 | Format rich text | Use the toolbar above the page (hover over a button for its name; **»** holds those that don't fit) or the Format menu: Bold Alt+B, Italic Alt+I, Underline Alt+U, Bigger Alt++, Smaller Alt+-, Align left / Center / Align right / Justify Alt+L / E / R / J |
 | Undo, cut, copy, paste | Edit menu (in rich text also on the toolbar); Redo (Alt+Shift+Z) is for rich text |
 | Theme | View ▸ Theme: System colors, Light, Dark, Sepia, Sepia dark, Dracula |
@@ -199,6 +200,12 @@ message; the fix is usually a one-line change.
 
 **The window opens but the sidebar is empty**
 Choose File ▸ Open folder… first (or hide the sidebar with Alt+0). Inkwell does not remember the last folder yet.
+
+**No toolbar, sidebar or status bar, and the View menu items are grayed out**
+The tab in front is in reading mode, as Markdown and rich text files opened from
+Tracker are. Click the pencil at the top right of the page, or choose
+View ▸ Reading mode (Alt+3). If there is no pencil, the copied `preview` folder
+is older than the program: copy it again as described in section 5.
 
 **The preview says the preview files were not found**
 Run Inkwell from the source folder, or copy the `preview` folder as described in

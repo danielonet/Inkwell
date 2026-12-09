@@ -30,6 +30,9 @@ restore it.
 
 **File ▸ Open files…** opens one file or several, each in its own tab. Files can
 also be opened from Tracker with **Open with…**, or named on the command line.
+Markdown and rich text files opened from Tracker are shown in reading mode,
+without the sidebar and the bars; see [Markdown](markdown.html) and
+[Rich text](rich-text.html). **File ▸ Open folder…** leaves reading mode.
 
 ## Folders
 

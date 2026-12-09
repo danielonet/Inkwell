@@ -5,6 +5,7 @@
  *   "inkwell-link:<n>:<url>"  a link was clicked
  *   "inkwell-copy:<n>:<text>" a code block's Copy button was clicked; the text
  *                             is percent-encoded, because a title loses line breaks
+ * The pencil or eye in the corner is reading.js.
  */
 'use strict';
 
@@ -139,7 +140,7 @@ window.inkwellUpdate = function (html, base, colors, zoom) {
 		if (mermaidState === 'ready')
 			configureMermaid();
 	}
-	root.className = dark ? 'dark' : '';
+	root.classList.toggle('dark', dark);
 	document.body.style.zoom = String((parseInt(zoom, 10) || 100) / 100);
 
 	// Parse into an inert document so pictures load only once, from the

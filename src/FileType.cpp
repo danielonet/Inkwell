@@ -444,6 +444,15 @@ LooksBinary(const char* data, size_t length)
 }
 
 
+// The documents that are read as much as they are written: the preview of Markdown, and the
+// page of rich text.
+bool
+HasReadingMode(FileType type)
+{
+	return type == FILE_MARKDOWN || type == FILE_RTF;
+}
+
+
 NameProblem
 CheckFileName(const std::string& name)
 {

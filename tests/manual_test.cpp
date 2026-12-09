@@ -106,6 +106,12 @@ TheManual()
 		"indentation warnings");
 	Check(Has(files["type-rtf.html"], "<tr><th>Syntax colors</th><td>no</td></tr>"),
 		"rich text has no layout commands");
+	Check(Has(files["type-markdown.html"], "<tr><th>Reading mode</th><td>yes</td></tr>"),
+		"Markdown is read");
+	Check(Has(files["type-rtf.html"], "<tr><th>Reading mode</th><td>yes</td></tr>"),
+		"rich text is read");
+	Check(Has(files["type-json.html"], "<tr><th>Reading mode</th><td>no</td></tr>"),
+		"code is not read");
 
 	// Every sample a page names is really there.
 	const std::string& types = sources["file-types.md"];

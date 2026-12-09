@@ -20,6 +20,7 @@ var typed = 0;			// when the latest state was typed, else 0
 var pictures = [];		// long data URLs, kept out of the states
 var stateScheduled = false;
 var lastState = '';
+var readOnly = false;	// the document is read, see reading.js
 
 var SCRIPT_SCALE = 0.65;	// as the application writes it
 
@@ -701,6 +702,8 @@ editor.addEventListener('input', function (event) {
 });
 
 editor.addEventListener('keydown', function (event) {
+	if (readOnly)
+		return;
 	if (event.keyCode === 9 && !event.ctrlKey && !event.altKey) {
 		event.preventDefault();
 		if (!event.shiftKey)
@@ -739,13 +742,14 @@ editor.addEventListener('mousedown', function () {
 	typed = 0;
 });
 
-// A click places the caret; with the command key it follows a link.
+// A click places the caret; with the command key, or while the document is read, it follows
+// a link.
 document.addEventListener('click', function (event) {
 	var node = event.target;
 	while (node && node !== editor) {
 		if (node.tagName === 'A') {
 			event.preventDefault();
-			if (event.ctrlKey || event.metaKey)
+			if (readOnly || event.ctrlKey || event.metaKey)
 				report('link', node.getAttribute('href'));
 			return;
 		}
@@ -756,6 +760,8 @@ document.addEventListener('click', function (event) {
 // Only plain text comes in from outside: other markup could not be saved.
 editor.addEventListener('paste', function (event) {
 	event.preventDefault();
+	if (readOnly)
+		return;
 	var text = event.clipboardData.getData('text/plain');
 	run(function () { insertPlainText(text); });
 });
@@ -844,6 +850,8 @@ function format(command, argument) {
 }
 
 window.inkwellCommand = function (name, argument) {
+	if (readOnly && name !== 'selectAll')
+		return;
 	editor.focus();
 	if (name === 'undo') {
 		travel(-1);
@@ -954,13 +962,23 @@ window.inkwellMarks = function (list) {
 
 window.inkwellReplace = function (index, replacement) {
 	var mark = marks[Number(index)];
-	if (!mark || mark.range.toString() !== mark.word)
+	if (readOnly || !mark || mark.range.toString() !== mark.word)
 		return;
 	editor.focus();
 	window.getSelection().removeAllRanges();
 	window.getSelection().addRange(mark.range.cloneRange());
 	document.execCommand('insertText', false, replacement);
 	scheduleState();
+};
+
+// Read, nothing in the document can be changed and it has no spelling marks.
+window.inkwellReadingChanged = function (reading) {
+	readOnly = reading;
+	editor.contentEditable = reading ? 'false' : 'true';
+	if (reading) {
+		marks = [];
+		drawMarks();
+	}
 };
 
 tell('inkwell-ready');

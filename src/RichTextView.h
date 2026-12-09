@@ -44,11 +44,18 @@ public:
 			bool				CheckModified();
 			void				MarkModified() { _SetModified(true); }
 
-	/*! Gets MSG_MODIFIED_CHANGED, MSG_LINK_CLICKED and MSG_SPELLING_CHANGED. */
+	/*!
+		Gets MSG_MODIFIED_CHANGED, MSG_LINK_CLICKED, MSG_SPELLING_CHANGED and MSG_SET_READING.
+	*/
 			void				SetNotifyTarget(const BMessenger& target);
 
 			void				ApplyTheme(const Theme& theme);
 			void				SetSpellChecking(bool active);
+	/*!
+		Read: the page can't be changed, the toolbar is hidden and a pencil offers editing.
+		Edited: the toolbar is back, and an eye offers reading.
+	*/
+			void				SetReading(bool reading);
 
 	/*!
 		A command of inkwellCommand() in preview/editor.js, or "cut", "copy", "paste" or "save".
@@ -81,6 +88,7 @@ private:
 			int32					fPaperColor;
 			bool				fSpellActive;
 			BMessageRunner*		fSpellRunner;
+			bool				fReading;
 };
 
 

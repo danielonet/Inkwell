@@ -4,6 +4,7 @@
 	--panel: #f2f2f2; --line: #ccc;
 	--keyword: #8250df; --string: #0a6b2d; --number: #9a4b00;
 	--comment: #6e7781; --title: #0550ae;
+	--button-face: var(--bg); --button-ink: var(--text); --button-edge: var(--line);
 }
 :root.dark {
 	--keyword: #d2a8ff; --string: #a5d6a7; --number: #ffb86c;
@@ -15,6 +16,10 @@ body {
 	font-family: "Noto Sans", sans-serif; font-size: 13px; line-height: 1.5;
 	overflow-wrap: break-word;
 }
+/* Room above the text for the pencil or eye of reading.js. */
+:root.reading-button { padding-top: 32px; }
+/* Read, the text is a column of comfortable width in the middle. */
+:root.reading #content { max-width: 48em; margin: 0 auto; }
 h1, h2, h3, h4, h5, h6 { line-height: 1.25; margin: 1.2em 0 .5em; }
 h1 { font-size: 1.9em; } h2 { font-size: 1.55em; } h3 { font-size: 1.3em; }
 h4 { font-size: 1.15em; } h5 { font-size: 1em; }

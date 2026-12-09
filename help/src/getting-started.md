@@ -1,7 +1,9 @@
 # Getting started
 
 1. Start Inkwell from the Deskbar, or right-click a file in Tracker and choose
-   **Open with…**.
+   **Open with…**. Markdown and rich text files opened from Tracker are shown
+   for reading, without the bars; click the pencil at the top right of the page
+   to edit.
 2. Make a new file with **File ▸ New file…** (Alt+N), open files with
    **File ▸ Open files…** (Alt+O), or a folder with **File ▸ Open folder…**
    (Alt+Shift+O).

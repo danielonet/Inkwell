@@ -1089,6 +1089,7 @@ EditorView::EditorView(const entry_ref& ref, bool paged)
 	fMode(VIEW_EDITOR),
 	fPaged(NULL),
 	fReadOnly(false),
+	fReading(false),
 	fWordWrap(true),
 	fUnloaded(false),
 	fSyntaxOn(false),
@@ -1277,7 +1278,7 @@ EditorView::UpdateSpelling()
 	bool prose = SpellService::IsProseFile(fRef.name)
 		|| (FileTypeForName(fRef.name) == FILE_UNKNOWN
 			&& (fType == FILE_TEXT || fType == FILE_MARKDOWN || fType == FILE_RTF));
-	bool active = !fReadOnly && service.IsEnabled() && prose
+	bool active = !fReadOnly && !fReading && service.IsEnabled() && prose
 		&& service.Dictionary() != NULL;
 	if (fRich != NULL)
 		fRich->SetSpellChecking(active);
@@ -1633,8 +1634,35 @@ EditorView::SetReadOnly()
 	fText->MakeEditable(false);
 	fText->SetColoring(false);
 	// A binary file has no words to check, and is shown as it is.
-	if (fPreview != NULL)
+	if (fPreview != NULL) {
 		SetMode(VIEW_EDITOR);
+		fPreview->SetReading(READING_NONE);
+	}
+}
+
+
+bool
+EditorView::CanRead() const
+{
+	return HasReadingMode(fType) && fPaged == NULL && !fReadOnly;
+}
+
+
+// A Markdown file is edited with its text beside the preview, which keeps the eye in view.
+void
+EditorView::SetReading(bool reading)
+{
+	if (!CanRead() || reading == fReading)
+		return;
+	fReading = reading;
+	if (fRich != NULL)
+		fRich->SetReading(reading);
+	else {
+		fText->MakeEditable(!reading);
+		SetMode(reading ? VIEW_PREVIEW : VIEW_SPLIT);
+		fPreview->SetReading(reading ? READING_ON : READING_OFF);
+	}
+	UpdateSpelling();
 }
 
 

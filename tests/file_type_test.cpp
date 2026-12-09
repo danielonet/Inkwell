@@ -183,6 +183,13 @@ main()
 	Check(LooksBinary("%PDF-1.7\n", 9), "binary", "PDF");
 	Check(LooksBinary("\x01\x02\x03 abc", 7), "binary", "control characters");
 
+	Check(HasReadingMode(FILE_MARKDOWN), "reading mode", "Markdown");
+	Check(HasReadingMode(FILE_RTF), "reading mode", "rich text");
+	Check(!HasReadingMode(FILE_TEXT), "reading mode", "plain text");
+	Check(!HasReadingMode(FILE_JSON), "reading mode", "JSON");
+	Check(!HasReadingMode(FILE_PDF), "reading mode", "PDF");
+	Check(!HasReadingMode(FILE_UNKNOWN), "reading mode", "unknown");
+
 	Check(CheckFileName("notes.md") == NAME_OK, "file name", "plain");
 	Check(CheckFileName(".hidden") == NAME_OK, "file name", "hidden");
 	Check(CheckFileName("my notes (2)") == NAME_OK, "file name", "spaces");

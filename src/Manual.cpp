@@ -195,6 +195,7 @@ Facts(FileType type)
 	// Rich text has its toolbar instead of the layout commands on the tab.
 	bool plain = !binary && type != FILE_RTF;
 	std::string html = "<table class=\"facts\">\n" + Row("Opens", opens);
+	html += YesNo("Reading mode", HasReadingMode(type));
 	html += YesNo("Syntax colors", plain && CanHighlight(type));
 	html += YesNo("Prettify", plain && tidy::CanPrettify(type));
 	html += YesNo("Indent with tabs", plain && tidy::CanIndentWithTabs(type));

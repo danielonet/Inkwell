@@ -55,10 +55,12 @@ public:
 		splash->Show();
 	}
 
-	// Files opened with Tracker.
+	// Files opened with Tracker. Markdown and rich text are shown for reading.
 	virtual void RefsReceived(BMessage* message)
 	{
-		fWindow->PostMessage(message);
+		BMessage refs(*message);
+		refs.SetBool("reading", true);
+		fWindow->PostMessage(&refs);
 	}
 
 	// Files named on the command line, relative to the caller's folder.

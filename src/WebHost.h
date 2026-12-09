@@ -17,6 +17,22 @@ class BWebView;
 class WebBridge;
 
 
+// Sent to the window when the button in the corner of a document's page is clicked; bool
+// "reading" is what the user asks for.
+enum {
+	MSG_SET_READING	= 'strd'
+};
+
+
+// How a document's page is shown. Its button in the top right corner offers the other way: a
+// pencil while the document is read, an eye while it is edited.
+enum ReadingState {
+	READING_NONE,	// no button
+	READING_OFF,
+	READING_ON
+};
+
+
 /*! "file:///..." for an absolute path. */
 BString FileUrl(const char* path);
 
@@ -42,6 +58,10 @@ protected:
 									int32 slot = -1);
 			status_t			CallForResult(const char* function,
 									std::string& result);
+
+			void				SendReading(ReadingState state, int32 slot);
+	static	bool				ReadingRequest(const BString& title,
+									BMessage& request);
 
 			BWebView*			WebView() const { return fWebView; }
 

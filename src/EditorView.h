@@ -249,6 +249,15 @@ public:
 			bool				IsPaged() const { return fPaged != NULL; }
 			PagedView*			Paged() const { return fPaged; }
 
+	/*! Markdown and rich text that can be changed: see SetReading(). */
+			bool				CanRead() const;
+	/*!
+		Shows only the document, read-only and laid out for reading, or the editor again.
+		Editing shows a Markdown file's text beside its preview.
+	*/
+			void				SetReading(bool reading);
+			bool				IsReading() const { return fReading; }
+
 	/*! Whether the text is in memory. Tabs of the window are unloaded when memory runs short. */
 			bool				IsLoaded() const { return !fUnloaded; }
 	/*! Plain and Markdown text without unsaved changes; not the tab being shown. */
@@ -294,6 +303,7 @@ private:
 			ViewMode			fMode;
 			PagedView*			fPaged;			// NULL unless the file is too big to load
 			bool				fReadOnly;
+			bool				fReading;
 			bool				fWordWrap;
 			bool				fUnloaded;
 			bool				fSyntaxOn;
