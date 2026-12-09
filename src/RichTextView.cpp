@@ -40,7 +40,8 @@ static const size_t kMaxSpellCheckBytes = 2 * 1024 * 1024;
 // Calls made before the page has loaded; made in this order.
 enum {
 	SLOT_COLORS,
-	SLOT_CONTENT
+	SLOT_CONTENT,
+	SLOT_READING
 };
 
 enum {
@@ -101,11 +102,13 @@ RichTextView::RichTextView(const char* name)
 	fTextColor(0),
 	fPaperColor(0xFFFFFF),
 	fSpellActive(false),
-	fSpellRunner(NULL)
+	fSpellRunner(NULL),
+	fReading(false)
 {
 	// The web view is added below the toolbar when it arrives.
 	GetLayout()->AddView(fBar);
 	ApplyTheme(ThemeAt(THEME_SYSTEM));
+	SendReading(READING_OFF, SLOT_READING);
 }
 
 
@@ -232,6 +235,20 @@ RichTextView::ApplyTheme(const Theme& theme)
 
 
 void
+RichTextView::SetReading(bool reading)
+{
+	if (reading == fReading)
+		return;
+	fReading = reading;
+	if (reading)
+		fBar->Hide();
+	else
+		fBar->Show();
+	SendReading(reading ? READING_ON : READING_OFF, SLOT_READING);
+}
+
+
+void
 RichTextView::_Command(const char* name, const std::string& argument)
 {
 	std::vector<std::string> arguments;
@@ -328,6 +345,11 @@ RichTextView::PageTitle(const BString& title)
 {
 	if (title == "inkwell-ready") {
 		_ScheduleSpellCheck();
+		return;
+	}
+	BMessage request;
+	if (ReadingRequest(title, request)) {
+		fTarget.SendMessage(&request);
 		return;
 	}
 	int32 colon = title.FindFirst(':');

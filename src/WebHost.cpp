@@ -466,3 +466,36 @@ WebHost::CallForResult(const char* function, std::string& result)
 		result.clear();
 	return B_OK;
 }
+
+
+// The page of reading.js is told how the document is shown, and picks the pencil or the eye.
+void
+WebHost::SendReading(ReadingState state, int32 slot)
+{
+	const char* name = "";
+	if (state == READING_ON)
+		name = "read";
+	else if (state == READING_OFF)
+		name = "edit";
+	Call("inkwellReading", std::vector<std::string>(1, name), slot);
+}
+
+
+// "inkwell-reading:<n>:read" or ":edit", from a click on the page's button.
+bool
+WebHost::ReadingRequest(const BString& title, BMessage& request)
+{
+	static const char* const kPrefix = "inkwell-reading:";
+	if (!title.StartsWith(kPrefix))
+		return false;
+	int32 colon = title.FindFirst(':', strlen(kPrefix));
+	if (colon < 0)
+		return false;
+	BString action(title.String() + colon + 1);
+	if (action != "read" && action != "edit")
+		return false;
+	request.MakeEmpty();
+	request.what = MSG_SET_READING;
+	request.AddBool("reading", action == "read");
+	return true;
+}

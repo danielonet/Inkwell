@@ -110,6 +110,7 @@ enum {
 	MSG_DELETE_ITEM		= 'dlit',
 	MSG_TOGGLE_EDITOR	= 'tged',
 	MSG_TOGGLE_PREVIEW	= 'tgpv',
+	MSG_TOGGLE_READING	= 'tgrd',
 	MSG_TOGGLE_SIDEBAR	= 'tgsb',
 	MSG_TOGGLE_HIDDEN	= 'tghd',
 	MSG_TOGGLE_WARNING	= 'tgwn',
@@ -579,6 +580,9 @@ MainWindow::MainWindow()
 	fCloseAllItem(NULL),
 	fRecentMenu(NULL),
 	fWindowMenu(NULL),
+	fUndoItem(NULL),
+	fCutItem(NULL),
+	fPasteItem(NULL),
 	fDeleteItem(NULL),
 	fFindItem(NULL),
 	fFindNextItem(NULL),
@@ -615,6 +619,7 @@ MainWindow::MainWindow()
 	fSyntaxItem(NULL),
 	fEditorItem(NULL),
 	fPreviewItem(NULL),
+	fReadingItem(NULL),
 	fSidebarShown(true),
 	fWebImagesItem(NULL),
 	fWebImages(Settings::GetBool("web_images", false)),
@@ -872,6 +877,18 @@ MainWindow::MessageReceived(BMessage* message)
 			_TogglePane(message->what == MSG_TOGGLE_EDITOR);
 			break;
 
+		case MSG_TOGGLE_READING:
+		{
+			const EditorView* editor = _CurrentEditor();
+			if (editor != NULL)
+				_SetReading(!editor->IsReading());
+			break;
+		}
+
+		case MSG_SET_READING:
+			_SetReading(message->GetBool("reading", false));
+			break;
+
 		case MSG_TOGGLE_SIDEBAR:
 			_SetSidebarShown(!fSidebarShown);
 			Settings::SetBool("sidebar", fSidebarShown);
@@ -947,6 +964,7 @@ MainWindow::MessageReceived(BMessage* message)
 				editor->SetLastShown(++fShownCount);
 				_EnforceMemoryBudget();
 			}
+			_ApplyReading();
 			_UpdateViewControls();
 			_UpdateStatusBar();
 			if (editor != NULL)
@@ -1015,7 +1033,7 @@ MainWindow::MessageReceived(BMessage* message)
 			const EditorView* editor = _CurrentEditor();
 			const char* command;
 			const char* argument;
-			if (editor != NULL && editor->IsRtf()
+			if (editor != NULL && editor->IsRtf() && !editor->IsReading()
 				&& message->FindString("command", &command) == B_OK
 				&& message->FindString("argument", &argument) == B_OK) {
 				editor->RichText()->Format(command, argument);
@@ -1038,6 +1056,9 @@ MainWindow::MessageReceived(BMessage* message)
 			bool redo = message->what == MSG_REDO || message->what == B_REDO;
 			uint32 what = redo ? static_cast<uint32>(B_REDO) : message->what;
 			const EditorView* editor = _CurrentEditor();
+			// A document that is read can be copied, but not changed.
+			if (editor != NULL && editor->IsReading() && what != B_COPY && what != B_SELECT_ALL)
+				break;
 			if (editor != NULL && editor->IsRtf()) {
 				editor->RichText()->Edit(what);
 			} else if (CurrentFocus() != NULL) {
@@ -1250,8 +1271,10 @@ MainWindow::MessageReceived(BMessage* message)
 		{
 			EditorView* editor = _CurrentEditor();
 			int32 line;
-			if (editor != NULL && message->FindInt32("line", &line) == B_OK)
+			if (editor != NULL && !editor->IsReading()
+				&& message->FindInt32("line", &line) == B_OK) {
 				editor->GoToLine(line);
+			}
 			break;
 		}
 
@@ -1420,18 +1443,18 @@ MainWindow::_BuildMenuBar()
 
 	// Redo is for rich text; the plain editor's Undo toggles by itself.
 	BMenu* editMenu = new BMenu(B_TRANSLATE("Edit"));
-	editMenu->AddItem(new BMenuItem(B_TRANSLATE("Undo"),
-		new BMessage(B_UNDO), 'Z'));
+	fUndoItem = new BMenuItem(B_TRANSLATE("Undo"), new BMessage(B_UNDO), 'Z');
+	editMenu->AddItem(fUndoItem);
 	fRedoItem = new BMenuItem(B_TRANSLATE("Redo"), new BMessage(MSG_REDO),
 		'Z', B_SHIFT_KEY);
 	editMenu->AddItem(fRedoItem);
 	editMenu->AddSeparatorItem();
-	editMenu->AddItem(new BMenuItem(B_TRANSLATE("Cut"),
-		new BMessage(B_CUT), 'X'));
+	fCutItem = new BMenuItem(B_TRANSLATE("Cut"), new BMessage(B_CUT), 'X');
+	editMenu->AddItem(fCutItem);
 	editMenu->AddItem(new BMenuItem(B_TRANSLATE("Copy"),
 		new BMessage(B_COPY), 'C'));
-	editMenu->AddItem(new BMenuItem(B_TRANSLATE("Paste"),
-		new BMessage(B_PASTE), 'V'));
+	fPasteItem = new BMenuItem(B_TRANSLATE("Paste"), new BMessage(B_PASTE), 'V');
+	editMenu->AddItem(fPasteItem);
 	fDeleteItem = new BMenuItem(B_TRANSLATE("Delete"), new BMessage(MSG_DELETE_SELECTION));
 	editMenu->AddItem(fDeleteItem);
 	editMenu->AddItem(new BMenuItem(B_TRANSLATE("Select all"),
@@ -1479,6 +1502,10 @@ MainWindow::_BuildMenuBar()
 	fPreviewItem = new BMenuItem(B_TRANSLATE("Preview"),
 		new BMessage(MSG_TOGGLE_PREVIEW), '2');
 	viewMenu->AddItem(fPreviewItem);
+	// Markdown and rich text: only the document, read-only, without the bars around it.
+	fReadingItem = new BMenuItem(B_TRANSLATE("Reading mode"),
+		new BMessage(MSG_TOGGLE_READING), '3');
+	viewMenu->AddItem(fReadingItem);
 	// Off unless asked for: fetching tells a server that the file was opened.
 	fWebImagesItem = new BMenuItem(B_TRANSLATE("Load web images"),
 		new BMessage(MSG_TOGGLE_WEB_IMAGES));
@@ -1679,6 +1706,8 @@ MainWindow::_DocumentFacts() const
 			facts << B_TRANSLATE("Lines: ") << editor->LineCount() << "\n";
 		if (editor->IsReadOnly())
 			facts << B_TRANSLATE("Read-only") << "\n";
+		if (editor->IsReading())
+			facts << B_TRANSLATE("Reading mode") << "\n";
 		if (editor->IsModified())
 			facts << B_TRANSLATE("Has unsaved changes") << "\n";
 	}
@@ -1721,7 +1750,7 @@ IsSameFile(const entry_ref& first, const entry_ref& second)
 
 
 void
-MainWindow::_OpenFile(const entry_ref& ref, bool unsupportedAccepted)
+MainWindow::_OpenFile(const entry_ref& ref, bool unsupportedAccepted, bool reading)
 {
 	// Already open? Just switch to it.
 	for (int32 i = 0; i < fTabView->CountTabs(); i++) {
@@ -1771,10 +1800,14 @@ MainWindow::_OpenFile(const entry_ref& ref, bool unsupportedAccepted)
 	_AddRecent(ref);
 	if (binary)
 		editor->SetReadOnly();
+	if (reading)
+		editor->SetReading(true);
 	fTabView->AddTab(editor, new DocumentTab(FileIcons::TypeOf(ref)));
 	fTabView->Select(fTabView->CountTabs() - 1);
 	// After the last tab was closed, BTabView does not draw the next one.
 	fTabView->Invalidate();
+	// At once, so that the bars of the window are not seen around a document that is read.
+	_ApplyReading();
 }
 
 
@@ -1883,8 +1916,9 @@ MainWindow::_SaveAs(const BMessage* message)
 		ShowError(B_TRANSLATE("Could not save the file."));
 		return;
 	}
+	bool reading = editor->IsReading();
 	_CloseTab(fTabView->Selection(), true);
-	_OpenFile(target);
+	_OpenFile(target, false, reading);
 }
 
 
@@ -1988,8 +2022,10 @@ MainWindow::_RenameTo(const BMessage* message)
 	// A folder's files are named by their folder's node, so their tabs stay as they are.
 	// A file's tab is opened again, because its name may change how the file is shown.
 	if (!isFolder && !tabs.empty()) {
+		const EditorView* editor = dynamic_cast<EditorView*>(fTabView->TabAt(tabs[0])->View());
+		bool reading = editor != NULL && editor->IsReading();
 		_CloseTab(tabs[0], true);
-		_OpenFile(renamed);
+		_OpenFile(renamed, false, reading);
 	}
 }
 
@@ -2107,6 +2143,8 @@ MainWindow::_CreateFile(const BMessage* message)
 void
 MainWindow::_OpenRefs(const BMessage* message)
 {
+	// Set for files from Tracker, see InkwellApp::RefsReceived().
+	bool reading = message->GetBool("reading", false);
 	entry_ref ref;
 	for (int32 i = 0; message->FindRef("refs", i, &ref) == B_OK; i++) {
 		BEntry entry(&ref, true);
@@ -2117,7 +2155,7 @@ MainWindow::_OpenRefs(const BMessage* message)
 		if (entry.IsDirectory())
 			_SetFolder(target);
 		else
-			_OpenFile(target);
+			_OpenFile(target, false, reading);
 	}
 }
 
@@ -2126,6 +2164,8 @@ void
 MainWindow::_SetFolder(const entry_ref& folder)
 {
 	fSidebar->SetFolder(folder);
+	// A folder is opened to be seen, which reading the tab in front does not allow.
+	_SetReading(false);
 	_SetSidebarShown(true);
 }
 
@@ -2173,14 +2213,55 @@ MainWindow::_TogglePane(bool editorPane)
 void
 MainWindow::_SetSidebarShown(bool show)
 {
-	if (show != fSidebarShown) {
-		fSidebarShown = show;
-		if (show)
+	fSidebarShown = show;
+	_ApplyReading();
+	_UpdateViewControls();
+}
+
+
+// Reading shows only the document of the tab in front, read-only, without the bars around it.
+void
+MainWindow::_SetReading(bool reading)
+{
+	EditorView* editor = _CurrentEditor();
+	if (editor == NULL || !editor->CanRead() || editor->IsReading() == reading)
+		return;
+	editor->SetReading(reading);
+	_ApplyReading();
+	_UpdateViewControls();
+	editor->FocusVisiblePane();
+}
+
+
+// The sidebar, the toolbar and the status bar are shown as chosen in the View menu, except
+// while the tab in front is read. Views are compared with their own state: the window is
+// hidden until it has been shown.
+void
+MainWindow::_ApplyReading()
+{
+	const EditorView* editor = _CurrentEditor();
+	bool reading = editor != NULL && editor->IsReading();
+
+	bool sidebar = fSidebarShown && !reading;
+	if (sidebar == fSidebarScroll->IsHidden(fSidebarScroll)) {
+		if (sidebar)
 			fSidebarScroll->Show();
 		else
 			fSidebarScroll->Hide();
 	}
-	_UpdateViewControls();
+
+	bool status = fStatusShown && !reading;
+	if (status == fStatusPane->IsHidden(fStatusPane)) {
+		if (status) {
+			fStatusPane->Show();
+			_UpdateStatusBar();
+		} else
+			fStatusPane->Hide();
+		// Without this the window keeps the room for the bar.
+		GetLayout()->InvalidateLayout();
+	}
+
+	_UpdateEditBar();
 }
 
 
@@ -2194,14 +2275,26 @@ MainWindow::_UpdateViewControls()
 	// Other files have no preview: they always show just the editor.
 	const EditorView* editor = _CurrentEditor();
 	bool markdown = editor != NULL && editor->IsMarkdown();
+
+	// A document that is read is shown alone, and stays as it is.
+	bool reading = editor != NULL && editor->IsReading();
+	fReadingItem->SetMarked(reading);
+	fReadingItem->SetEnabled(editor != NULL && editor->CanRead());
+	fSidebarItem->SetEnabled(!reading);
+	fToolbarItem->SetEnabled(!reading);
+	fStatusItem->SetEnabled(!reading);
+	fUndoItem->SetEnabled(!reading);
+	fCutItem->SetEnabled(!reading);
+	fPasteItem->SetEnabled(!reading);
 	bool showEditor = editor != NULL
 		&& (!markdown || editor->Mode() != VIEW_PREVIEW);
 	bool showPreview = markdown && editor->Mode() != VIEW_EDITOR;
 
 	// Rich text commands. Set here too, so that their shortcuts work without
 	// the menu having been opened since the last tab change.
-	bool rtf = editor != NULL && editor->IsRtf();
-	bool text = editor != NULL && !editor->IsRtf() && !editor->IsPaged();
+	bool rtf = editor != NULL && editor->IsRtf() && !reading;
+	bool plain = editor != NULL && !editor->IsRtf() && !editor->IsPaged();
+	bool text = plain && !reading;
 	bool isRedo = false;
 	bool canUndo = text && editor->UndoState(&isRedo);
 	fRedoItem->SetEnabled(rtf || (canUndo && isRedo));
@@ -2215,8 +2308,8 @@ MainWindow::_UpdateViewControls()
 	fSpacesItem->SetEnabled(text);
 	fBreaksItem->SetEnabled(text);
 	fWrapItem->SetEnabled(text);
-	fPrintItem->SetEnabled(text && !editor->IsPaged());
-	fPageSetupItem->SetEnabled(text && !editor->IsPaged());
+	fPrintItem->SetEnabled(plain);
+	fPageSetupItem->SetEnabled(plain);
 	fRevertItem->SetEnabled(editor != NULL && !editor->IsRtf() && !editor->IsPaged());
 	fCloseAllItem->SetEnabled(fTabView->CountTabs() > 0);
 	fSaveAllItem->SetEnabled(fTabView->CountTabs() > 0);
@@ -2228,7 +2321,7 @@ MainWindow::_UpdateViewControls()
 		help::TypeTitle(editor != NULL ? editor->Type() : FILE_UNKNOWN));
 	fTypeHelpItem->SetLabel(typeHelp.String());
 	fTypeHelpItem->SetEnabled(editor != NULL);
-	fGoToLineItem->SetEnabled(editor != NULL && !editor->IsRtf());
+	fGoToLineItem->SetEnabled(editor != NULL && !editor->IsRtf() && !reading);
 
 	entry_ref folder;
 	fNewFolderItem->SetEnabled(_DefaultFolder(&folder));
@@ -2242,8 +2335,8 @@ MainWindow::_UpdateViewControls()
 	fEditorItem->SetMarked(showEditor);
 	fPreviewItem->SetMarked(showPreview);
 	// The only visible pane can't be switched off.
-	fEditorItem->SetEnabled(markdown && showPreview);
-	fPreviewItem->SetEnabled(markdown && showEditor);
+	fEditorItem->SetEnabled(markdown && showPreview && !reading);
+	fPreviewItem->SetEnabled(markdown && showEditor && !reading);
 	_UpdateStatusBar();
 }
 
@@ -2253,7 +2346,7 @@ void
 MainWindow::_AskLine()
 {
 	const EditorView* editor = _CurrentEditor();
-	if (editor == NULL || editor->IsRtf())
+	if (editor == NULL || editor->IsRtf() || editor->IsReading())
 		return;
 	(new GoToLineWindow(this, 1, editor->LineCount()))->Show();
 }
@@ -2263,16 +2356,8 @@ void
 MainWindow::_ShowStatusBar(bool show)
 {
 	fStatusItem->SetMarked(show);
-	if (show == fStatusShown)
-		return;
 	fStatusShown = show;
-	if (show) {
-		fStatusPane->Show();
-		_UpdateStatusBar();
-	} else
-		fStatusPane->Hide();
-	// Without this the window keeps the room for the bar.
-	GetLayout()->InvalidateLayout();
+	_ApplyReading();
 }
 
 
@@ -2492,6 +2577,7 @@ MainWindow::_CloseTab(int32 index, bool force)
 		fTabView->Select(selection < count ? selection : count - 1);
 	// BTabView does not redraw when its last tab goes, leaving it on screen.
 	fTabView->Invalidate();
+	_ApplyReading();
 	_UpdateViewControls();
 }
 
@@ -2546,7 +2632,7 @@ MainWindow::_ShowTabMenu(int32 index, BPoint where)
 	BPopUpMenu* menu = new BPopUpMenu("tab", false, false);
 	if (!editor->IsRtf()) {
 		FileType type = editor->Type();
-		bool editable = !editor->IsReadOnly();
+		bool editable = !editor->IsReadOnly() && !editor->IsReading();
 		if (editable && type == FILE_JSON)
 			menu->AddItem(JsonLayoutMenu(this, index));
 		else {
@@ -2569,7 +2655,8 @@ MainWindow::_ShowTabMenu(int32 index, BPoint where)
 				MSG_FIX_TAB_INDENT, index, editor->HasProblems());
 		}
 		menu->AddSeparatorItem();
-		AddTabItem(menu, B_TRANSLATE("Go to line" B_UTF8_ELLIPSIS), MSG_ASK_LINE, index);
+		AddTabItem(menu, B_TRANSLATE("Go to line" B_UTF8_ELLIPSIS), MSG_ASK_LINE, index,
+			!editor->IsReading());
 		menu->AddSeparatorItem();
 	}
 	AddTabItem(menu, B_TRANSLATE("Close tab"), MSG_CLOSE_TAB, index);
@@ -2878,8 +2965,8 @@ MainWindow::_UpdateEditBar()
 {
 	const EditorView* editor = _CurrentEditor();
 	bool text = editor != NULL && !editor->IsRtf();
-	bool wanted = text && fToolbarItem->IsMarked();
-	if (wanted == fEditBar->IsHidden())
+	bool wanted = text && !editor->IsReading() && fToolbarItem->IsMarked();
+	if (wanted == fEditBar->IsHidden(fEditBar))
 		wanted ? fEditBar->Show() : fEditBar->Hide();
 	if (!wanted)
 		return;
@@ -2934,7 +3021,7 @@ void
 MainWindow::_ShowFind()
 {
 	EditorView* editor = _CurrentEditor();
-	if (editor == NULL || editor->IsRtf() || editor->IsPaged())
+	if (editor == NULL || editor->IsRtf() || editor->IsPaged() || editor->IsReading())
 		return;
 
 	std::string selected = editor->SelectedText();
@@ -2968,7 +3055,7 @@ MainWindow::_FindAction(const BMessage* message)
 	fFindCase = matchCase;
 
 	EditorView* editor = _CurrentEditor();
-	if (editor == NULL || editor->IsRtf() || editor->IsPaged()) {
+	if (editor == NULL || editor->IsRtf() || editor->IsPaged() || editor->IsReading()) {
 		_FindStatus(B_TRANSLATE("Nothing to search here."));
 		return;
 	}

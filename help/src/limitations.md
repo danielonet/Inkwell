@@ -21,7 +21,8 @@
 | A dark theme looks half dark | Themes do not color menus, tabs or window frames |
 | Find says *Not found* for a word that is there | **Match case** is on, or the word has other letters than A–Z that differ in size; a search is for plain text, not patterns |
 | Print says there is no printer | Add one in the Printers preferences, such as *PDF Writer* with *Print To File*, and make it the default |
-| The toolbar is gone | It is hidden for rich text, which has its own, and with **View ▸ Toolbar** off |
+| The toolbar is gone | It is hidden for rich text, which has its own, with **View ▸ Toolbar** off, and in reading mode |
+| No sidebar, toolbar or status bar, and the file cannot be changed | The tab is in reading mode, as Markdown and rich text files opened from Tracker are; click the pencil at the top right of the page, or **View ▸ Reading mode** (Alt+3) |
 | A tab's name is gray | The file was taken out of memory to save space; selecting the tab reads it again |
 | Not all tabs are visible | Use the arrows at the ends of the tab row, the mouse wheel over the tabs, or right-click an arrow for a list |
 | A big file is read-only and has no colors | Files over 1 MB open in a viewer that reads only what is on screen; see *Big files* in [Files and folders](files-and-folders.html) |

@@ -22,6 +22,7 @@ Alt is Haiku's command key unless you changed it.
 | Show or hide the toolbar, the status bar, the line numbers | View ▸ Toolbar, View ▸ Status bar, View ▸ Line numbers (no shortcut) |
 | Zoom in, zoom out, normal size | The toolbar, or View ▸ Zoom in, Zoom out, Normal size (no shortcut) |
 | Markdown: show or hide the editor, the preview | Alt+1, Alt+2 |
+| Markdown and rich text: reading mode on or off | Alt+3, or the pencil and the eye at the top right of the page |
 
 ## Rich text only
 

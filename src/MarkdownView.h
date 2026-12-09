@@ -28,7 +28,10 @@ public:
 
 			void				SetMarkdown(const char* text, size_t length);
 			void				SetTheme(const Theme& theme);
+	/*! Gets MSG_LINK_CLICKED, and MSG_SET_READING from the button in the corner. */
 			void				SetLinkTarget(const BMessenger& target);
+	/*! The button in the corner, and with READING_ON a column laid out for reading. */
+			void				SetReading(ReadingState state);
 	/*! Where relative picture paths start. */
 			void				SetFolder(const char* path);
 	/*! The size of the text in percent. */
@@ -41,6 +44,7 @@ protected:
 
 private:
 			void				_Send();
+			void				_SendReading();
 			void				_CopyToClipboard(const std::string& text);
 
 			BMessenger			fLinkTarget;
@@ -48,6 +52,7 @@ private:
 			BString				fBase;		// file: URL of the folder
 			BString				fColors;
 			int					fZoom;
+			ReadingState		fReading;
 };
 
 

@@ -17,12 +17,21 @@
 #include "TextFacts.h"
 
 
+// Calls kept until the page has loaded, made in this order.
+enum {
+	SLOT_CONTENT,
+	SLOT_READING
+};
+
+
 MarkdownView::MarkdownView(const char* name)
 	:
 	WebHost(name, "preview.html"),
-	fZoom(100)
+	fZoom(100),
+	fReading(READING_OFF)
 {
 	SetTheme(ThemeAt(THEME_SYSTEM));
+	_SendReading();
 }
 
 
@@ -76,6 +85,16 @@ MarkdownView::SetLinkTarget(const BMessenger& target)
 
 
 void
+MarkdownView::SetReading(ReadingState state)
+{
+	if (state == fReading)
+		return;
+	fReading = state;
+	_SendReading();
+}
+
+
+void
 MarkdownView::SetFolder(const char* path)
 {
 	fBase = FileUrl(path);
@@ -97,8 +116,15 @@ void
 MarkdownView::PageTitle(const BString& title)
 {
 	// Again, in case the page was changed while an earlier one was loading.
-	if (title == "inkwell-ready")
+	if (title == "inkwell-ready") {
 		_Send();
+		_SendReading();
+	}
+	BMessage request;
+	if (ReadingRequest(title, request)) {
+		fLinkTarget.SendMessage(&request);
+		return;
+	}
 	if (title.StartsWith("inkwell-copy:")) {
 		int32 start = title.FindFirst(':', strlen("inkwell-copy:"));
 		if (start >= 0)
@@ -141,5 +167,12 @@ MarkdownView::_Send()
 	BString zoom;
 	zoom << static_cast<int32>(fZoom);
 	arguments.push_back(zoom.String());
-	Call("inkwellUpdate", arguments, 0);
+	Call("inkwellUpdate", arguments, SLOT_CONTENT);
+}
+
+
+void
+MarkdownView::_SendReading()
+{
+	SendReading(fReading, SLOT_READING);
 }

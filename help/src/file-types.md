@@ -18,7 +18,7 @@ colors, in a viewer, and files of 20 MB or more only after a warning.
 
 ## markdown
 
-**Supported:** Live preview, tables, task lists, diagrams, spelling. See [Markdown](markdown.html).
+**Supported:** Live preview, tables, task lists, diagrams, spelling, reading mode. See [Markdown](markdown.html).
 
 **Not supported:** Footnotes; most HTML.
 
@@ -26,7 +26,7 @@ colors, in a viewer, and files of 20 MB or more only after a warning.
 
 ## rtf
 
-**Supported:** Editing the formatted page with a toolbar, spelling. See [Rich text](rich-text.html).
+**Supported:** Editing the formatted page with a toolbar, spelling, reading mode. See [Rich text](rich-text.html).
 
 **Not supported:** Creating tables, pictures or links; footnotes and comments are lost on saving.
 

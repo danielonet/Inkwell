@@ -1,0 +1,45 @@
+/* The pencil or eye of reading.js. Each page sets --button-face, --button-ink and
+ * --button-edge from its colors. */
+#reading-button {
+	position: fixed;
+	top: 8px;
+	right: 10px;
+	z-index: 10;
+	box-sizing: border-box;
+	width: 28px;
+	height: 28px;
+	margin: 0;
+	padding: 5px;
+	color: var(--button-ink);
+	background: var(--button-face);
+	border: 1px solid var(--button-edge);
+	border-radius: 50%;
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+	opacity: 0.7;
+	cursor: pointer;
+}
+
+#reading-button:hover,
+#reading-button:focus {
+	opacity: 1;
+}
+
+#reading-button[hidden] {
+	display: none;
+}
+
+#reading-button svg {
+	display: block;
+	width: 16px;
+	height: 16px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.4;
+	stroke-linejoin: round;
+	stroke-linecap: round;
+}
+
+#reading-button .pupil {
+	fill: currentColor;
+	stroke: none;
+}

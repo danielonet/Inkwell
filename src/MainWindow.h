@@ -41,7 +41,8 @@ public:
 private:
 			BMenuBar*			_BuildMenuBar();
 			void				_OpenFile(const entry_ref& ref,
-									bool unsupportedAccepted = false);
+									bool unsupportedAccepted = false,
+									bool reading = false);
 			void				_OpenRefs(const BMessage* message);
 			void				_SetFolder(const entry_ref& folder);
 			void				_CreateFile(const BMessage* message);
@@ -75,6 +76,8 @@ private:
 			void				_SetViewMode(ViewMode mode);
 			void				_TogglePane(bool editorPane);
 			void				_SetSidebarShown(bool show);
+			void				_SetReading(bool reading);
+			void				_ApplyReading();
 			void				_UpdateViewControls();
 			void				_UpdateStatusBar();
 			void				_ScheduleStatusBar();
@@ -115,6 +118,9 @@ private:
 			BMenuItem*			fCloseAllItem;
 			BMenu*				fRecentMenu;
 			BMenu*				fWindowMenu;
+			BMenuItem*			fUndoItem;
+			BMenuItem*			fCutItem;
+			BMenuItem*			fPasteItem;
 			BMenuItem*			fDeleteItem;
 			BMenuItem*			fFindItem;
 			BMenuItem*			fFindNextItem;
@@ -151,6 +157,7 @@ private:
 			BMenuItem*			fSyntaxItem;	// code colors
 			BMenuItem*			fEditorItem;
 			BMenuItem*			fPreviewItem;
+			BMenuItem*			fReadingItem;
 			bool				fSidebarShown;
 			BMenuItem*			fWebImagesItem;
 			bool				fWebImages;		// https pictures in previews

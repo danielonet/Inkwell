@@ -6,6 +6,9 @@
 	--link: #2a5bc8;
 	--squiggle: #dc2020;
 	--grid: #c4c4c4;
+	--button-face: var(--paper);
+	--button-ink: var(--ink);
+	--button-edge: var(--grid);
 }
 
 html, body {
@@ -85,6 +88,12 @@ html, body {
 
 #editor a span {
 	cursor: text;
+}
+
+/* Read, the document can't be changed and a click follows a link. */
+:root.reading #editor a,
+:root.reading #editor a span {
+	cursor: pointer;
 }
 
 #editor img {
