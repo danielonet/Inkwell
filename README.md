@@ -54,7 +54,12 @@
 
 ## Quick start
 
-On Haiku, in Terminal:
+**Install a package.** In Iceweasel (or any browser) on Haiku, open the
+[Releases](https://github.com/danielonet/Inkwell/releases) page of this project and download
+`inkwell-<version>-1-x86_64.hpkg`. Open the downloaded file; Haiku's package installer
+asks to install it, and Inkwell then appears in the Deskbar's Applications menu.
+
+**Or build it.** On Haiku, in Terminal:
 
 ```sh
 pkgman install haiku_devel haikuwebkit_devel makefile_engine cmd:g++ cmd:make git
@@ -253,10 +258,17 @@ make -C tests coverage
 | `samples/` | Files for checking the app by hand |
 | `tools/` | The manual generator, and helper scripts such as copying the samples to a Haiku machine |
 | `artwork/` | Painted icon PNGs, the welcome picture `splash.jpg`, and `make_icon.py`, which generates the vector (HVIF) app icon |
-| `packaging/` | Draft HaikuPorts recipe |
+| `packaging/` | Draft HaikuPorts recipe; `tools/make-hpkg.sh` writes the installable `.hpkg` here |
 | `locales/` | Translation catalogs (`.catkeys`), added later |
 | `Inkwell.rdef` | App signature (`application/x-vnd.Inkwell`), version, file types |
 | `Makefile` | Uses Haiku's makefile-engine |
+
+### Publishing an installable package
+
+On Haiku, run `sh tools/make-hpkg.sh`; it builds Inkwell and writes
+`packaging/inkwell-<version>-1-x86_64.hpkg`. Create a release for the tag
+(`gh release create v0.12.0 packaging/inkwell-0.12.0-1-x86_64.hpkg`) so that the
+file can be downloaded from the Releases page.
 
 ### Publishing to HaikuDepot
 

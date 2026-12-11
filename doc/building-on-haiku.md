@@ -72,8 +72,12 @@ described below, otherwise spell checking has no language.
 
 ## 5. Install for everyday use
 
-Inkwell is not packaged yet (HaikuPorts submission comes later), so install it
-by hand in the "non-packaged" area:
+The easiest way is the package: download `inkwell-<version>-1-x86_64.hpkg` from the
+project's Releases page in the browser and open it. To make that file yourself, run
+`sh tools/make-hpkg.sh` (see Packaging below).
+
+HaikuPorts does not carry Inkwell yet, so to install a build by hand, use the
+"non-packaged" area:
 
     mkdir -p ~/config/non-packaged/apps
     mkdir -p ~/config/non-packaged/data/Inkwell/dictionaries
@@ -224,6 +228,11 @@ sidebar, but not the menus, tabs, scroll bars or window frames. Use *System colo
 Appearance preference if you want everything dark.
 
 ## Packaging (maintainers)
+
+`tools/make-hpkg.sh` builds Inkwell on Haiku and writes
+`packaging/inkwell-<version>-1-x86_64.hpkg`, with the same files as the recipe
+below. Attach it to a GitHub release (`gh release create v0.12.0 <file>`) so that
+users can download and open it from the browser.
 
 `packaging/inkwell-0.12.0.recipe` is a draft HaikuPorts recipe. Tag a release,
 put the SHA-256 of the release tarball in `CHECKSUM_SHA256`, copy the recipe to
