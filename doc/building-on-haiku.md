@@ -4,7 +4,7 @@ Inkwell is a native Haiku application written in C++ with the Interface Kit.
 It is built with Haiku's standard `makefile-engine`, so there is nothing to
 configure: install a few packages, run `make`, run the program.
 
-> **Status:** version 0.12.0 builds and starts on Haiku R1/beta6 (development
+> **Status:** version 0.12.1 builds and starts on Haiku R1/beta6 (development
 > revision, x86_64) in a virtual machine. Other releases are untested. If the
 > build stops with an error, please report it (the compiler output is what is
 > needed); see [Troubleshooting](#troubleshooting).

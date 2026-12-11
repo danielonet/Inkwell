@@ -11,7 +11,7 @@
 [![Language: C++11](https://img.shields.io/badge/C%2B%2B-11-00599C?logo=cplusplus&logoColor=white)](src/)
 [![UI: Interface Kit](https://img.shields.io/badge/UI-Interface%20Kit-F2B705)](https://www.haiku-os.org/docs/api/group__interface.html)
 <br>
-[![Version: 0.12.0](https://img.shields.io/badge/version-0.12.0-blue)](Inkwell.rdef)
+[![Version: 0.12.1](https://img.shields.io/badge/version-0.12.1-blue)](Inkwell.rdef)
 [![Status: early](https://img.shields.io/badge/status-early-orange)](#roadmap)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](https://github.com/danielonet/Inkwell/pulls)
