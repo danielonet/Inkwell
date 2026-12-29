@@ -54,9 +54,11 @@ LIBS = be tracker translation localestub WebKitLegacy JavaScriptCore $(STDCPPLIB
 LIBPATHS =
 LOCAL_INCLUDE_PATHS = src third_party/md4c
 # The web view's headers (haikuwebkit_devel) include private network headers.
+# They are found from the develop folder: on 32-bit Haiku the headers folder of
+# the x86 compiler is headers/x86, which has none.
 SYSTEM_INCLUDE_PATHS = \
-	$(shell findpaths -e B_FIND_PATH_HEADERS_DIRECTORY private/netservices) \
-	$(shell findpaths -e B_FIND_PATH_HEADERS_DIRECTORY private/shared)
+	$(shell findpaths -e B_FIND_PATH_DEVELOP_DIRECTORY headers/private/netservices) \
+	$(shell findpaths -e B_FIND_PATH_DEVELOP_DIRECTORY headers/private/shared)
 
 # Add language codes here once locales/<code>.catkeys exist, e.g. LOCALES = en
 LOCALES =

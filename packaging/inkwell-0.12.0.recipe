@@ -20,25 +20,27 @@ CHECKSUM_SHA256="3d9af1abf9e8c7a8bacee37a93d90b320f8c3fd3135fb0dd5342859d0836015
 SOURCE_FILENAME="inkwell-$portVersion.tar.gz"
 SOURCE_DIR="Inkwell-$portVersion"
 
-# Uses C++11 and the STL, so no x86_gcc2.
-ARCHITECTURES="x86_64 ?arm64 ?riscv64"
+# Uses C++11 and the STL: on 32-bit Haiku it is built for x86, with the second
+# compiler, as inkwell_x86.
+ARCHITECTURES="x86_64 x86 ?arm64 ?riscv64 !x86_gcc2"
+SECONDARY_ARCHITECTURES="x86"
 
 PROVIDES="
-	inkwell = $portVersion
+	inkwell$secondaryArchSuffix = $portVersion
 	app:Inkwell = $portVersion
 	"
 REQUIRES="
-	haiku
-	haikuwebkit
+	haiku$secondaryArchSuffix
+	haikuwebkit$secondaryArchSuffix
 	"
 
 BUILD_REQUIRES="
-	haiku_devel
-	haikuwebkit_devel
+	haiku${secondaryArchSuffix}_devel
+	haikuwebkit${secondaryArchSuffix}_devel
 	"
 BUILD_PREREQUIRES="
 	makefile_engine
-	cmd:g++
+	cmd:g++$secondaryArchSuffix
 	cmd:make
 	"
 

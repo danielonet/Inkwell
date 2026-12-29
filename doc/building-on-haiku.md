@@ -11,8 +11,10 @@ configure: install a few packages, run `make`, run the program.
 
 ## 1. Requirements
 
-- Haiku **R1/beta4 or newer**, 64-bit (x86_64). The code uses C++11, so the
-  old 32-bit `x86_gcc2` build of Haiku is not supported.
+- Haiku **R1/beta4 or newer**, 64-bit (x86_64) or 32-bit (x86_gcc2). The code
+  uses C++11, so on 32-bit Haiku it is built with Haiku's second compiler, for
+  x86. To see which Haiku you have, run `getarch` in Terminal: `x86_64` is
+  64-bit, `x86_gcc2` is 32-bit.
 - About 50 MB of free disk space for the source and build output.
 - An internet connection for installing packages and downloading the source.
 
@@ -28,6 +30,11 @@ Open **Terminal** and run:
 | `haikuwebkit_devel` | Headers and libraries of the web view that draws the Markdown preview and the rich text editor |
 | `makefile_engine` | The shared Makefile used by `Makefile` |
 | `cmd:g++`, `cmd:make` | Compiler and build tool (already installed on most systems) |
+
+On 32-bit Haiku, install the packages for the x86 compiler instead
+(`haiku_x86_devel` brings `haiku_devel` along):
+
+    pkgman install haiku_x86_devel haikuwebkit_x86_devel makefile_engine cmd:g++_x86 cmd:make
 
 You can also install them from **HaikuDepot** (search for the package names).
 Check the compiler with:
@@ -47,9 +54,12 @@ download the repository as a zip from GitHub and unpack it.)
 
     make
 
+On 32-bit Haiku, run `setarch x86` first: it starts a shell in which `make`
+uses the x86 compiler (`exit` leaves it).
+
 The build takes under a minute. The result is the program `Inkwell` inside a
-folder named like `objects.x86_64-cc13-release/` (the exact name depends on
-your compiler). The `.rdef` file is compiled into resources and the app's
+folder named like `objects.x86_64-cc13-release/` (`objects.x86-cc13-release/`
+on 32-bit Haiku; the exact name depends on your compiler). The `.rdef` file is compiled into resources and the app's
 signature (`application/x-vnd.Inkwell`) is registered by the makefile-engine.
 
 Useful variants:
@@ -72,9 +82,10 @@ described below, otherwise spell checking has no language.
 
 ## 5. Install for everyday use
 
-The easiest way is the package: download `inkwell-<version>-1-x86_64.hpkg` from the
-project's Releases page in the browser and open it. To make that file yourself, run
-`sh tools/make-hpkg.sh` (see Packaging below).
+The easiest way is the package: download it from the project's Releases page in
+the browser and open it. Take `inkwell-<version>-1-x86_64.hpkg` for 64-bit Haiku,
+or `inkwell_x86-<version>-1-x86_gcc2.hpkg` for 32-bit Haiku. To make the package
+yourself, run `sh tools/make-hpkg.sh` (see Packaging below).
 
 HaikuPorts does not carry Inkwell yet, so to install a build by hand, use the
 "non-packaged" area:
@@ -192,6 +203,16 @@ It should end with "Coverage check passed.", with each file at 90% or more.
 **`makefile-engine: No such file` or `findpaths: not found`**
 Install the packages from section 1 (`makefile_engine`, `haiku_devel`).
 
+**On 32-bit Haiku, errors about `-std=c++11` or the C++ code**
+`make` used Haiku's first compiler, GCC 2. Install the x86 packages from
+section 1, run `setarch x86`, then `make clean` and `make`.
+
+**The package does not install**
+Check that it is the one for your Haiku: `x86_64` in the name is for 64-bit
+Haiku, `x86_gcc2` for 32-bit Haiku (`getarch` says which you have). If the
+installer says that `haikuwebkit` or another package is missing, update Haiku
+with SoftwareUpdater: the web view's current packages need a recent Haiku.
+
 **`cannot find -llocalestub` or `-ltracker`**
 `haiku_devel` is missing or incomplete; reinstall it:
 `pkgman install haiku_devel`.
@@ -236,15 +257,31 @@ Appearance preference if you want everything dark.
 
 ## Packaging (maintainers)
 
-`tools/make-hpkg.sh` builds Inkwell on Haiku and writes
-`packaging/inkwell-<version>-1-x86_64.hpkg`, with the same files as the recipe
-below. Attach it to a GitHub release (`gh release create v0.12.0 <file>`) so that
-users can download and open it from the browser.
+`tools/make-hpkg.sh` builds Inkwell on Haiku and writes the package for that
+Haiku, with the same files as the recipe below:
+`packaging/inkwell-<version>-1-x86_64.hpkg` on 64-bit Haiku, and
+`packaging/inkwell_x86-<version>-1-x86_gcc2.hpkg` on 32-bit Haiku, where it
+switches to the x86 compiler by itself. Attach the packages to a GitHub release
+(`gh release create v0.12.0 <files>`) so that users can download and open them
+from the browser.
+
+`tools/cross-hpkg.sh` builds both packages on Linux, in Haiku's cross-compiler
+Docker images (`ghcr.io/haiku/cross-compiler`, R1/beta5). It needs git, Docker
+and the network, and keeps what it downloads and builds in `build/cross/`: the
+first run also builds Haiku's package tools for Linux. The web view's packages
+come from HaikuPorts. `tools/cross-hpkg.sh x86` builds only the 32-bit one.
+
+The GitHub workflow *Packages* runs it for every tag `v*` and attaches both
+packages to the tag's release, which it makes as a draft if there is none. So a
+release is: set the version in `Inkwell.rdef`, merge, push the tag, then write
+the notes of the draft release and publish it. Run by hand from the Actions
+tab, the workflow only keeps the packages as a download of the run.
 
 `packaging/inkwell-0.12.0.recipe` is a draft HaikuPorts recipe. Tag a release,
 put the SHA-256 of the release tarball in `CHECKSUM_SHA256`, copy the recipe to
 `haiku-apps/inkwell/` in a fork of the HaikuPorts repository, test it with
-`haikuporter`, and open a pull request. The recipe installs the program and the
+`haikuporter`, and open a pull request. On 32-bit Haiku it builds `inkwell_x86`
+with the x86 compiler. The recipe installs the program and the
 dictionaries to `$appsDir` and `$dataDir/Inkwell/dictionaries`, the preview page to
 `$dataDir/Inkwell/preview`, the sample files to `$dataDir/Inkwell/samples` and
 the manual to `$docDir/help/en`.

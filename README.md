@@ -7,7 +7,7 @@
 **A native Haiku text editor for Markdown, RTF and plain text**
 
 [![Platform: Haiku](https://img.shields.io/badge/platform-Haiku-336699)](https://www.haiku-os.org/)
-[![Arch: x86_64](https://img.shields.io/badge/arch-x86__64-555555)](doc/building-on-haiku.md#1-requirements)
+[![Arch: x86_64 and x86](https://img.shields.io/badge/arch-x86__64%20%7C%20x86-555555)](doc/building-on-haiku.md#1-requirements)
 [![Language: C++11](https://img.shields.io/badge/C%2B%2B-11-00599C?logo=cplusplus&logoColor=white)](src/)
 [![UI: Interface Kit](https://img.shields.io/badge/UI-Interface%20Kit-F2B705)](https://www.haiku-os.org/docs/api/group__interface.html)
 <br>
@@ -28,8 +28,8 @@
 ---
 
 > **Status:** early. Inkwell builds and starts on Haiku R1/beta6 (development
-> revision, x86_64) in a virtual machine. Other releases are untested, and much
-> of the interface still needs testing by hand.
+> revision, x86_64) in a virtual machine. Other releases are untested, as is the
+> package for 32-bit Haiku, and much of the interface still needs testing by hand.
 
 ## Features
 
@@ -57,7 +57,9 @@
 
 **Install a package.** In Iceweasel (or any browser) on Haiku, open the
 [Releases](https://github.com/danielonet/Inkwell/releases) page of this project and download
-`inkwell-<version>-1-x86_64.hpkg`. Open the downloaded file; Haiku's package installer
+`inkwell-<version>-1-x86_64.hpkg` for 64-bit Haiku, or
+`inkwell_x86-<version>-1-x86_gcc2.hpkg` for 32-bit Haiku (`getarch` in Terminal says
+`x86_64` or `x86_gcc2`). Open the downloaded file; Haiku's package installer
 asks to install it, and Inkwell then appears in the Deskbar's Applications menu.
 
 **Or build it.** On Haiku, in Terminal:
@@ -69,6 +71,10 @@ cd Inkwell
 make
 ./objects.*/Inkwell
 ```
+
+On 32-bit Haiku, install `haiku_x86_devel haikuwebkit_x86_devel cmd:g++_x86` in
+place of `haiku_devel haikuwebkit_devel cmd:g++`, and run `setarch x86` before
+`make`.
 
 You can also name files to open: `./objects.*/Inkwell notes.md todo.txt`
 
@@ -273,19 +279,25 @@ make -C tests coverage
 | `dictionaries/` | Bundled en_US Hunspell dictionary and its license |
 | `help/` | The user manual: texts in `src/`, pictures in `images/` |
 | `samples/` | Files for checking the app by hand |
-| `tools/` | The manual generator, and helper scripts such as copying the samples to a Haiku machine |
+| `tools/` | The manual generator, the package builders, and helper scripts such as copying the samples to a Haiku machine |
 | `artwork/` | Painted icon PNGs, the welcome picture `splash.jpg`, and `make_icon.py`, which generates the vector (HVIF) app icon |
-| `packaging/` | Draft HaikuPorts recipe; `tools/make-hpkg.sh` writes the installable `.hpkg` here |
+| `packaging/` | Draft HaikuPorts recipe; `tools/make-hpkg.sh` and `tools/cross-hpkg.sh` write the installable `.hpkg` files here |
 | `locales/` | Translation catalogs (`.catkeys`), added later |
 | `Inkwell.rdef` | App signature (`application/x-vnd.Inkwell`), version, file types |
 | `Makefile` | Uses Haiku's makefile-engine |
 
 ### Publishing an installable package
 
-On Haiku, run `sh tools/make-hpkg.sh`; it builds Inkwell and writes
-`packaging/inkwell-<version>-1-x86_64.hpkg`. Create a release for the tag
-(`gh release create v0.12.0 packaging/inkwell-0.12.0-1-x86_64.hpkg`) so that the
-file can be downloaded from the Releases page.
+On Haiku, run `sh tools/make-hpkg.sh`; it builds Inkwell and writes the package
+for that Haiku: `packaging/inkwell-<version>-1-x86_64.hpkg` on 64-bit Haiku,
+`packaging/inkwell_x86-<version>-1-x86_gcc2.hpkg` on 32-bit Haiku. On Linux,
+`sh tools/cross-hpkg.sh` builds both in Haiku's cross-compiler Docker images.
+
+Pushing a tag such as `v0.13.0` runs the *Packages* workflow, which builds both
+packages the same way and attaches them to the tag's release, made as a draft
+if there is none yet. Write its notes and publish it; the files can then be
+downloaded from the Releases page. See
+[Packaging](doc/building-on-haiku.md#packaging-maintainers).
 
 ### Publishing to HaikuDepot
 

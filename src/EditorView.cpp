@@ -1829,7 +1829,7 @@ EditorView::Unload()
 	fUnloadedLine = fText->LineAt(start);
 	fUnloadedScroll = fText->Bounds().LeftTop();
 
-	fText->SetText("", 0);
+	fText->SetText("");
 	fText->SetDoesUndo(false);
 	fText->SetDoesUndo(true);
 	fText->SetModified(false);

@@ -2683,7 +2683,7 @@ MainWindow::_Tidy(int32 index, uint32 command, int32 layout)
 				BString text;
 				text.SetToFormat(B_TRANSLATE("The file could not be "
 					"prettified: there is a mistake near line %d. Nothing "
-					"was changed."), static_cast<int32>(line));
+					"was changed."), static_cast<int>(line));
 				ShowError(text.String());
 			}
 			break;

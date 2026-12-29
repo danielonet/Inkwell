@@ -18,3 +18,4 @@ tests/*.o
 tests/coverage/
 help/build/
 help/en/
+/build/
