@@ -5,9 +5,10 @@ It is built with Haiku's standard `makefile-engine`, so there is nothing to
 configure: install a few packages, run `make`, run the program.
 
 > **Status:** version 0.12.1 builds and starts on Haiku R1/beta6 (development
-> revision, x86_64) in a virtual machine. Other releases are untested. If the
-> build stops with an error, please report it (the compiler output is what is
-> needed); see [Troubleshooting](#troubleshooting).
+> revision, x86_64) in a virtual machine. The packages of 0.13.0, the first for
+> 32-bit Haiku, were built on Linux and are not yet tried on Haiku. Other
+> releases are untested. If the build stops with an error, please report it (the
+> compiler output is what is needed); see [Troubleshooting](#troubleshooting).
 
 ## 1. Requirements
 
