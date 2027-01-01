@@ -278,7 +278,7 @@ release is: set the version in `Inkwell.rdef`, merge, push the tag, then write
 the notes of the draft release and publish it. Run by hand from the Actions
 tab, the workflow only keeps the packages as a download of the run.
 
-`packaging/inkwell-0.12.0.recipe` is a draft HaikuPorts recipe. Tag a release,
+`packaging/inkwell-0.13.0.recipe` is a draft HaikuPorts recipe. Tag a release,
 put the SHA-256 of the release tarball in `CHECKSUM_SHA256`, copy the recipe to
 `haiku-apps/inkwell/` in a fork of the HaikuPorts repository, test it with
 `haikuporter`, and open a pull request. On 32-bit Haiku it builds `inkwell_x86`
